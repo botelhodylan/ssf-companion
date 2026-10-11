@@ -2,7 +2,7 @@
 
 SSF Companion can read an optional local JSON file to add source-backed level checkpoints, farming, crafting, and mechanic-operation steps to a progression route. The pack stays on the player's computer. No gameplay data is bundled yet, and an imported pack is always labeled as local data that the player should review.
 
-Import it from **Progression route → Import a PoE 1 route knowledge pack**. Files are limited to 1.5 MB. The app shows the pack's content version and uses only exact normalized item-name/base-type matches; abstract tags do not trigger a route.
+Import it from **Progression route → Import route data** under **Path of Exile 1 route guide data**. Files are limited to 1.5 MB. The app shows the pack's content version and uses only exact normalized item-name/base-type matches; abstract tags do not trigger a route.
 
 ## Required top-level fields
 

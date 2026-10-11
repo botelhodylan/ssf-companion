@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { ItemGoal } from "./types";
-import { acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack } from "./poe1-route-pack";
+import type { BuildManifest, ItemGoal } from "./types";
+import { acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack, progressionPlansForBuild } from "./poe1-route-pack";
 
 const SOURCE = { id: "wiki", title: "PoE Wiki guide", url: "https://example.org/guide", checkedOn: "2026-10-05" };
 type TestMatch = { itemNames?: string[]; baseTypes?: string[]; anyTags?: string[] };
@@ -66,6 +66,39 @@ describe("PoE 1 route knowledge packs", () => {
     expect(pack.craftPlans).toEqual([]);
     expect(pack.mechanicPlans).toEqual([]);
     expect(pack.progressionPlans).toEqual([]);
+  });
+
+  it("loads the bundled Pohx 3.29 campaign route only for its exact RF Chieftain selectors", () => {
+    const source = readFileSync(new URL("../../data/packs/pohx-rf-chief-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const build: BuildManifest = {
+      schemaVersion: 1,
+      game: "poe1",
+      id: "pohx-fixture",
+      name: "Pohx RF Chieftain fixture",
+      className: "Marauder",
+      ascendancy: "Chieftain",
+      role: "NEXT",
+      progressionStage: "campaign",
+      source: { kind: "pob_code", importState: "complete" },
+      skills: { mainSkillName: "Righteous Fire", gemRoleMethod: "name_suffix_heuristic", supportGemNames: [], groups: [] },
+      itemGoals: [],
+    };
+
+    expect(pack).toMatchObject({
+      id: "pohx-rf-chief-3.29-early-route",
+      contentVersion: "3.29",
+      progressionPlans: [{
+        name: "Pohx Righteous Fire Chieftain · campaign transition (3.29)",
+        checkpoints: [
+          { level: 30, id: "melee-leveling" },
+          { level: 31, id: "rf-start-sustain-check" },
+        ],
+      }],
+    });
+    expect(progressionPlansForBuild(build, pack)).toHaveLength(1);
+    expect(progressionPlansForBuild({ ...build, ascendancy: "Juggernaut" }, pack)).toEqual([]);
+    expect(progressionPlansForBuild({ ...build, skills: { ...build.skills!, mainSkillName: "Scorching Ray of Immolation" } }, pack)).toEqual([]);
   });
 
   it("loads a bounded, patch-versioned pack with source-backed farming and craft plans", () => {

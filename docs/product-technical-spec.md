@@ -1,7 +1,7 @@
 # SSF Companion — Product and Technical Specification
 
 **Status:** V1 implementation baseline plus progression-route target
-**Last checked:** 2026-10-05
+**Last checked:** 2026-10-10 (GGG OAuth and API references)
 **Initial target:** downloadable Windows desktop application; local-first, with cross-platform packaging as a later release task
 **Game scope:** Path of Exile 1 only. PoE 2 is a future provider, not a V1 UI mode.
 
@@ -37,9 +37,9 @@ SSF Companion helps a Solo Self-Found player answer: **“What should I do next 
 
 ### B. Prepare optional PoE account sync
 
-The shared profile controls present **Game → League → Character** in that order, with PoE 1 fixed for V1. The Account page presents **Connect PoE Account** and the configurable Pobb.in request contact. The shipped V1 explains that GGG's current registration page says it cannot process new OAuth applications, so Sync Character / Sync Stash / Sync All remain unavailable. The screen must not simulate a successful connection or accept a session cookie. Basic build import stays usable.
+The shared profile controls present **Game → League → Character** in that order, with PoE 1 fixed for V1. The Account page presents **Connect PoE Account** and the configurable Pobb.in request contact. GGG's current docs accept public-client registration requests by email but say review can take time and reject low-effort or AI-written requests. This project has not submitted a human-authored request or received an approved client, so Sync Character / Sync Stash / Sync All remain disabled. The screen must not simulate a successful connection or accept a session cookie. Basic build import stays usable.
 
-After GGG registration is available, account sync uses only documented OAuth resources and only the scopes necessary for each button. Character equipment/passives map to Character; stash tabs are stored beneath the selected League. Sync All is a visible convenience action that invokes the same separately auditable operations.
+After this app receives approval for a public OAuth client and configures it, account sync uses only documented OAuth resources and only the scopes necessary for each button. Character equipment/passives map to Character; stash tabs are stored beneath the selected League. Sync All is a visible convenience action that invokes the same separately auditable operations. Until then, connection and sync remain unavailable; local build import and manual snapshots work without login.
 
 ## 3. Scope boundaries
 
@@ -53,7 +53,7 @@ After GGG registration is available, account sync uses only documented OAuth res
 - Create an editable local character snapshot from an explicitly ACTIVE PoB import after selecting its league. The linked build manifest retains imported gear sets, skill sets, and passive specs; this is player-supplied data, not live GGG character sync.
 - Import a bounded, player-authored stash snapshot under the selected league. Exact supplied counts can update route gear/craft checks and loot relevance; partial coverage leaves unlisted items unknown. The snapshot schema is local SSF Companion JSON, not GGG API data.
 - Deterministic relevance breakdown for current build, immediate upgrade opportunity, crafting use, scarcity, future build demand, progression stage, and clutter cost.
-- Manual progression stage and manual league/character contexts where OAuth is unavailable.
+- Manual progression stage and manual league/character contexts while this app has no approved OAuth client.
 - Explainability panel and exportable JSON/CSV priority plan.
 - Windows portable `.exe` packaging.
 
@@ -61,7 +61,7 @@ This slice is a foundation for the full route planner, not yet a complete end-to
 
 ### V1 completion target: build-aware SSF route
 
-- Import a current character snapshot and/or one or more target PoB builds. Account data uses GGG's official OAuth API only after application registration is available; until then, PoB import and explicit local character state remain usable.
+- Import a current character snapshot and/or one or more target PoB builds. Account data uses GGG's official OAuth API only after a public client is approved and configured; until then, PoB import and explicit local character state remain usable.
 - Build a staged plan from current state to target: campaign checkpoints, mapping readiness, target gear, crafting steps, Atlas specialization, and endgame readiness.
 - For every requested item, show known SSF sources, the mechanic/maps to target, required Atlas passives, expected prerequisites, and confidence. When the versioned data pack has no validated route, say so.
 - Convert a target PoB tree into named, ordered passive milestones when the export provides those specs and versions; allow curated milestone plans when source data supports them. Compare imported character passives to a target tree only when the tree versions match.
@@ -191,9 +191,9 @@ Before broadening the adapter beyond complete exact-base Show rules, validate ve
 
 GGG's official API documents OAuth-protected account profile, account leagues, character listing/details, PoE 1 stash listing/content, and account item-filter read/create/update routes. Character details include equipment, inventory, and passive information. Stash endpoints are league-scoped. These resources map directly to the product hierarchy.
 
-As checked 2026-10-05, GGG's current developer docs say it is unable to process new OAuth application registrations. A downloadable app that calls GGG APIs must use a registered public OAuth client. Until one exists, V1 displays honest setup status and uses local/imported contexts. Do not scrape private pages, request POESESSID cookies, reverse-engineer unsupported endpoints, or claim that OAuth is active.
+As rechecked 2026-10-10, GGG directs application registration requests to `oauth@grindinggear.com`, describes them as low priority, and says low-effort or LLM-generated requests will be rejected. This project has not sent a human-authored request or received approval. A downloadable app that calls GGG APIs must use an approved public OAuth client. Until this app has one, V1 displays the unconfigured status and uses local/imported contexts. Do not scrape private pages, request POESESSID cookies, reverse-engineer unsupported endpoints, or claim that OAuth is active.
 
-When registration is available, request only the scopes needed for selected actions: `account:leagues` + `account:characters` for character selection; `account:stashes` for league stash snapshots; `account:league_accounts` for league Atlas-tree snapshots; and `account:item_filter` only if the player chooses official filter upload/update. The documented character response includes equipment, inventory, and passives; PoE 1 stash endpoints are league-scoped; the league-account response includes saved Atlas passive trees; the account item-filter API can create and update online filters. The item-filter API is not a FilterBlade save/customizer API. Keep uploaded filters private by default; GGG says a public filter cannot be made private again. Honor API rate-limit headers, User-Agent format, third-party notice, and token revocation. Verify scopes again at implementation time.
+After approval for this app's public OAuth client, request only the scopes needed for selected actions: `account:leagues` + `account:characters` for character selection; `account:stashes` for league stash snapshots; `account:league_accounts` for league Atlas-tree snapshots; and `account:item_filter` only if the player chooses official filter upload/update. The documented character response includes equipment, inventory, and passives; PoE 1 stash endpoints are league-scoped; the league-account response includes saved Atlas passive trees; the account item-filter API can create and update online filters. The item-filter API is not a FilterBlade save/customizer API. Keep uploaded filters private by default; GGG says a public filter cannot be made private again. Honor API rate-limit headers, User-Agent format, third-party notice, and token revocation. Verify scopes again at implementation time.
 
 GGG permits independently running executable apps when they use a public OAuth client, but forbids executables that interact with the game or game files. The desktop app therefore uses explicit imports and official API calls only; it does not read game files or automate the game.
 
@@ -217,7 +217,7 @@ GGG permits independently running executable apps when they use a public OAuth c
 ### V1 verification record (2026-10-05)
 
 - Passed: 110 unit tests across 15 files, HTTP cache and `sprintf-js` regression checks, TypeScript check, Vite production build, and all 4 Playwright workflows. The current workflow separates Playwright into its own Windows CI job.
-- The [0.2.4 unsigned Windows preview](https://github.com/botelhodylan/ssf-companion/releases/tag/preview-v0.2.4) is public. The 101,388,104-byte portable executable passed product/version and Authenticode `NotSigned` checks; its published SHA-256 is `342944742ca7f11f38cbc128e6afa4fa2c3239dfb5bebb0fefe4b01d842ac577`. Main CI and the dedicated Playwright job passed in [run 37405216281](https://github.com/botelhodylan/ssf-companion/actions/runs/37405216281); release packaging and publication passed in [run 37405392279](https://github.com/botelhodylan/ssf-companion/actions/runs/37405392279). `source-map-js` is pinned to 1.2.2; the registry audit still lists the locally patched `sprintf-js` 1.1.3 build dependency because no fixed package version is published. OAuth sync remains unavailable while GGG is unable to process new application registrations. A reviewed, bundled progression guide and verified farming/crafting data are still outstanding.
+- The [0.2.4 unsigned Windows preview](https://github.com/botelhodylan/ssf-companion/releases/tag/preview-v0.2.4) is public. The 101,388,104-byte portable executable passed product/version and Authenticode `NotSigned` checks; its published SHA-256 is `342944742ca7f11f38cbc128e6afa4fa2c3239dfb5bebb0fefe4b01d842ac577`. Main CI and the dedicated Playwright job passed in [run 37405216281](https://github.com/botelhodylan/ssf-companion/actions/runs/37405216281); release packaging and publication passed in [run 37405392279](https://github.com/botelhodylan/ssf-companion/actions/runs/37405392279). `source-map-js` is pinned to 1.2.2; the registry audit still lists the locally patched `sprintf-js` 1.1.3 build dependency because no fixed package version is published. OAuth sync is not configured because this project has not received a public client approval. A reviewed, bundled progression guide and verified farming/crafting data are still outstanding.
 
 ## 12. External references
 

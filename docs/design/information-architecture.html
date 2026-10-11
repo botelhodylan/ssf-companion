@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SSF Companion — Information Architecture</title>
+  <style>
+:root {
+  --bg: #fafafc; --surface: #ffffff; --fg: #18182b; --fg-muted: #65657a;
+  --border: #d8d8e4; --accent: #4338ca;
+  --sans: "Hanken Grotesk", Inter, system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  --s5: 20px; --s6: 24px; --s7: 32px; --s8: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18182b; --surface: #1f1f36; --fg: #f0f0f8; --fg-muted: #8888a8;
+    --border: #2a2a44; --accent: #7c6ff0;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  font-family: var(--sans); background: var(--bg); color: var(--fg);
+  padding: var(--s7); line-height: 1.5; margin: 0;
+}
+.visual-diagram {
+  margin: 0; padding: var(--s5);
+  background: var(--surface); border-radius: 8px;
+  border: 1px solid var(--border); overflow-x: auto;
+}
+.visual-label {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  color: var(--fg-muted); letter-spacing: 0.06em;
+  margin-bottom: var(--s4); text-transform: uppercase;
+}
+.sitemap-tabbar {
+  display: flex; align-items: center; justify-content: space-around;
+  padding: var(--s2) var(--s3);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 8px; margin-bottom: var(--s4);
+}
+.sitemap-tab {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 2px; font-size: 10px; color: var(--fg-muted);
+  padding: var(--s1) var(--s2);
+}
+.sitemap-tab svg { color: var(--fg-muted); }
+.sitemap-tab-active { color: var(--accent); }
+.sitemap-tab-active svg { color: var(--accent); }
+.sitemap-tab-post {
+  background: var(--accent); border-radius: 50%;
+  width: 32px; height: 32px;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.sitemap-tab-post svg { color: white; }
+.sitemap-tree { padding: var(--s2) 0; }
+.sitemap-root { margin-bottom: var(--s3); }
+.sitemap-root .sitemap-node-label {
+  font-family: var(--mono); font-size: 11px; font-weight: 700; color: var(--fg);
+}
+.sitemap-branches { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.sitemap-branch { flex: 1; min-width: 85px; }
+.sitemap-node {
+  padding: var(--s2); background: var(--bg);
+  border: 1px solid var(--border); border-radius: 4px;
+  font-size: 11px; font-weight: 600; color: var(--fg);
+  margin-bottom: var(--s2);
+  display: flex; align-items: center; gap: var(--s1);
+}
+.sitemap-node-primary { border-color: var(--accent); border-width: 2px; }
+.sitemap-node-action {
+  background: var(--accent); color: white; border-color: var(--accent);
+}
+.sitemap-node-tag {
+  font-family: var(--mono); font-size: 9px;
+  color: var(--fg-muted); font-weight: 400; margin-left: auto;
+}
+.sitemap-node-action .sitemap-node-tag { color: rgba(255,255,255,0.7); }
+.sitemap-children {
+  padding-left: var(--s3); border-left: 1px dashed var(--border);
+}
+.sitemap-leaf {
+  font-size: 10.5px; color: var(--fg-muted);
+  padding: 2px 0; line-height: 1.4;
+}
+  </style>
+</head>
+<body>
+  <aside role="note" style="margin:16px auto;max-width:1100px;padding:12px 16px;border:1px solid #d49c46;border-radius:8px;background:#fffaf0;color:#402d18;font:14px/1.5 system-ui,sans-serif">
+    Prior information-architecture proposal. Reconsider it against the refreshed Step 1 baseline in <a href="phase1-step1-ux-audit.md">phase1-step1-ux-audit.md</a>; this sitemap has not been validated with players.
+  </aside>
+  <main class="visual-diagram">
+    <div class="visual-label">Information Architecture: SSF Companion</div>
+    <div class="sitemap-tree">
+      <div class="sitemap-root"><span class="sitemap-node-label">SSF COMPANION</span></div>
+      <div class="sitemap-branches">
+        <section class="sitemap-branch" aria-label="Persistent profile context">
+          <div class="sitemap-node"><span>Profile context</span><span class="sitemap-node-tag">persistent</span></div>
+          <div class="sitemap-children">
+            <div class="sitemap-leaf">Local profile</div>
+            <div class="sitemap-leaf">Path of Exile 1 (fixed in V1)</div>
+            <div class="sitemap-leaf">League — shared stash and Atlas state</div>
+            <div class="sitemap-leaf">Character — equipment and passives</div>
+            <div class="sitemap-leaf">Build — ACTIVE / NEXT / INTERESTED</div>
+            <div class="sitemap-leaf">Goals — owned by each build</div>
+          </div>
+        </section>
+        <section class="sitemap-branch" aria-label="Progression route">
+          <div class="sitemap-node sitemap-node-primary"><span>Progression route</span><span class="sitemap-node-tag">default</span></div>
+          <div class="sitemap-children">
+            <div class="sitemap-leaf">Next action and current stage</div>
+            <div class="sitemap-leaf">Gear and crafting milestones</div>
+            <div class="sitemap-leaf">Farming and Atlas steps</div>
+            <div class="sitemap-leaf">Character-tree milestones</div>
+            <div class="sitemap-leaf">Filter priorities</div>
+            <div class="sitemap-leaf">Why this step? Evidence and gaps</div>
+          </div>
+        </section>
+        <section class="sitemap-branch" aria-label="Builds">
+          <div class="sitemap-node"><span>Builds</span></div>
+          <div class="sitemap-children">
+            <div class="sitemap-leaf">Import PoB, pobb.in, or Maxroll PoB</div>
+            <div class="sitemap-leaf">Inspect build manifest and warnings</div>
+            <div class="sitemap-leaf">Assign build role</div>
+            <div class="sitemap-leaf">Review build-owned goals</div>
+          </div>
+        </section>
+        <section class="sitemap-branch" aria-label="League data">
+          <div class="sitemap-node"><span>League data</span></div>
+          <div class="sitemap-children">
+            <div class="sitemap-leaf">Stash snapshot</div>
+            <div class="sitemap-leaf">Atlas setups</div>
+            <div class="sitemap-leaf">/atlaspassives report</div>
+            <div class="sitemap-leaf">Progression history</div>
+          </div>
+        </section>
+        <section class="sitemap-branch" aria-label="Loot filter">
+          <div class="sitemap-node"><span>Loot filter</span></div>
+          <div class="sitemap-children">
+            <div class="sitemap-leaf">Build and route priorities</div>
+            <div class="sitemap-leaf">Audit current FilterBlade export</div>
+            <div class="sitemap-leaf">Review style-preserving copy</div>
+            <div class="sitemap-leaf">Export handoff</div>
+          </div>
+        </section>
+        <section class="sitemap-branch" aria-label="Account and sources">
+          <div class="sitemap-node"><span>Account &amp; sources</span></div>
+          <div class="sitemap-children">
+            <div class="sitemap-leaf">Optional PoE account connection</div>
+            <div class="sitemap-leaf">Import contact and source settings</div>
+            <div class="sitemap-leaf">Local data and privacy controls</div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

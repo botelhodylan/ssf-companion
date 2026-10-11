@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "game": "poe1",
+  "id": "pohx-rf-chief-3.29-early-route",
+  "name": "Pohx Righteous Fire Chieftain · campaign to Righteous Fire start",
+  "contentVersion": "3.29",
+  "sources": [
+    {
+      "id": "pohx-rf-chief-guide",
+      "title": "Pohx's 3.29 RF Chieftain guide",
+      "url": "https://mobalytics.gg/poe/builds/pohx-righteous-fire-chieftain",
+      "checkedOn": "2026-10-11"
+    },
+    {
+      "id": "pohx-rf-faq",
+      "title": "Pohx RF FAQ: sustain and low-level RF",
+      "url": "https://pohx.net/faq/",
+      "checkedOn": "2026-10-11"
+    }
+  ],
+  "acquisitionRoutes": [],
+  "craftPlans": [],
+  "mechanicPlans": [],
+  "progressionPlans": [
+    {
+      "id": "pohx-rf-chief-campaign-transition",
+      "name": "Pohx Righteous Fire Chieftain · campaign transition (3.29)",
+      "match": {
+        "className": "Marauder",
+        "ascendancy": "Chieftain",
+        "mainSkillName": "Righteous Fire"
+      },
+      "checkpoints": [
+        {
+          "id": "melee-leveling",
+          "level": 30,
+          "title": "Melee campaign setup · levels 1–30",
+          "objective": "Pohx's 3.29 guide uses melee leveling through roughly level 30 before the Righteous Fire start. It names Sunder with Chance to Bleed as the early main-skill setup.",
+          "steps": [
+            "Use Sunder with Chance to Bleed as the campaign main-skill setup through roughly level 30, following the linked Righteous Fire Chieftain guide.",
+            "Treat this as campaign guidance only; this pack does not infer passive-tree order, quest-point timing, respec cost, or later build variants."
+          ],
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "rf-start-sustain-check",
+          "level": 31,
+          "title": "Righteous Fire start · verify sustain before switching",
+          "objective": "The guide labels levels 31–40 as Righteous Fire Start and says melee leveling runs to around level 31. Pohx's FAQ gives separate sustain requirements for an optional level-17 Righteous Fire start.",
+          "steps": [
+            "Review the guide's 31–40 Righteous Fire Start setup against your current gear before switching; the character level alone does not prove Righteous Fire is sustainable.",
+            "Check life recovery and fire resistance in the imported PoB/current character before enabling Righteous Fire.",
+            "For the optional level-17 route only, the FAQ specifies 120% fire resistance and the Fire Mastery that regenerates 1 life per 1 uncapped fire resistance. This is a separate early branch, not the standard route."
+          ],
+          "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"]
+        }
+      ]
+    }
+  ]
+}

@@ -7,6 +7,11 @@ release-*/
 !.env.example
 .DS_Store
 coverage/
+storybook-static/
+.agents/
+.codex/
+.impeccable/
+.stitch.json
 playwright-report/
 test-results/
 *.pfx

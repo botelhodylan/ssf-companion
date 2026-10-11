@@ -52,6 +52,17 @@ const routePack = {
   progressionPlans: [],
 };
 
+const syntheticBuild = `<?xml version="1.0"?>
+<PathOfBuilding>
+  <Build name="Route pack fixture" className="Witch" level="70"/>
+  <Skills/><Items>
+    <Item id="1">Rarity: RARE
+Ashen Crown
+Torturer's Mask</Item>
+    <ItemSet id="1"><Slot name="Helmet" itemId="1"/></ItemSet>
+  </Items><Tree/>
+</PathOfBuilding>`;
+
 test("imports a versioned route pack and explains its linked mechanic playbook", async ({ page }, testInfo) => {
   const browserErrors: string[] = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
@@ -61,7 +72,14 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
 
   await page.goto("/");
   await expect(page).toHaveTitle(/SSF Companion/);
-  await expect(page.getByRole("heading", { name: "Loot filter workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan a Path of Exile 1 SSF route" })).toBeVisible();
+  await page.locator("#build-import").fill(syntheticBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await expect(review).toContainText("Route pack fixture");
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved Route pack fixture as ACTIVE" })).toBeVisible();
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   await expect(page.getByRole("heading", { name: "Progression route" })).toBeVisible();
 
@@ -71,11 +89,19 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
     buffer: Buffer.from(JSON.stringify(routePack)),
   });
 
-  await expect(page.getByRole("region", { name: "PoE 1 route knowledge pack" }).getByRole("status"))
+  await expect(page.locator(".route-version-stack")).toContainText("Game patch · PoE 3.29.3b");
+  await page.locator(".route-guidance summary").click();
+  await expect(page.locator(".route-guidance-details")).toContainText("imported guide pack’s declared PoE patch");
+  await page.locator(".route-guidance summary").click();
+
+  await expect(page.getByRole("region", { name: "Path of Exile 1 route guide data" }).getByRole("status"))
     .toContainText("Playwright UI fixture · PoE 3.29.3b · 0 progression paths · 1 acquisition route · 0 craft plans · 1 mechanic playbook · 2 sources");
   const routeStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
   await expect(routeStep).toBeVisible();
   await routeStep.click();
+  const selectionAnnouncement = page.locator(".route-selection-announcement");
+  await expect(selectionAnnouncement).toContainText("Synthetic Betrayal route");
+  await expect(selectionAnnouncement).toContainText(await routeStep.locator(".route-status").innerText());
 
   const inspector = page.getByRole("complementary", { name: "Selected route step details" });
   await expect(inspector).toContainText("Synthetic mechanic playbook");
@@ -89,6 +115,118 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(2);
   expect(browserErrors).toEqual([]);
 
+  await page.getByRole("button", { name: "Dismiss notification" }).click();
   await expect(page.locator(".toast-message")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("progression-route-playbook.png") });
+});
+
+test("announces the fallback step when a route update replaces the selected step", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#build-import").fill(syntheticBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  const routePackInput = page.getByTestId("route-pack-input");
+  await routePackInput.setInputFiles({
+    name: "playwright-ui-fixture.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(routePack)),
+  });
+
+  const selectedStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
+  await selectedStep.click();
+  const announcement = page.locator(".route-selection-announcement");
+  await expect(announcement).toContainText("Synthetic Betrayal route");
+
+  const updatedRoutePack = {
+    ...routePack,
+    name: "Updated Playwright UI fixture",
+    acquisitionRoutes: routePack.acquisitionRoutes.map((route) => ({
+      ...route,
+      id: "fixture-route-updated",
+      title: "Updated Synthetic Betrayal route",
+    })),
+  };
+  await routePackInput.setInputFiles({
+    name: "playwright-ui-fixture-updated.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(updatedRoutePack)),
+  });
+
+  const fallbackStep = page.locator(".route-step-card").first();
+  await expect(selectedStep).toHaveCount(0);
+  await expect(fallbackStep).toHaveAttribute("aria-pressed", "true");
+  await expect(announcement).toContainText("The route changed.");
+  await expect(announcement).toContainText(await fallbackStep.locator("strong").innerText());
+});
+
+test("selected route step reveals its full action at the 900px minimum width", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.locator("#build-import").fill(syntheticBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  await page.getByTestId("route-pack-input").setInputFiles({
+    name: "playwright-ui-fixture.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(routePack)),
+  });
+
+  await page.setViewportSize({ width: 900, height: 700 });
+  const selectedStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
+  await selectedStep.click();
+  const selectionAnnouncement = page.locator(".route-selection-announcement");
+  await expect(selectionAnnouncement).toContainText("Synthetic Betrayal route");
+  await expect(selectionAnnouncement).toContainText(await selectedStep.locator(".route-status").innerText());
+  const selectedEntry = selectedStep.locator("xpath=..");
+
+  const action = selectedStep.locator(".route-step-action");
+  await expect(action).toContainText("Follow the Synthetic mechanic playbook and its decision rules.");
+  await expect(action).toHaveCSS("display", "block");
+  expect(await action.evaluate((element) => element.scrollHeight)).toBe(await action.evaluate((element) => element.clientHeight));
+  await expect(selectedEntry.locator(".route-step-evidence-summary")).toContainText("Reviewed guide");
+  await expect(selectedEntry.locator(".route-step-evidence-summary")).toContainText("Synthetic route source");
+  const dataGapStat = page.locator(".route-context-stat").filter({ hasText: "DATA GAPS" });
+  await expect(dataGapStat).toContainText("unresolved requirements across route steps");
+  await expect(dataGapStat.locator("strong")).not.toHaveText("0");
+
+  const craftingStep = page.getByRole("button", { name: /Plan crafting for Torturer's Mask/ });
+  await craftingStep.click();
+  const craftingEntry = craftingStep.locator("xpath=..");
+  await expect(craftingEntry.locator(".route-step-confidence-note"))
+    .toContainText("Confidence describes evidence coverage, not a chance of success.");
+  await expect(craftingEntry.locator(".route-step-confidence-note strong")).toHaveCount(0);
+  await expect(craftingStep.locator(".route-step-status-explanation")).toBeHidden();
+  await expect(page.locator(".route-inspector-confidence-note")).toBeHidden();
+  const technicalReference = craftingEntry.locator(".route-evidence-reference");
+  await expect(technicalReference.getByText("Technical reference")).toBeVisible();
+  await expect(technicalReference.locator("code")).toBeHidden();
+  await technicalReference.locator("summary").click();
+  await expect(technicalReference.locator("code")).toBeVisible();
+  await expect(craftingEntry.getByRole("button", { name: "Review character and stash" })).toBeVisible();
+  await expect(craftingEntry.getByRole("button", { name: "Import reviewed guide" })).toBeVisible();
+  await expect(craftingStep.locator(".route-status"))
+    .toHaveText("Needs details + guide");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+
+  await craftingEntry.getByRole("button", { name: "Review character and stash" }).click();
+  await expect(page.getByRole("heading", { name: "Account & local data" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  const importDialogPromise = page.waitForEvent("filechooser");
+  await page.getByRole("button", { name: "Import reviewed guide" }).click();
+  const importDialog = await importDialogPromise;
+  await importDialog.setFiles({
+    name: "playwright-ui-fixture.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(routePack)),
+  });
+  await expect(page.getByRole("status").filter({ hasText: "Loaded Playwright UI fixture for PoE 3.29.3b" })).toBeVisible();
+  await page.getByRole("button", { name: "Dismiss notification" }).click();
+  await craftingStep.evaluate((element) => element.scrollIntoView({ block: "start" }));
+  await expect(craftingStep).toBeInViewport();
+  await page.screenshot({ path: testInfo.outputPath("route-selected-900.png") });
 });

@@ -16,16 +16,22 @@ test("previews and saves a league-scoped Atlas progress report", async ({ page }
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Loot filter workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan a Path of Exile 1 SSF route" })).toBeVisible();
+  await page.getByRole("button", { name: "Set up local profile" }).click();
   await page.locator("#league-select").selectOption("__create");
   const firstLeagueDialog = page.getByRole("dialog", { name: "Add a local league" });
   await firstLeagueDialog.getByLabel("League name").fill("Synthetic Atlas League A");
   await firstLeagueDialog.getByRole("button", { name: "Add league" }).click();
 
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+
   await page.locator("#build-import").fill(syntheticPobXml);
-  await page.getByRole("button", { name: "Import build" }).click();
-  await expect(page.getByRole("region", { name: "Import a build" }).getByRole("status"))
-    .toContainText("Imported Synthetic Atlas Tracker");
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await expect(review).toContainText("Synthetic Atlas Tracker");
+  await review.getByLabel("ACTIVE", { exact: false }).check();
+  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved Synthetic Atlas Tracker as ACTIVE" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Account" }).click();
   const reportInput = page.getByLabel("/atlaspassives report");

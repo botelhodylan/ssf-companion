@@ -76,7 +76,10 @@ test("imports a PoB into a league character and opens its progression route", as
   });
 
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Loot filter workspace" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Plan a Path of Exile 1 SSF route" })).toBeVisible();
+  await expect(page.getByRole("main")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Skip to main content" })).toHaveAttribute("href", "#main-content");
+  await page.getByRole("button", { name: "Set up local profile" }).click();
   await page.locator("#league-select").selectOption("__create");
   const leagueDialog = page.getByRole("dialog", { name: "Add a local league" });
   await leagueDialog.getByLabel("League name").fill("Synthetic SSF League");
@@ -84,10 +87,17 @@ test("imports a PoB into a league character and opens its progression route", as
   await expect(page.locator("#league-select")).toHaveValue(/league-/);
   await expect(page.locator("#character-select")).toBeEnabled();
 
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+
   await page.locator("#build-import").fill(syntheticPobXml);
-  await page.getByRole("button", { name: "Import build" }).click();
-  const importStatus = page.getByRole("region", { name: "Import a build" }).getByRole("status");
-  await expect(importStatus).toContainText("Imported Synthetic Winter Orb Witch for this session");
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await expect(review).toContainText("Synthetic Winter Orb Witch");
+  await expect(review.getByRole("button", { name: "Choose a role to save" })).toBeDisabled();
+  await review.getByLabel("ACTIVE", { exact: false }).check();
+  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved Synthetic Winter Orb Witch as ACTIVE" })).toBeVisible();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Loot filter" }).click();
   await expect(page.getByRole("region", { name: "Imported build details" })).toContainText("Winter Orb");
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Account" }).click();
@@ -135,15 +145,18 @@ test("imports a PoB into a league character and opens its progression route", as
   await expect(inspector).toContainText("3 target node IDs");
   await expect(inspector).toContainText("3_26");
 
-  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Loot filter" }).click();
-  await page.getByRole("tab", { name: /NEXT/ }).click();
+  const buildRoleGroup = page.getByRole("group", { name: "Filter builds by role" });
+  await buildRoleGroup.getByRole("button", { name: /NEXT/ }).click();
   const targetPobXml = syntheticPobXml
     .replace("Synthetic Winter Orb Witch", "Synthetic Winter Orb Transition")
     .replace("nodes=\"100,101,102\"", `nodes=\"${Array.from({ length: 14 }, (_, index) => 100 + index).join(",")}\"`);
   await page.locator("#build-import").fill(targetPobXml);
-  await page.getByRole("button", { name: "Import build" }).click();
-  await expect(page.getByRole("region", { name: "Import a build" }).getByRole("status"))
-    .toContainText("Imported Synthetic Winter Orb Transition");
+  await page.getByRole("button", { name: "Review import" }).click();
+  const targetReview = page.getByRole("dialog", { name: "Review imported build" });
+  await expect(targetReview).toContainText("Synthetic Winter Orb Transition");
+  await targetReview.getByRole("radio", { name: /NEXT/ }).check();
+  await targetReview.getByRole("button", { name: "Save as NEXT" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved Synthetic Winter Orb Transition as NEXT" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const treeNodes: Record<string, { skill: number; name: string; stats: string[]; in?: string[]; out?: string[]; classStartIndex?: number }> = Object.fromEntries(Array.from({ length: 14 }, (_, index) => {
@@ -174,7 +187,7 @@ test("imports a PoB into a league character and opens its progression route", as
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(syntheticProgressionPack)),
   });
-  await expect(page.getByRole("region", { name: "PoE 1 route knowledge pack" }).getByRole("status"))
+  await expect(page.getByRole("region", { name: "Path of Exile 1 route guide data" }).getByRole("status"))
     .toContainText("Synthetic Winter Orb route · PoE 3.29.3b · 1 progression path · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 1 source");
   const nextCheckpoint = page.getByRole("button", { name: /Next checkpoint: Atlas milestone/ });
   await expect(nextCheckpoint).toBeVisible();
@@ -197,6 +210,8 @@ test("imports a PoB into a league character and opens its progression route", as
   expect(browserErrors).toEqual([]);
   expect(externalRequests).toEqual([]);
 
+  await expect(page.locator(".toast-message")).toContainText("Loaded Synthetic Winter Orb route for PoE 3.29.3b");
+  await page.getByRole("button", { name: "Dismiss notification" }).click();
   await expect(page.locator(".toast-message")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("current-character-route.png") });
 });

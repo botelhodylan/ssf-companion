@@ -57,7 +57,7 @@ export async function normalizeBuildInput(
   }
   const input = unwrapInput(rawInput);
   if (!input) {
-    return unsupported("unknown", "Paste a PoB code, PoB XML, pobb.in link, or Maxroll guide link.");
+    return unsupported("unknown", "Paste a PoB code, PoB XML, pobb.in link, Maxroll share, or Pohx Righteous Fire guide link.");
   }
 
   const url = parseUrl(input);
@@ -105,6 +105,18 @@ export async function normalizeBuildInput(
               "Generic guide HTML and embedded page data are not fetched or scraped.",
               "A guide URL alone cannot provide a verified Build Manifest.",
             ],
+      };
+    }
+    if (host === "pohx.net") {
+      return {
+        status: "partial",
+        source: "pohx_guide_url",
+        reference,
+        message: "Pohx Righteous Fire guide link recognized. Select a build variant on Pohx.net, then import its PoB code or file to create the Build Manifest.",
+        limitations: [
+          "A guide URL alone does not identify which variant you want or provide its Build Manifest.",
+          "Guide pages are not fetched or scraped; the selected PoB data is imported separately.",
+        ],
       };
     }
     return unsupported("unknown", "This URL source is not supported. Paste PoB XML or a Path of Building code.");

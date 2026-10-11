@@ -148,7 +148,7 @@ function createWindow() {
   const win = new BrowserWindow({
     width: 1500,
     height: 1000,
-    minWidth: 1080,
+    minWidth: 900,
     minHeight: 700,
     backgroundColor: "#121617",
     title: "SSF Companion",

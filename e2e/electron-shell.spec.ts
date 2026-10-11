@@ -17,7 +17,7 @@ test("launches the desktop shell with its isolated preload bridge", async ({}, t
     });
 
     await expect(page).toHaveTitle(/SSF Companion/);
-    await expect(page.getByRole("heading", { name: "Loot filter workspace" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Plan a Path of Exile 1 SSF route" })).toBeVisible();
     const appVersion = await page.evaluate(async () => {
       const desktop = (window as Window & { ssfDesktop?: { getAppVersion: () => Promise<string> } }).ssfDesktop;
       return desktop?.getAppVersion() ?? null;

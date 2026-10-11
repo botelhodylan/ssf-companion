@@ -1,0 +1,53 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+Path of Exile 1 Solo Self-Found players who want to organize a build and their available character or stash context into a practical progression plan.
+
+## Product Purpose
+
+SSF Companion is a downloadable, local-first desktop companion for planning and recording PoE 1 SSF progression. Route planning is the primary experience. Success means players can understand the next useful step, what evidence supports it, and what remains unknown without needing an online account.
+
+## Positioning
+
+The app combines player-provided build and progression data with explicit, inspectable rules to form an explainable route. It is a planning tool, not an automated gameplay guide, game-process monitor, or game-file editor.
+
+## Operating Context
+
+Players use the Windows Electron application alongside Path of Exile 1. They can import Path of Building builds and supported share links, organize data by league and character, review route steps, and optionally import local snapshots or patch-versioned route packs. League context precedes Character because stash and Atlas data are league-scoped.
+
+## Capabilities and Constraints
+
+- Delivery is a downloadable Windows Electron desktop app, implemented with React and Vite. The `web` platform value describes its DOM-based interface for Impeccable; this is not a hosted browser product.
+- The current release provides build import, local league and character organization, an explainable route foundation, local snapshot and route-pack imports, and loot-priority/FilterBlade handoffs. It does not ship a complete patch-versioned progression guide or full endgame route.
+- Core workflows work without an account. GGG OAuth account sync is unavailable until an approved OAuth client can be configured.
+- The app does not inspect the game process or logs, access or modify the Path of Exile installation, or upload player data as part of local workflows. Exports go to paths selected by the player.
+- Game facts and recommendations must be scoped to real sources and patch evidence. Mark unknown, estimated, player-provided, and example data accurately; do not present them as verified facts.
+- FilterBlade/NeverSink owns filter presentation. Preserve the player's source filter and its styles; generated copies require review and simulator/in-game validation.
+- Current scope is PoE 1. PoE 2 is not part of the present product.
+- The existing visual design and interaction behavior may be redesigned or changed when UX work calls for it. They are evidence about the current product, not immutable constraints.
+
+## Brand Commitments
+
+The product name is SSF Companion. No particular visual aesthetic is a permanent brand constraint; the user has explicitly allowed the current appearance and behavior to change through Impeccable-led work.
+
+## Evidence on Hand
+
+- Product description, current feature set, delivery, and privacy boundaries: `README.md`.
+- Product requirements and technical/data contracts: `docs/product-technical-spec.md`.
+- Current application and scripts: `package.json`, `src/App.tsx`, and `src/styles/app.css`.
+- Current visual reference: `DESIGN.md`; treat it as a revisable description of the incumbent implementation, not a binding brand brief.
+
+## Product Principles
+
+1. Put an explainable progression route at the center of the experience.
+2. Keep local workflows useful without account access or cloud services.
+3. Show the evidence, source, patch scope, and uncertainty behind recommendations.
+4. Leave decisions and file changes under the player's control; protect imported originals.
+5. Keep PoE-specific functionality accurate to the confirmed game data and current PoE 1 scope.

@@ -229,7 +229,7 @@ export interface ItemRelevance {
   readonly reasons: readonly RelevanceReason[];
 }
 
-export type BuildImportSource = "pob_code" | "pobb_in_url" | "maxroll_url" | "unknown";
+export type BuildImportSource = "pob_code" | "pobb_in_url" | "maxroll_url" | "pohx_guide_url" | "unknown";
 
 /** No network fetch is implied by this result: URLs are recognized only. */
 export interface BuildImportResult {

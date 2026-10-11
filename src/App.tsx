@@ -9,17 +9,17 @@ import {
   ExternalLink,
   FileCode2,
   FolderOpen,
-  Home,
   ListFilter,
   Map,
   Plus,
   Route as RouteIcon,
   Settings2,
   UserRound,
+  X,
 } from "lucide-react";
 import type { BuildManifest, BuildRole, EquippedItemFact, EquipmentItemDetailFacts, ItemGoal, ProgressionStage } from "./core/types";
 import { normalizeBuildInput } from "./core/build-import";
-import { buildProgressionRoute, POE1_ROUTE_RULES_VERSION, type ProgressionRouteStep } from "./core/progression-route";
+import { buildProgressionRoute, POE1_ROUTE_RULES_VERSION } from "./core/progression-route";
 import { auditFilterBladeFile, type FilterBladeAudit } from "./core/filterblade-audit";
 import { attachFilterBladeCustomizerNames, parseFilterBladeCustomizerOptions, type FilterBladeCustomizerOptions } from "./core/filterblade-options";
 import { fetchPublicFilterBladeOptions } from "./core/filterblade-public-options";
@@ -31,7 +31,7 @@ import { buildPriorityPlan, serializePriorityPlan, type PriorityPlanFormat } fro
 import { rankItemsByRelevance } from "./core/relevance";
 import { shouldShowSampleBuilds } from "./core/sample-mode";
 import { parseAtlasProgressReport, type ParsedAtlasProgressReport } from "./core/atlas-progress";
-import { parsePoe1RouteKnowledgePack } from "./core/poe1-route-pack";
+import { parsePoe1RouteKnowledgePack, progressionPlansForBuild } from "./core/poe1-route-pack";
 import {
   countStashMatches,
   createStashSnapshotTemplate,
@@ -42,12 +42,16 @@ import {
 import { AccountSyncStrip } from "./components/AccountSyncStrip";
 import { AtlasTreesPage } from "./components/AtlasTreesPage";
 import { ExplanationPanel } from "./components/ExplanationPanel";
+import { RouteExamplePreview } from "./components/RouteExamplePreview";
+import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
+import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
+import pohxRfChiefRoutePackData from "../data/packs/pohx-rf-chief-3.29.json";
 import { Modal } from "./components/Modal";
 import { PriorityTable, type PriorityRow } from "./components/PriorityTable";
 import { goalsForBuilds, SAMPLE_BUILD_SET } from "./demo-data";
 
-type Page = "Overview" | "Builds" | "Progression route" | "Atlas trees" | "Loot filter" | "Account";
-type DialogKind = "connect" | "league" | "character" | null;
+type Page = "Builds" | "Progression route" | "Atlas trees" | "Loot filter" | "Account";
+type DialogKind = "connect" | "league" | "character" | "build-review" | null;
 type StoredLeague = { id: string; name: string };
 type StoredCharacter = {
   id: string;
@@ -79,7 +83,14 @@ type StoredLeagueAtlasProgress = ParsedAtlasProgressReport & {
   version: string;
   importedAt: string;
 };
+type PendingBuildImport = {
+  manifest: BuildManifest;
+  rawSourceKind: BuildManifest["source"]["kind"];
+  reference?: string;
+  warnings: readonly string[];
+};
 const GITHUB_ISSUES_URL = "https://github.com/botelhodylan/ssf-companion/issues";
+const BUILT_IN_POHX_RF_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pohxRfChiefRoutePackData));
 
 const STORAGE = {
   leagues: "ssf-companion:leagues:v1",
@@ -100,6 +111,7 @@ const STORAGE = {
 };
 
 const ROLE_LABELS: readonly BuildRole[] = ["ACTIVE", "NEXT", "INTERESTED"];
+const LOW_CONFIDENCE_DESCRIPTION = "Supporting evidence is incomplete or limited. Confidence describes evidence coverage, not a chance of success.";
 const STAGE_OPTIONS: readonly { value: ProgressionStage; label: string }[] = [
   { value: "campaign", label: "Campaign" },
   { value: "early_mapping", label: "Early mapping" },
@@ -107,33 +119,19 @@ const STAGE_OPTIONS: readonly { value: ProgressionStage; label: string }[] = [
   { value: "endgame", label: "Endgame" },
 ];
 const PAGE_ICONS = {
-  Overview: Home,
   Builds: BookOpen,
   "Progression route": RouteIcon,
   "Atlas trees": Map,
   "Loot filter": ListFilter,
   Account: UserRound,
-} satisfies Record<Page, typeof Home>;
+} satisfies Record<Page, typeof RouteIcon>;
 
-const ROUTE_STEP_LABELS: Record<ProgressionRouteStep["kind"], string> = {
-  gear_gap: "Gear goal",
-  equipment_comparison: "Gear transition",
-  skill_transition: "Skill transition",
-  progression_checkpoint: "Build progression",
-  crafting_plan: "Crafting",
-  farming_atlas: "Farm & Atlas",
-  passive_tree: "Character tree",
-  loot_filter_priority: "Loot filter",
-};
-
-const ROUTE_STATUS_LABELS: Record<ProgressionRouteStep["status"], string> = {
-  ready: "Ready to do",
-  complete: "Covered by stash",
-  already_aligned: "Already aligned",
-  needs_personal_data: "Needs your data",
-  needs_curated_data: "Needs verified game data",
-  needs_personal_and_curated_data: "Needs player + game data",
-};
+const NAV_GROUPS: readonly { label: string; accessibleName: string; pages: readonly Page[] }[] = [
+  { label: "PLAN", accessibleName: "Plan your route", pages: ["Progression route", "Builds", "Atlas trees"] },
+  { label: "TOOLS", accessibleName: "Planning tools", pages: ["Loot filter"] },
+  { label: "PROFILE", accessibleName: "Local profile", pages: ["Account"] },
+];
+const NAV_SHORTCUT_PAGES: readonly Page[] = ["Progression route", "Builds", "Atlas trees", "Loot filter", "Account"];
 
 function readStorage<T>(key: string, fallback: T): T {
   try {
@@ -232,7 +230,10 @@ function stageFromManifest(manifest: BuildManifest): ProgressionStage {
 }
 
 export default function App() {
-  const [page, setPage] = useState<Page>("Loot filter");
+  const [page, setPage] = useState<Page>("Progression route");
+  const [pageAnnouncement, setPageAnnouncement] = useState("");
+  const [routeSelectionAnnouncement, setRouteSelectionAnnouncement] = useState("");
+  const previousPageRef = useRef(page);
   const [leagues, setLeagues] = useStoredValue<StoredLeague[]>(STORAGE.leagues, []);
   const [characters, setCharacters] = useStoredValue<StoredCharacter[]>(STORAGE.characters, []);
   const [savedBuilds, setSavedBuilds] = useStoredValue<StoredBuild[]>(STORAGE.builds, []);
@@ -282,6 +283,9 @@ export default function App() {
   const [importInput, setImportInput] = useState("");
   const [importing, setImporting] = useState(false);
   const [importMessage, setImportMessage] = useState<{ kind: "success" | "error" | "info"; text: string } | null>(null);
+  const [pendingBuildImport, setPendingBuildImport] = useState<PendingBuildImport | null>(null);
+  const [pendingBuildRole, setPendingBuildRole] = useState<BuildRole | null>(null);
+  const [pendingPohxGuideReference, setPendingPohxGuideReference] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogKind>(null);
   const [leagueNameInput, setLeagueNameInput] = useState("");
   const [characterNameInput, setCharacterNameInput] = useState("");
@@ -292,6 +296,8 @@ export default function App() {
   const [exportMenuOpen, setExportMenuOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [appVersion, setAppVersion] = useState("Source preview");
+  const buildReviewReturnFocusRef = useRef<HTMLElement | null>(null);
+  const buildImportInputRef = useRef<HTMLTextAreaElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const passiveTreeFileInputRef = useRef<HTMLInputElement>(null);
   const routeKnowledgePackFileInputRef = useRef<HTMLInputElement>(null);
@@ -304,10 +310,27 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!toast) return;
-    const timeout = window.setTimeout(() => setToast(""), 3300);
-    return () => window.clearTimeout(timeout);
-  }, [toast]);
+    if (previousPageRef.current === page) return;
+    previousPageRef.current = page;
+    setPageAnnouncement(page + " page opened");
+  }, [page]);
+
+  useEffect(() => {
+    function navigateByShortcut(event: KeyboardEvent) {
+      const shortcutNumber = event.code.match(/^(?:Digit|Numpad)([1-5])$/)?.[1];
+      if (!event.ctrlKey || !event.shiftKey || event.altKey || event.metaKey || !shortcutNumber) return;
+      const activeElement = document.activeElement;
+      if (activeElement instanceof HTMLElement && (activeElement.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(activeElement.tagName))) return;
+      if (activeElement instanceof Element && activeElement.closest('[role="dialog"]')) return;
+      const nextPage = NAV_SHORTCUT_PAGES[Number(shortcutNumber) - 1];
+      if (!nextPage) return;
+      event.preventDefault();
+      setPage(nextPage);
+    }
+
+    window.addEventListener("keydown", navigateByShortcut);
+    return () => window.removeEventListener("keydown", navigateByShortcut);
+  }, []);
 
   const selectedLeague = leagues.find((league) => league.id === selectedLeagueId);
   const leagueCharacters = characters.filter((character) => character.leagueId === selectedLeagueId);
@@ -344,6 +367,7 @@ export default function App() {
     : passiveTreeVersionOptions[0] ?? "";
   const roleBuilds = visibleBuilds.filter((build) => build.role === roleTab);
   const selectedBuild = roleBuilds.find((build) => build.id === selectedBuildId) ?? roleBuilds[0];
+  const canLoadPohxRfRoute = Boolean(selectedBuild && progressionPlansForBuild(selectedBuild, BUILT_IN_POHX_RF_ROUTE_PACK).length);
   const currentStage = selectedCharacter?.progressionStage ?? progressionOverride;
   const routeStage = selectedCharacter?.progressionStage
     ?? (sampleMode ? selectedBuild?.progressionStage : progressionStageConfirmed ? progressionOverride : undefined);
@@ -381,8 +405,40 @@ export default function App() {
       },
     });
   }, [selectedBuild, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, passiveTreeData, routeKnowledgePack, savedPassiveSpecLevels]);
-  const selectedRouteStep = progressionRoute?.steps.find((step) => step.id === selectedRouteStepId)
-    ?? progressionRoute?.steps[0];
+  const exampleProgressionRoute = SAMPLE_PROGRESSION_ROUTE;
+  const visibleProgressionRoute = sampleMode ? undefined : progressionRoute;
+  const selectedRouteStep = visibleProgressionRoute?.steps.find((step) => step.id === selectedRouteStepId)
+    ?? visibleProgressionRoute?.steps[0];
+  const previousRouteSelectionRef = useRef<{ route: typeof visibleProgressionRoute; stepId: string }>({
+    route: undefined,
+    stepId: "",
+  });
+
+  useEffect(() => {
+    const steps = visibleProgressionRoute?.steps ?? [];
+    const currentSelection = steps.find((step) => step.id === selectedRouteStepId);
+    const fallbackStep = steps[0];
+    const previousSelection = previousRouteSelectionRef.current;
+    const invalidatedSelection = previousSelection.route
+      && visibleProgressionRoute
+      && previousSelection.route !== visibleProgressionRoute
+      && previousSelection.stepId
+      && !steps.some((step) => step.id === previousSelection.stepId)
+      ? fallbackStep
+      : undefined;
+
+    if (invalidatedSelection) {
+      setSelectedRouteStepId(invalidatedSelection.id);
+      setRouteSelectionAnnouncement(
+        `The route changed. Step ${invalidatedSelection.order}, ${invalidatedSelection.title}, is now selected. ${ROUTE_STATUS_LABELS[invalidatedSelection.status]}.`,
+      );
+    }
+
+    previousRouteSelectionRef.current = {
+      route: visibleProgressionRoute,
+      stepId: invalidatedSelection?.id ?? (currentSelection ? selectedRouteStepId : fallbackStep?.id ?? ""),
+    };
+  }, [visibleProgressionRoute, selectedRouteStepId]);
 
   const buildsForScoring = useMemo(() => visibleBuilds.map((build) => ({
     ...build,
@@ -555,7 +611,7 @@ export default function App() {
       setPage("Progression route");
       notify(`Created ${name} from the ACTIVE PoB as a local snapshot. Review its progression stage and imported gear before planning.`);
     } else {
-      setPage("Overview");
+      setPage("Progression route");
     }
     setSelectedCharacterId(character.id);
     setProgressionOverride(characterStageInput);
@@ -584,13 +640,28 @@ export default function App() {
     reference?: string,
     warnings: readonly string[] = [],
   ) {
+    setPendingBuildImport({ manifest, rawSourceKind, reference, warnings });
+    setPendingBuildRole(null);
+    setImportMessage({ kind: "info", text: "Build parsed. Review the import and choose one role before saving." });
+    setDialog("build-review");
+  }
+
+  function cancelBuildReview() {
+    setImportMessage({ kind: "info", text: "Import not saved. Your input remains available so you can review it again." });
+    setPendingBuildImport(null);
+    setPendingBuildRole(null);
+    setDialog(null);
+  }
+
+  function confirmBuildReview() {
+    if (!pendingBuildImport || !pendingBuildRole) return;
     const imported: BuildManifest = {
-      ...manifest,
-      role: roleTab,
+      ...pendingBuildImport.manifest,
+      role: pendingBuildRole,
       source: {
-        ...manifest.source,
-        kind: rawSourceKind,
-        ...(reference ? { reference } : {}),
+        ...pendingBuildImport.manifest.source,
+        kind: pendingBuildImport.rawSourceKind,
+        ...(pendingBuildImport.reference ? { reference: pendingBuildImport.reference } : {}),
       },
     };
     const location = buildLocation();
@@ -600,30 +671,37 @@ export default function App() {
         return [...filtered, { manifest: imported, ...location }];
       });
       setSessionBuilds((previous) => previous.filter((build) => build.id !== imported.id));
-      setImportMessage({ kind: warnings.length ? "info" : "success", text: `Imported ${imported.name} and saved it under ${selectedLeague?.name} → ${selectedCharacter?.name}.${warnings.length ? ` ${warnings.join(" ")}` : ""}` });
+      setImportMessage({ kind: pendingBuildImport.warnings.length ? "info" : "success", text: `Imported ${imported.name} and saved it under ${selectedLeague?.name} → ${selectedCharacter?.name}.${pendingBuildImport.warnings.length ? ` ${pendingBuildImport.warnings.join(" ")}` : ""}` });
     } else {
       setSessionBuilds((previous) => [...previous.filter((build) => build.id !== imported.id), imported]);
-      setImportMessage({ kind: warnings.length ? "info" : "success", text: `Imported ${imported.name} for this session. Choose a league, then a character, to save it in your local profile.${warnings.length ? ` ${warnings.join(" ")}` : ""}` });
+      setImportMessage({ kind: pendingBuildImport.warnings.length ? "info" : "success", text: `Imported ${imported.name} for this session. Choose a league, then a character, to save it in your local profile.${pendingBuildImport.warnings.length ? ` ${pendingBuildImport.warnings.join(" ")}` : ""}` });
     }
     setSelectedBuildId(imported.id);
     setBuildDetailsOpen(true);
-    setRoleTab(roleTab);
+    setRoleTab(pendingBuildRole);
     setProgressionOverride(stageFromManifest(imported));
     setSelectedItemId("");
     setImportInput("");
-    setPage("Loot filter");
+    setPendingBuildImport(null);
+    setPendingBuildRole(null);
+    setDialog(null);
+    setPage("Progression route");
+    notify(location.characterId
+      ? `Saved ${imported.name} as ${pendingBuildRole} under ${selectedLeague?.name} → ${selectedCharacter?.name}.`
+      : `Saved ${imported.name} as ${pendingBuildRole} for this session. Choose a league, then a character, to keep it in your local profile.`);
   }
 
   async function importBuild(rawInput: string) {
     const input = rawInput.trim();
     if (!input) {
-      setImportMessage({ kind: "error", text: "Paste a PoB code, PoB XML, pobb.in link, or Maxroll PoB share URL first." });
+      setImportMessage({ kind: "error", text: "Paste a PoB code, PoB XML, pobb.in link, Maxroll share, or Pohx Righteous Fire guide URL first." });
       return;
     }
     if (input.length > 1_500_000) {
       setImportMessage({ kind: "error", text: "That import is too large. Choose a local PoB file or paste a smaller export." });
       return;
     }
+    buildReviewReturnFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     setImporting(true);
     setImportMessage({ kind: "info", text: "Reading the build locally…" });
     try {
@@ -647,12 +725,19 @@ export default function App() {
         result = nextResult;
       }
       if (!result.manifest) {
-        setImportMessage({ kind: "error", text: `${result.message} ${result.limitations[0] ?? ""}`.trim() });
+        if (result.source === "pohx_guide_url" && result.reference) {
+          setPendingPohxGuideReference(result.reference);
+          setImportMessage({ kind: "info", text: "Pohx guide selected. Copy the PoB code or download a PoB file for the variant you want; the next successful import will keep this guide URL as its reference." });
+          return;
+        }
+        setImportMessage({ kind: result.status === "partial" ? "info" : "error", text: `${result.message} ${result.limitations[0] ?? ""}`.trim() });
         return;
       }
       warnings = result.manifest.parseWarnings ?? [];
       if (!reference) reference = result.reference;
+      if (!reference && pendingPohxGuideReference) reference = pendingPohxGuideReference;
       acceptManifest(result.manifest, providerKind, reference, warnings);
+      if (reference === pendingPohxGuideReference) setPendingPohxGuideReference(null);
     } catch (error) {
       setImportMessage({ kind: "error", text: error instanceof Error ? error.message : "The build could not be imported." });
     } finally {
@@ -776,6 +861,15 @@ export default function App() {
       notify(error instanceof Error ? error.message : "The route knowledge pack could not be imported.");
     }
     event.target.value = "";
+  }
+
+  function loadBuiltInPohxRfRoutePack() {
+    if (!canLoadPohxRfRoute) {
+      notify("Import a Marauder · Chieftain build with Righteous Fire as its main skill to use this route.");
+      return;
+    }
+    setRouteKnowledgePack(BUILT_IN_POHX_RF_ROUTE_PACK);
+    notify("Loaded Pohx's 3.29 Righteous Fire Chieftain campaign route. Later Atlas, crafting, and boss steps are not included.");
   }
 
   async function browserStashSnapshotChosen(event: React.ChangeEvent<HTMLInputElement>) {
@@ -1160,12 +1254,11 @@ export default function App() {
     return (
       <div className="context-controls">
         <div className="context-field">
-          <label>Game</label>
-          <div className="select-shell game-static" aria-label="Game: Path of Exile 1">
+          <label htmlFor="current-game-value">Current game</label>
+          <output id="current-game-value" className="select-shell game-static">
             <span className="poe-mark" aria-hidden="true">1</span>
             <span>Path of Exile 1</span>
-            <ChevronDown size={15} />
-          </div>
+          </output>
         </div>
         <div className="context-field">
           <label htmlFor="league-select">League</label>
@@ -1204,15 +1297,14 @@ export default function App() {
     return (
       <div className="build-role-row">
         <span className="role-label">Build</span>
-        <div className="role-tabs" role="tablist" aria-label="Build role">
+        <div className="role-tabs" role="group" aria-label="Filter builds by role">
           {ROLE_LABELS.map((role) => {
             const count = visibleBuilds.filter((build) => build.role === role).length;
             return (
               <button
                 type="button"
                 key={role}
-                role="tab"
-                aria-selected={roleTab === role}
+                aria-pressed={roleTab === role}
                 className={roleTab === role ? "role-tab is-selected" : "role-tab"}
                 onClick={() => {
                   setRoleTab(role);
@@ -1232,25 +1324,26 @@ export default function App() {
 
   function renderImportBar() {
     return (
-      <section className="import-section" aria-label="Import a build">
+      <section className="import-section" aria-label="Build and guide import">
         <div className="import-form-row">
-          <label className="import-label" htmlFor="build-import">Import build</label>
+          <label className="import-label" htmlFor="build-import">Build or guide link</label>
           <div className="import-control-group">
             <textarea
+              ref={buildImportInputRef}
               id="build-import"
               value={importInput}
               onChange={(event) => setImportInput(event.target.value)}
               onKeyDown={(event) => {
                 if ((event.ctrlKey || event.metaKey) && event.key === "Enter") void importBuild(importInput);
               }}
-              placeholder="Paste a pobb.in link, PoB code, or Maxroll URL"
+              placeholder="Paste a pobb.in link, PoB code, Maxroll share, or Pohx Righteous Fire guide URL"
               rows={1}
               aria-describedby="import-help"
               disabled={importing}
             />
             <button className="button button-primary import-button" type="button" onClick={() => void importBuild(importInput)} disabled={importing}>
               {importing ? <span className="spinner" aria-hidden="true" /> : null}
-              {importing ? "Importing…" : "Import build"}
+              {importing ? "Importing…" : "Review import"}
             </button>
           </div>
         </div>
@@ -1261,6 +1354,10 @@ export default function App() {
           <span className="keyboard-hint" id="import-help">Ctrl + Enter to import pasted code</span>
           <input ref={fileInputRef} className="sr-only" type="file" accept=".pob,.xml,.txt,text/plain,application/xml" onChange={(event) => void browserFileChosen(event)} />
         </div>
+        {pendingPohxGuideReference && <div className="import-message message-info" role="status">
+          <span>Pohx source: <a href={pendingPohxGuideReference} target="_blank" rel="noreferrer">{pendingPohxGuideReference}</a></span>
+          <button className="text-link" type="button" onClick={() => setPendingPohxGuideReference(null)}>Clear</button>
+        </div>}
         {importMessage && <div className={`import-message message-${importMessage.kind}`} role={importMessage.kind === "error" ? "alert" : "status"}>{importMessage.text}</div>}
       </section>
     );
@@ -1316,6 +1413,10 @@ export default function App() {
                   <div><span>Support gems</span><strong>{skillSummary?.supportGemNames.length ? skillSummary.supportGemNames.join(", ") : "Not detected"}</strong></div>
                   <div><span>Equipped items</span><strong>{equippedItems.length ? equippedItems.map((item) => `${item.slotName}: ${item.uniqueName ?? item.itemName ?? item.baseType ?? "Item"}`).join(" · ") : "Not detected"}</strong></div>
                   <div><span>Passive allocation</span><strong>{selectedBuild.passiveAllocationCount === undefined ? "Not detected" : `${selectedBuild.passiveAllocationCount} unique nodes`}</strong></div>
+                  {selectedBuild.source.reference && <div className="build-details-full">
+                    <span>Guide source</span>
+                    <a href={selectedBuild.source.reference} target="_blank" rel="noreferrer">{selectedBuild.source.reference}</a>
+                  </div>}
                   {selectedBuild.equipmentSets?.length ? (
                     <div className="build-details-full">
                       <span>Gear setups ({selectedBuild.equipmentSets.length})</span>
@@ -1448,9 +1549,9 @@ export default function App() {
   }
 
   function renderProgressionRoutePage() {
-    const route = progressionRoute;
+    const route = sampleMode ? undefined : progressionRoute;
     const confirmedCount = route?.steps.filter((step) => step.status === "complete" || step.status === "already_aligned").length ?? 0;
-    const needsCuratedCount = route?.steps.filter((step) => step.requiredData.some((item) => item.category === "curated")).length ?? 0;
+    const dataGapCount = route?.steps.reduce((total, step) => total + step.requiredData.length, 0) ?? 0;
     const currentStageValue = routeStage ?? "";
     const snapshotNoteBase = sampleMode
       ? "Example route. Import your own PoB build and set your current progression stage to start a personal plan."
@@ -1470,20 +1571,64 @@ export default function App() {
       : " No league Atlas progress report is loaded.");
 
     return (
-      <div className="secondary-page route-page">
+      <div className={`secondary-page route-page${route ? "" : " is-first-run"}`}>
         <header className="page-intro">
           <div className="route-title-row">
             <div>
-              <span className="section-kicker">PATH OF EXILE 1 · SSF ROADMAP</span>
-              <h1>Progression route</h1>
-              <p>One ordered plan for the build, with each step tied to your data or a versioned game rule.</p>
+              <h1>{route ? "Progression route" : "Plan a Path of Exile 1 SSF route"}</h1>
+              <p>{route
+                ? "One ordered plan for the build, with each step tied to your data or a versioned game rule."
+                : "Start with a Path of Building build or guide. Add local character and league data when you want a more specific route."}</p>
             </div>
-            <span className="route-version-badge"><RouteIcon size={14} /> Local route rules · {POE1_ROUTE_RULES_VERSION.replace("poe1-route-", "")}</span>
+            <div className="route-version-stack" aria-label="Route rules and game patch scope">
+              <span className="route-version-badge"><RouteIcon size={14} /> Route rules · {POE1_ROUTE_RULES_VERSION.replace("poe1-route-", "")}</span>
+              <span className={`route-patch-badge${routeKnowledgePack ? " is-loaded" : " is-unset"}`}>
+                Game patch · {routeKnowledgePack ? `PoE ${routeKnowledgePack.contentVersion}` : "not supplied"}
+              </span>
+            </div>
           </div>
         </header>
 
-        {renderContextControls()}
-        {renderBuildRoles()}
+        <details className="route-guidance">
+          <summary><CircleHelp size={15} aria-hidden="true" /> How route steps and statuses work</summary>
+          <div className="route-guidance-content">
+            <p>Steps use the build and optional data you choose to import. SSF Companion does not read your live character or game state.</p>
+            <dl>
+              <div><dt>Ready to do</dt><dd>The app has enough supplied information to suggest a next action. Check its cited source before relying on it.</dd></div>
+              <div><dt>Covered by stash</dt><dd>A local stash snapshot contains a matching item or material; this does not confirm it is equipped.</dd></div>
+              <div><dt>Already aligned</dt><dd>The selected build data already matches this step.</dd></div>
+              <div><dt>Needs your data</dt><dd>The step needs character or stash details that are not available yet.</dd></div>
+              <div><dt>Needs reviewed guide</dt><dd>Import a reviewed Path of Exile 1 guide for this recommendation.</dd></div>
+              <div><dt>Needs details + guide</dt><dd>Add character or stash details and import a reviewed Path of Exile 1 guide.</dd></div>
+              <div><dt>Confidence</dt><dd>Summarizes how complete the supporting evidence is; it is not a chance-of-success score.</dd></div>
+            </dl>
+            <div className="route-guidance-details">
+              <section>
+                <h3>What a build can tell you</h3>
+                <p>A build describes its intended setup and targets. It does not show your current level, equipped items, stash, Atlas progress, or the game patch you are running. Add a current stage and local data to make the plan more specific.</p>
+              </section>
+              <section>
+                <h3>Game patch scope</h3>
+                <p>The badge beside the route-rule version shows the imported guide pack’s declared PoE patch. It does not check the live game version. Confirm each cited source; steps without matching reviewed evidence stay marked “Needs reviewed guide.”</p>
+              </section>
+              <section>
+                <h3>Route coverage</h3>
+                <p>A route is a next-step plan from the data you supplied, not a complete leveling guide. Each imported pack covers only its cited stages and systems; guide-dependent steps need matching reviewed data.</p>
+              </section>
+            </div>
+          </div>
+        </details>
+
+        {route && (
+          <section className="route-environment" aria-label="Target league environment">
+            <div className="route-environment-heading">
+              <span className="section-kicker">Target league environment</span>
+              <p>League data is shared across its characters. Choose the league before its character.</p>
+            </div>
+            {renderContextControls()}
+          </section>
+        )}
+        {route && !sampleMode && renderBuildRoles()}
 
         {route ? (
           <>
@@ -1509,54 +1654,9 @@ export default function App() {
                 <span>STEPS</span><strong>{route.steps.length}</strong><small>{confirmedCount} confirmed by supplied data</small>
               </div>
               <div className="route-context-stat">
-                <span>DATA GAPS</span><strong>{needsCuratedCount}</strong><small>steps need reviewed PoE 1 rules</small>
+                <span>DATA GAPS</span><strong>{dataGapCount}</strong><small>unresolved requirements across route steps</small>
               </div>
               <p className="route-context-note">{snapshotNote}</p>
-            </section>
-
-            <section className="route-tree-data" aria-label="Local passive tree data">
-              <div className="route-tree-data-copy">
-                <span className="section-kicker">OPTIONAL LOCAL DATA</span>
-                <strong>Resolve passive nodes and route order</strong>
-                <p>Load a GGG passive-tree JSON export to label PoB node differences and suggest an allocation order from its graph links. Confirm the version shown in your PoB spec; this is not an optimized leveling guide.</p>
-                <button className="text-link" type="button" onClick={() => void openTrustedLink("https://github.com/grindinggear/skilltree-export")}>Open GGG tree exports <ExternalLink size={13} /></button>
-              </div>
-              <div className="route-tree-data-controls">
-                <label htmlFor="tree-data-version">PoB tree version</label>
-                <select id="tree-data-version" value={passiveTreeImportVersion} onChange={(event) => setPassiveTreeVersionSelection(event.target.value)} disabled={!passiveTreeVersionOptions.length}>
-                  {passiveTreeVersionOptions.length
-                    ? passiveTreeVersionOptions.map((version) => <option value={version} key={version}>{version}</option>)
-                    : <option value="">Import a PoB tree first</option>}
-                </select>
-                <button className="button button-outline" type="button" onClick={() => void openPassiveTreeDataFile()} disabled={!passiveTreeImportVersion}>Import tree JSON</button>
-                {passiveTreeData && (
-                  <div className="route-tree-data-status" role="status">
-                    <span>{Object.keys(passiveTreeData.nodes).length} nodes indexed · {Object.values(passiveTreeData.nodes).filter((node) => node.neighbors?.length).length} with links · tree {passiveTreeData.treeVersion} · {passiveTreeData.sourceFile}</span>
-                    <button className="text-link" type="button" onClick={() => setPassiveTreeData(null)}>Clear</button>
-                  </div>
-                )}
-              </div>
-              <input data-testid="passive-tree-input" ref={passiveTreeFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserPassiveTreeFileChosen(event)} />
-              <p className="route-tree-data-note">The app stores only relevant PoB node labels and links on this device. It does not include GGG tree data in the installer.</p>
-            </section>
-
-            <section className="route-tree-data route-pack-data" aria-label="PoE 1 route knowledge pack">
-              <div className="route-tree-data-copy">
-                <span className="section-kicker">PATCH-VERSIONED CONTENT</span>
-                <strong>Import a PoE 1 route knowledge pack</strong>
-                <p>Build-matched level checkpoints and exact item/base matches can provide cited steps, farm routes, Atlas trees, crafts, and mechanic playbooks. Packs stay local; review their patch and source links before acting.</p>
-              </div>
-              <div className="route-tree-data-controls">
-                <button className="button button-outline" type="button" onClick={() => routeKnowledgePackFileInputRef.current?.click()}>Import route data</button>
-                {routeKnowledgePack && (
-                  <div className="route-tree-data-status" role="status">
-                    <span>{routeKnowledgePack.name} · PoE {routeKnowledgePack.contentVersion} · {routeKnowledgePack.progressionPlans.length} progression path{routeKnowledgePack.progressionPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.acquisitionRoutes.length} acquisition route{routeKnowledgePack.acquisitionRoutes.length === 1 ? "" : "s"} · {routeKnowledgePack.craftPlans.length} craft plan{routeKnowledgePack.craftPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.mechanicPlans.length} mechanic playbook{routeKnowledgePack.mechanicPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.sources.length} source{routeKnowledgePack.sources.length === 1 ? "" : "s"}</span>
-                    <button className="text-link" type="button" onClick={() => setRouteKnowledgePack(null)}>Clear</button>
-                  </div>
-                )}
-              </div>
-              <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-              <p className="route-tree-data-note">No progression guides, farming, crafting, or mechanic playbooks are bundled yet. Level checkpoints come from the imported pack; the app does not derive character levels from tree traversal. Item routes use exact item/base matches and retain source links.</p>
             </section>
 
             <div className="route-layout">
@@ -1565,24 +1665,88 @@ export default function App() {
                   <div><h2>Route steps</h2><span>Build checkpoints first, then gear and long-term systems</span></div>
                   <button className="button button-outline route-export-button" type="button" onClick={exportProgressionRoute}><ArrowDownToLine size={14} /> Export route</button>
                 </div>
-                {route.steps.map((step) => (
-                  <button
-                    type="button"
-                    key={step.id}
-                    className={`route-step-card ${selectedRouteStep?.id === step.id ? "is-selected" : ""}`}
-                    aria-pressed={selectedRouteStep?.id === step.id}
-                    onClick={() => setSelectedRouteStepId(step.id)}
-                  >
-                    <span className="route-step-number">{String(step.order).padStart(2, "0")}</span>
-                    <span className="route-step-copy">
-                      <span className="route-step-meta">{ROUTE_STEP_LABELS[step.kind]} <i /> {step.confidence} confidence{step.progressionCheckpoint?.isNextCheckpoint ? <b className="route-next-checkpoint">UP NEXT</b> : null}</span>
-                      <strong>{step.title}</strong>
-                      <span className="route-step-action">{step.action}</span>
-                    </span>
-                    <span className={`route-status route-status-${step.status}`}>{ROUTE_STATUS_LABELS[step.status]}</span>
-                    <ChevronDown size={15} className="route-step-chevron" />
-                  </button>
-                ))}
+                {route.steps.map((step) => {
+                  const isSelected = selectedRouteStep?.id === step.id;
+                  const statusDescriptionId = `route-status-description-${step.order}`;
+                  const confidenceDescriptionId = `route-confidence-description-${step.order}`;
+                  const hasPersonalDataGap = step.requiredData.some((requirement) => requirement.category === "personal");
+                  const hasCuratedDataGap = step.requiredData.some((requirement) => requirement.category === "curated");
+                  const supportEvidence = step.evidence.find((item) => item.source === "route_knowledge_pack")
+                    ?? step.evidence.find((item) => item.source !== "route_rules")
+                    ?? step.evidence[0];
+                  return (
+                    <div className="route-step-entry" key={step.id}>
+                      <button
+                        type="button"
+                        className={`route-step-card ${isSelected ? "is-selected" : ""}`}
+                        aria-pressed={isSelected}
+                        aria-describedby={`${statusDescriptionId}${step.confidence === "low" ? ` ${confidenceDescriptionId}` : ""}`}
+                        onClick={() => {
+                          if (isSelected) return;
+                          setSelectedRouteStepId(step.id);
+                          setRouteSelectionAnnouncement(`Step ${step.order} selected: ${step.title}. ${ROUTE_STATUS_LABELS[step.status]}.`);
+                        }}
+                      >
+                        <span className="route-step-number">{String(step.order).padStart(2, "0")}</span>
+                        <span className="route-step-copy">
+                          <span className="route-step-meta">{ROUTE_STEP_LABELS[step.kind]} <i /> {step.confidence} confidence{step.progressionCheckpoint?.isNextCheckpoint ? <b className="route-next-checkpoint">UP NEXT</b> : null}</span>
+                          <strong>{step.title}</strong>
+                          <span className="route-step-action">{step.action}</span>
+                        </span>
+                        <span className="route-step-status-group">
+                          <span className={`route-status route-status-${step.status}`}>{ROUTE_STATUS_LABELS[step.status]}</span>
+                          <span className="route-step-status-explanation" aria-hidden="true">{ROUTE_STATUS_EXPLANATIONS[step.status]}</span>
+                        </span>
+                        <ChevronDown size={15} className="route-step-chevron" />
+                      </button>
+                      <span className="sr-only" id={statusDescriptionId}>{ROUTE_STATUS_EXPLANATIONS[step.status]}</span>
+                      {step.confidence === "low" && <span className="sr-only" id={confidenceDescriptionId}>Low confidence: {LOW_CONFIDENCE_DESCRIPTION}</span>}
+                      {isSelected && (
+                        <div className="route-step-support" role="group" aria-label={`Evidence and next actions for ${step.title}`}>
+                          {step.confidence === "low" && (
+                            <p className="route-step-confidence-note">{LOW_CONFIDENCE_DESCRIPTION}</p>
+                          )}
+                          {supportEvidence && (
+                            <div className="route-step-evidence-summary">
+                              <div className="route-step-support-heading">
+                                <strong>Evidence</strong>
+                                <span>{ROUTE_EVIDENCE_SOURCE_LABELS[supportEvidence.source]} · {supportEvidence.version}</span>
+                              </div>
+                              <p>{supportEvidence.detail}</p>
+                              {supportEvidence.reference && (
+                                <details className="route-evidence-reference">
+                                  <summary>Technical reference</summary>
+                                  <code>{supportEvidence.reference}</code>
+                                </details>
+                              )}
+                              {supportEvidence.url && <button className="text-link route-step-source-link" type="button" onClick={() => void openTrustedLink(supportEvidence.url!)}>Open cited source <ExternalLink size={12} /></button>}
+                            </div>
+                          )}
+                          {step.requiredData.length > 0 && (
+                            <div className="route-step-data-gaps">
+                              <strong>Still needed</strong>
+                              {step.requiredData.map((requirement) => <p key={requirement.key}>{requirement.description}</p>)}
+                            </div>
+                          )}
+                          {(hasPersonalDataGap || hasCuratedDataGap) && (
+                            <div className="route-step-resolution-actions" aria-label="Resolve missing route inputs">
+                              {hasPersonalDataGap && <button className="button button-outline" type="button" onClick={() => setPage("Account")}>Review character and stash</button>}
+                              {hasCuratedDataGap && (
+                                <button
+                                  className="button button-outline"
+                                  type="button"
+                                  onClick={() => canLoadPohxRfRoute ? loadBuiltInPohxRfRoutePack() : routeKnowledgePackFileInputRef.current?.click()}
+                                >
+                                  {canLoadPohxRfRoute ? "Load matching Pohx guide" : "Import reviewed guide"}
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </section>
 
               <aside className="route-inspector" aria-label="Selected route step details">
@@ -1591,6 +1755,7 @@ export default function App() {
                     <span className="section-kicker">WHY THIS STEP?</span>
                     <h2>{selectedRouteStep.title}</h2>
                     <span className={`route-status route-status-${selectedRouteStep.status}`}>{ROUTE_STATUS_LABELS[selectedRouteStep.status]}</span>
+                    {selectedRouteStep.confidence === "low" && <p className="route-inspector-confidence-note">{LOW_CONFIDENCE_DESCRIPTION}</p>}
                     <div className="route-inspector-action"><strong>Next action</strong><p>{selectedRouteStep.action}</p></div>
                     {selectedRouteStep.passiveTree && (
                       <div className="route-inspector-section passive-tree-detail">
@@ -1789,7 +1954,7 @@ export default function App() {
                       <strong>Evidence</strong>
                       {selectedRouteStep.evidence.map((item, index) => (
                         <div className="route-evidence" key={`${item.source}-${item.reference ?? ""}-${index}`}>
-                          <span>{item.source.replaceAll("_", " ")} · {item.version}</span>
+                          <span>{ROUTE_EVIDENCE_SOURCE_LABELS[item.source]} · {item.version}</span>
                           <p>{item.detail}</p>
                           {item.url && <button className="text-link route-evidence-link" type="button" onClick={() => void openTrustedLink(item.url!)}>Open source <ExternalLink size={12} /></button>}
                           {item.reference && <code>{item.reference}</code>}
@@ -1805,6 +1970,18 @@ export default function App() {
                             <p>{item.description}</p>
                           </div>
                         ))}
+                        <div className="route-inspector-resolution-actions" aria-label="Resolve missing route inputs">
+                          {selectedRouteStep.requiredData.some((item) => item.category === "personal") && <button className="button button-outline" type="button" onClick={() => setPage("Account")}>Review character and stash</button>}
+                          {selectedRouteStep.requiredData.some((item) => item.category === "curated") && (
+                            <button
+                              className="button button-outline"
+                              type="button"
+                              onClick={() => canLoadPohxRfRoute ? loadBuiltInPohxRfRoutePack() : routeKnowledgePackFileInputRef.current?.click()}
+                            >
+                              {canLoadPohxRfRoute ? "Load matching Pohx guide" : "Import reviewed guide"}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     )}
                     <div className="route-version-detail"><span>RULE VERSION</span><code>{selectedRouteStep.dataVersion.routeRules}</code><span>GAME DATA</span><code>{selectedRouteStep.dataVersion.curatedData}</code></div>
@@ -1817,13 +1994,102 @@ export default function App() {
               <div><span className="section-kicker">CONTINUE PLANNING</span><strong>Review target item priorities</strong><small>Use the current build goals to tune what your filter highlights.</small></div>
               <button className="button button-primary" type="button" onClick={() => setPage("Loot filter")}>Open loot priorities <ArrowRight size={15} /></button>
             </section>
+
+            <section className="route-optional-inputs" aria-label="Optional route inputs">
+              <div className="route-section-heading">
+                <div><h2>Optional route inputs</h2><span>Add local data to make selected steps more specific</span></div>
+              </div>
+              <section className="route-tree-data" aria-label="Local passive tree data">
+                <div className="route-tree-data-copy">
+                  <span className="section-kicker">OPTIONAL LOCAL DATA</span>
+                  <strong>Resolve passive nodes and route order</strong>
+                  <p>Load a GGG passive-tree JSON export to label PoB node differences and suggest an allocation order from its graph links. Confirm the version shown in your PoB spec; this is not an optimized leveling guide.</p>
+                  <button className="text-link" type="button" onClick={() => void openTrustedLink("https://github.com/grindinggear/skilltree-export")}>Open GGG tree exports <ExternalLink size={13} /></button>
+                </div>
+                <div className="route-tree-data-controls">
+                  <label htmlFor="tree-data-version">PoB tree version</label>
+                  <select id="tree-data-version" value={passiveTreeImportVersion} onChange={(event) => setPassiveTreeVersionSelection(event.target.value)} disabled={!passiveTreeVersionOptions.length}>
+                    {passiveTreeVersionOptions.length
+                      ? passiveTreeVersionOptions.map((version) => <option value={version} key={version}>{version}</option>)
+                      : <option value="">Import a PoB tree first</option>}
+                  </select>
+                  <button className="button button-outline" type="button" onClick={() => void openPassiveTreeDataFile()} disabled={!passiveTreeImportVersion}>Import tree JSON</button>
+                  {passiveTreeData && (
+                    <div className="route-tree-data-status" role="status">
+                      <span>{Object.keys(passiveTreeData.nodes).length} nodes indexed · {Object.values(passiveTreeData.nodes).filter((node) => node.neighbors?.length).length} with links · tree {passiveTreeData.treeVersion} · {passiveTreeData.sourceFile}</span>
+                      <button className="text-link" type="button" onClick={() => setPassiveTreeData(null)}>Clear</button>
+                    </div>
+                  )}
+                </div>
+                <input data-testid="passive-tree-input" ref={passiveTreeFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserPassiveTreeFileChosen(event)} />
+                <p className="route-tree-data-note">The app stores only relevant PoB node labels and links on this device. It does not include GGG tree data in the installer.</p>
+              </section>
+
+              <section className="route-tree-data route-pack-data" aria-label="Path of Exile 1 route guide data">
+                <div className="route-tree-data-copy">
+                  <span className="section-kicker">REVIEWED GUIDE DATA</span>
+                  <strong>Pohx Righteous Fire campaign guide</strong>
+                  <p>Load the bundled 3.29 Chieftain route for a matching Marauder → Chieftain → Righteous Fire build, or import another reviewed Path of Exile 1 guide. This first version covers the campaign-to-Righteous Fire transition.</p>
+                </div>
+                <div className="route-tree-data-controls">
+                  <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 route</button>
+                  <button className="button button-outline" type="button" onClick={() => routeKnowledgePackFileInputRef.current?.click()}>Import route data</button>
+                  {routeKnowledgePack && (
+                    <div className="route-tree-data-status" role="status">
+                      <span>{routeKnowledgePack.name} · PoE {routeKnowledgePack.contentVersion} · {routeKnowledgePack.progressionPlans.length} progression path{routeKnowledgePack.progressionPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.acquisitionRoutes.length} acquisition route{routeKnowledgePack.acquisitionRoutes.length === 1 ? "" : "s"} · {routeKnowledgePack.craftPlans.length} craft plan{routeKnowledgePack.craftPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.mechanicPlans.length} mechanic playbook{routeKnowledgePack.mechanicPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.sources.length} source{routeKnowledgePack.sources.length === 1 ? "" : "s"}</span>
+                      <button className="text-link" type="button" onClick={() => setRouteKnowledgePack(null)}>Clear</button>
+                    </div>
+                  )}
+                </div>
+                <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
+                <p className="route-tree-data-note">The bundled Pohx guide contains two cited checkpoints through the Righteous Fire transition; it does not include Atlas trees, farming, crafting, or Uber readiness. It matches the imported class, ascendancy, and main skill. All other recommendations still need reviewed data, and the source links remain available in each step.</p>
+              </section>
+            </section>
           </>
         ) : (
           <div className="route-empty-state">
-            <RouteIcon size={24} />
-            <h2>Import a target build to start a route</h2>
-            <p>Paste a PoB code or optional build link. You can build the first plan without connecting an account.</p>
-            <button className="button button-primary" type="button" onClick={() => setPage("Loot filter")}><Plus size={15} /> Import a build</button>
+            <div className="route-first-run-grid">
+              <section className="route-source-panel" aria-label="Source ingestion">
+                <div className="route-panel-heading">
+                  <div>
+                    <h3>Add a build or guide</h3>
+                  </div>
+                  <span className="route-panel-tag">Primary path</span>
+                </div>
+                {renderImportBar()}
+                <div className="route-source-formats" aria-label="Supported build sources">
+                  <div><span>Build data</span><strong>Path of Building code or file</strong></div>
+                  <div><span>Guide links</span><strong>pobb.in · Maxroll · Pohx Righteous Fire</strong></div>
+                </div>
+                <p className="route-privacy-note">Build links are fetched only when you choose to import. Pasted codes and files are parsed locally.</p>
+              </section>
+              <section className="route-preview-panel" aria-label="Example progression route">
+                <div className="route-panel-heading">
+                  <div>
+                    <h3>A route with clear next steps</h3>
+                  </div>
+                  <span className="route-panel-tag">Example route</span>
+                </div>
+                <RouteExamplePreview route={exampleProgressionRoute} onImportBuild={() => buildImportInputRef.current?.focus()} />
+              </section>
+            </div>
+            <div className="route-start-actions">
+              <section className="route-option-card">
+                <div className="route-option-heading">
+                  <div><span className="section-kicker">Optional local profile</span><h3>{selectedCharacter ? "Use your saved character" : "Set up a local character"}</h3></div>
+                  <span className="route-option-state">On this device</span>
+                </div>
+                <p>{selectedCharacter
+                  ? "Use this character to personalize the route with its stage and league stash. Build import works without selecting it."
+                  : "Add a league and character when you want to personalize the route with your stage and stash. Build import works without them."}</p>
+                <button className="button button-outline" type="button" onClick={() => setPage("Account")}><UserRound size={15} /> {selectedCharacter ? "Review local profile" : "Set up local profile"}</button>
+              </section>
+              <details className="route-option-card route-account-option route-account-disclosure">
+                <summary><strong>Optional account sync</strong><span className="route-option-state">Not configured</span></summary>
+                <p>GGG account access is not configured yet. Build import and route planning work without it.</p>
+                <button className="text-link" type="button" onClick={() => setDialog("connect")}>Learn about optional account sync <ArrowRight size={13} /></button>
+              </details>
+            </div>
           </div>
         )}
       </div>
@@ -1844,7 +2110,7 @@ export default function App() {
             <strong>{allBuilds.length} local build{allBuilds.length === 1 ? "" : "s"}</strong>
             <span>Builds are saved under the selected character and league.</span>
           </div>
-          <button className="button button-primary" type="button" onClick={() => setPage("Loot filter")}><Plus size={15} /> Import build</button>
+          <button className="button button-primary" type="button" onClick={() => setPage("Progression route")}><Plus size={15} /> Import build</button>
         </div>
         {allBuilds.length ? (
           <div className="build-list">
@@ -1853,7 +2119,7 @@ export default function App() {
                 <div className="build-list-icon"><FileCode2 size={17} /></div>
                 <div className="build-list-name"><strong>{build.name}</strong><span>{build.ascendancy ?? build.className ?? "PoE 1 build"} · {sourceLabel(build.source.kind)}</span></div>
                 <span className={`role-badge role-${build.role.toLowerCase()}`}>{build.role}</span>
-                <button className="text-link" type="button" onClick={() => { setRoleTab(build.role); setSelectedBuildId(build.id); setPage("Loot filter"); }}>Open build <ArrowRight size={13} /></button>
+                <button className="text-link" type="button" onClick={() => { setRoleTab(build.role); setSelectedBuildId(build.id); setPage("Progression route"); }}>Open route <ArrowRight size={13} /></button>
               </article>
             ))}
           </div>
@@ -1862,32 +2128,9 @@ export default function App() {
             <BookOpen size={22} />
             <h2>No saved builds for this character</h2>
             <p>Choose a league before a character. You can still import and analyze a build without connecting a PoE account.</p>
-            <button className="button button-outline" type="button" onClick={() => setPage("Loot filter")}>Go to build import</button>
+            <button className="button button-outline" type="button" onClick={() => setPage("Progression route")}>Go to route home</button>
           </div>
         )}
-      </div>
-    );
-  }
-
-  function renderOverviewPage() {
-    return (
-      <div className="secondary-page overview-page">
-        <header className="page-intro">
-          <h1>Your SSF profile</h1>
-          <p>A local view of builds, league context, and goals. Account sync is optional.</p>
-        </header>
-        {renderContextControls()}
-        <section className="overview-summary">
-          <div><span>GAME</span><strong>Path of Exile 1</strong><small>PoE 2 is planned for a future release.</small></div>
-          <div><span>LEAGUE</span><strong>{selectedLeague?.name ?? "Not selected"}</strong><small>Shared stash context belongs to this league.</small></div>
-          <div><span>CHARACTER</span><strong>{selectedCharacter?.name ?? "Not selected"}</strong><small>{selectedCharacter ? `${selectedCharacter.className ?? "PoE 1"} · ${formatStage(selectedCharacter.progressionStage)}${selectedCharacter.sourceBuildId ? " · PoB snapshot" : " · local record"}` : "Select a league first, then create a local character."}</small></div>
-        </section>
-        <section className="overview-next-step">
-          <div className="next-step-mark"><ListFilter size={20} /></div>
-          <div><h2>Build-aware loot priorities</h2><p>Import a Path of Building code to see items, bases, and crafting targets ranked for your SSF plans.</p></div>
-          <button className="button button-primary" type="button" onClick={() => setPage("Progression route")}>Open progression route <ArrowRight size={15} /></button>
-        </section>
-        <p className="notice-text">This product isn't affiliated with or endorsed by Grinding Gear Games in any way.</p>
       </div>
     );
   }
@@ -1897,7 +2140,7 @@ export default function App() {
       <div className="secondary-page account-page">
         <header className="page-intro">
           <h1>Account & local data</h1>
-          <p>Your profile stays on this device. Connect an account only when the official API is available.</p>
+          <p>Create a league first, then add a character. Your profile stays on this device; account sync requires an approved public OAuth client.</p>
         </header>
         {renderContextControls()}
         <section className="account-status-card">
@@ -1905,7 +2148,7 @@ export default function App() {
           <div className="account-status-copy">
             <span className="section-kicker">OPTIONAL ACCOUNT CONNECTION</span>
             <h2>Path of Exile account</h2>
-            <p>GGG's official character and PoE 1 stash APIs require approved OAuth access. New app registrations are currently paused, so account sync is not active in this build.</p>
+            <p>GGG's official character and PoE 1 stash APIs require an approved OAuth client. This app does not have one yet, so sync is not configured.</p>
           </div>
           <button className="button button-outline" type="button" onClick={() => setDialog("connect")}>Connection details</button>
         </section>
@@ -1931,7 +2174,7 @@ export default function App() {
           <div>
             <span className="section-kicker">SELECTED LEAGUE STASH</span>
             <h2>Import a local stash snapshot</h2>
-            <p>GGG account sync is not available yet. This player-authored JSON snapshot gives the route planner local item counts for gear goals and crafting materials. It stays on this device and is never uploaded.</p>
+            <p>Until this app has an approved OAuth client, use a player-authored JSON snapshot to give the route planner local item counts for gear goals and crafting materials. It stays on this device and is never uploaded.</p>
           </div>
           <div className="stash-snapshot-actions">
             <button
@@ -2085,7 +2328,7 @@ export default function App() {
       <div className="secondary-page atlas-page">
         <header className="page-intro">
           <h1>Atlas trees</h1>
-          <p>Keep target-farm Atlas setups with their league. Import public GGG share links now; official account snapshots can be connected when OAuth registration is available.</p>
+          <p>Keep target-farm Atlas setups with their league. Import public GGG share links now; account snapshots can be connected after this app has an approved public OAuth client.</p>
         </header>
         {renderContextControls()}
         <AtlasTreesPage
@@ -2106,48 +2349,113 @@ export default function App() {
     if (page === "Builds") return renderBuildsPage();
     if (page === "Progression route") return renderProgressionRoutePage();
     if (page === "Atlas trees") return renderAtlasTreesPage();
-    if (page === "Account") return renderAccountPage();
-    return renderOverviewPage();
+    return renderAccountPage();
   }
 
   return (
     <div className="app-shell">
+      <a className="skip-link" href="#main-content">Skip to main content</a>
       <aside className="sidebar">
         <div className="brand-lockup">
           <span className="brand-glyph" aria-hidden="true"><span /></span>
           <span>SSF Companion</span>
         </div>
         <nav className="side-nav" aria-label="Main navigation">
-          {(["Overview", "Builds", "Progression route", "Atlas trees", "Loot filter", "Account"] as Page[]).map((item) => {
-            const Icon = PAGE_ICONS[item];
-            return (
-              <button type="button" key={item} className={page === item ? "nav-item is-active" : "nav-item"} aria-current={page === item ? "page" : undefined} onClick={() => setPage(item)}>
-                <Icon size={19} strokeWidth={1.8} />
-                <span>{item}</span>
-              </button>
-            );
-          })}
+          {NAV_GROUPS.map((group) => (
+            <div className="nav-group" role="group" aria-label={group.accessibleName} key={group.label}>
+              <span className="nav-group-label" aria-hidden="true">{group.label}</span>
+              {group.pages.map((item) => {
+                const Icon = PAGE_ICONS[item];
+                const shortcut = String(NAV_SHORTCUT_PAGES.indexOf(item) + 1);
+                return (
+                  <button type="button" key={item} className={page === item ? "nav-item is-active" : "nav-item"} aria-current={page === item ? "page" : undefined} aria-keyshortcuts={`Control+Shift+${shortcut}`} title={`Ctrl+Shift+${shortcut}`} onClick={() => setPage(item)}>
+                    <Icon size={19} strokeWidth={1.8} />
+                    <span>{item}</span>
+                    <kbd className="nav-shortcut" aria-hidden="true">{shortcut}</kbd>
+                  </button>
+                );
+              })}
+            </div>
+          ))}
         </nav>
         <div className="sidebar-footer">
+          <div className="nav-shortcut-help"><span>Switch pages</span><span><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>1–5</kbd></span></div>
           <div className="local-indicator"><span /> Local profile</div>
           <span>{appVersion === "Source preview" ? appVersion : `v${appVersion}`}</span>
         </div>
       </aside>
 
-      <div className="app-content">
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{pageAnnouncement}</div>
+      <div className="sr-only route-selection-announcement" role="status" aria-live="polite" aria-atomic="true">{routeSelectionAnnouncement}</div>
+      <main id="main-content" className={`app-content${toast ? " app-content-has-toast" : ""}`} tabIndex={-1}>
         {renderPage()}
-      </div>
-
-      {toast && <div className="toast-message" role="status"><Check size={15} />{toast}</div>}
+        {toast && (
+          <div className="toast-dock">
+            <div className="toast-message" role="status">{toast}</div>
+            <button className="toast-dismiss" type="button" aria-label="Dismiss notification" onClick={() => setToast("")}><X size={16} /></button>
+          </div>
+        )}
+      </main>
 
       {dialog === "connect" && (
         <Modal title="PoE account sync" onClose={() => setDialog(null)}>
-          <div className="modal-callout"><CircleHelp size={18} /><p>GGG's official developer docs currently say it is unable to process new OAuth application registrations. This project cannot activate account sync until GGG accepts and approves a public OAuth client.</p></div>
-          <p>When access is available, this desktop app will request only the documented scopes needed for character, league, and PoE 1 stash data. You can import builds, create a local league and character, and use the priority engine without connecting an account.</p>
+          <div className="modal-callout"><CircleHelp size={18} /><p>SSF Companion does not have an approved GGG OAuth client yet, so account sync is not configured. GGG accepts registration requests by email and says review can take time; its docs reject low-effort or AI-written requests.</p></div>
+          <p>Until a public client is approved and added, use local build, character, stash, and Atlas imports. Build planning does not require an account connection.</p>
           <p className="modal-small-note">The app does not ask for your PoE password, session cookie, or game files.</p>
           <a className="text-link modal-external-link" href="https://www.pathofexile.com/developer/docs" onClick={(event) => { event.preventDefault(); void openTrustedLink("https://www.pathofexile.com/developer/docs"); }}>
             Read GGG developer docs <ExternalLink size={14} />
           </a>
+        </Modal>
+      )}
+
+      {dialog === "build-review" && pendingBuildImport && (
+        <Modal
+          title="Review imported build"
+          width="wide"
+          onClose={cancelBuildReview}
+          returnFocusTo={buildReviewReturnFocusRef.current}
+          footer={
+            <>
+              <button className="button button-quiet" type="button" onClick={cancelBuildReview}>Cancel</button>
+              <button className="button button-primary" type="button" onClick={confirmBuildReview} disabled={!pendingBuildRole}>
+                {pendingBuildRole ? `Save as ${pendingBuildRole}` : "Choose a role to save"}
+              </button>
+            </>
+          }
+        >
+          <p>Check what the source provided. This local build is not linked to a current character until you choose a league and character.</p>
+          <dl className="manifest-review-facts">
+            <div><dt>Build</dt><dd>{pendingBuildImport.manifest.name}</dd></div>
+            <div><dt>Source</dt><dd>{sourceLabel(pendingBuildImport.rawSourceKind)}</dd></div>
+            <div><dt>Class</dt><dd>{pendingBuildImport.manifest.ascendancy ?? pendingBuildImport.manifest.className ?? "Not included in this import"}</dd></div>
+            <div><dt>Main skill</dt><dd>{pendingBuildImport.manifest.skills?.mainSkillName ?? "Not included in this import"}</dd></div>
+            <div><dt>Equipment</dt><dd>{pendingBuildImport.manifest.equippedItems?.length ?? pendingBuildImport.manifest.equipmentSets?.[0]?.equippedItems.length ?? 0} imported item record(s)</dd></div>
+            <div><dt>Passive specs</dt><dd>{pendingBuildImport.manifest.passiveSpecs?.length ?? 0} imported spec(s)</dd></div>
+            <div className="manifest-review-source"><dt>Reference</dt><dd>{pendingBuildImport.reference ?? "No external reference"}</dd></div>
+          </dl>
+          {pendingBuildImport.warnings.length > 0 && (
+            <section className="manifest-review-warnings" aria-label="Import warnings">
+              <h3>Review these warnings</h3>
+              <ul>{pendingBuildImport.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+            </section>
+          )}
+          <fieldset className="build-role-review">
+            <legend>Choose one role</legend>
+            {ROLE_LABELS.map((role) => (
+              <label className="build-role-choice" key={role}>
+                <input
+                  type="radio"
+                  name="pending-build-role"
+                  value={role}
+                  checked={pendingBuildRole === role}
+                  onChange={() => setPendingBuildRole(role)}
+                  data-dialog-initial-focus={role === "ACTIVE" ? "true" : undefined}
+                />
+                <span><strong>{role}</strong><small>{role === "ACTIVE" ? "The build you are playing now." : role === "NEXT" ? "A planned build; it supports transition planning." : "A saved idea for later; it does not drive the current route."}</small></span>
+              </label>
+            ))}
+          </fieldset>
+          <p className="modal-small-note">No role is preselected. Unknown or missing fields stay unknown; the app does not infer live character state from a PoB.</p>
         </Modal>
       )}
 
@@ -2159,7 +2467,7 @@ export default function App() {
         >
           <form id="league-form" className="modal-form" onSubmit={createLeague}>
             <label htmlFor="league-name">League name</label>
-            <input id="league-name" value={leagueNameInput} onChange={(event) => setLeagueNameInput(event.target.value)} placeholder="e.g., Solo Self-Found league" autoFocus maxLength={80} required />
+            <input id="league-name" value={leagueNameInput} onChange={(event) => setLeagueNameInput(event.target.value)} placeholder="e.g., Solo Self-Found league" data-dialog-initial-focus="true" maxLength={80} required />
             <p>League selection comes before character selection because shared stash data belongs to the league.</p>
           </form>
         </Modal>
@@ -2179,7 +2487,7 @@ export default function App() {
               </div>
             )}
             <label htmlFor="character-name">Character name</label>
-            <input id="character-name" value={characterNameInput} onChange={(event) => setCharacterNameInput(event.target.value)} placeholder="e.g., WinterOrbDyl" autoFocus maxLength={48} required />
+            <input id="character-name" value={characterNameInput} onChange={(event) => setCharacterNameInput(event.target.value)} placeholder="e.g., WinterOrbDyl" data-dialog-initial-focus="true" maxLength={48} required />
             <div className="form-two-columns">
               <div><label htmlFor="character-class">Class</label><select id="character-class" value={characterClassInput} onChange={(event) => setCharacterClassInput(event.target.value)} required><option value="">Choose class</option>{["Ranger", "Marauder", "Witch", "Duelist", "Templar", "Shadow", "Scion"].map((className) => <option key={className}>{className}</option>)}</select></div>
               <div><label htmlFor="character-level">Level</label><input id="character-level" type="number" min="1" max="100" value={characterLevelInput} onChange={(event) => setCharacterLevelInput(event.target.value)} required /></div>

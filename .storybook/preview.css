@@ -1,0 +1,10 @@
+.route-story-stage {
+  min-height: 100vh;
+  padding: 40px;
+  background: #121617;
+}
+
+.route-story-stage .route-empty-state {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+}

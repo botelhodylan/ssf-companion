@@ -210,11 +210,13 @@ describe("normalizeBuildInput", () => {
     expect(result.manifest?.skills?.mainSkillName).toBe("Winter Orb");
   });
 
-  it("recognizes pobb.in and Maxroll links without claiming to have imported their content", async () => {
+  it("recognizes pobb.in, Maxroll, and Pohx links without claiming to have imported guide content", async () => {
     const pobb = await normalizeBuildInput("https://pobb.in/ExampleCode");
     const maxroll = await normalizeBuildInput("https://maxroll.gg/poe/build-guides/example-build-guide");
     const maxrollShare = await normalizeBuildInput("https://maxroll.gg/poe/pob/AbC_123");
     const pobbUserLink = await normalizeBuildInput("https://pobb.in/u/SomeUser/ExampleCode/raw");
+    const pohx = await normalizeBuildInput("https://pohx.net/");
+    const pohxAtlas = await normalizeBuildInput("https://pohx.net/atlas/");
 
     expect(pobb).toMatchObject({ status: "partial", source: "pobb_in_url" });
     expect(pobb.manifest).toBeUndefined();
@@ -228,6 +230,16 @@ describe("normalizeBuildInput", () => {
     expect(maxroll.fetchPlan).toBeUndefined();
     expect(maxroll.message).toContain("guide pages are not imported");
     expect(maxroll.manifest).toBeUndefined();
+    expect(pohx).toMatchObject({
+      status: "partial",
+      source: "pohx_guide_url",
+      reference: "https://pohx.net/",
+    });
+    expect(pohx).not.toHaveProperty("manifest");
+    expect(pohx).not.toHaveProperty("fetchPlan");
+    expect(pohx.message).toContain("Select a build variant");
+    expect(pohx.limitations.join(" ")).toContain("not fetched or scraped");
+    expect(pohxAtlas).toMatchObject({ status: "partial", source: "pohx_guide_url", reference: "https://pohx.net/atlas/" });
     expect(maxrollShare.fetchPlan).toMatchObject({
       url: "https://maxroll.gg/poe/api/pob/AbC_123",
       allowedHost: "maxroll.gg",

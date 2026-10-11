@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SSF Companion — service blueprint</title>
+<style>
+:root {
+  --bg: #fafafc; --surface: #ffffff; --fg: #18182b; --fg-muted: #65657a;
+  --border: #d8d8e4; --accent: #4338ca;
+  --sans: "Hanken Grotesk", Inter, system-ui, -apple-system, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px;
+  --s5: 20px; --s6: 24px; --s7: 32px; --s8: 48px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #18182b; --surface: #1f1f36; --fg: #f0f0f8; --fg-muted: #8888a8;
+    --border: #2a2a44; --accent: #7c6ff0;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  font-family: var(--sans); background: var(--bg); color: var(--fg);
+  padding: var(--s7); line-height: 1.5; margin: 0;
+}
+.visual-diagram {
+  margin: 0; padding: var(--s5);
+  background: var(--surface); border-radius: 8px;
+  border: 1px solid var(--border); overflow-x: auto;
+}
+.visual-label {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  color: var(--fg-muted); letter-spacing: 0.06em;
+  margin-bottom: var(--s4); text-transform: uppercase;
+}
+.blueprint-lane { padding: var(--s2) 0; }
+.blueprint-lane-label { margin-bottom: var(--s2); }
+.blueprint-lane-title {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--fg-muted);
+}
+.blueprint-lane-sub { font-size: 10px; color: var(--fg-muted); margin-left: var(--s2); }
+.blueprint-lane-nodes { display: flex; align-items: center; }
+.blueprint-node {
+  flex: 1; padding: var(--s2);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; text-align: center; min-width: 0;
+}
+.blueprint-node-step { font-family: var(--mono); font-size: 9px; color: var(--accent); font-weight: 600; }
+.blueprint-node-label { font-size: 11px; font-weight: 500; color: var(--fg); }
+.blueprint-node-end { border-color: var(--accent); }
+.blueprint-connector {
+  width: 12px; min-width: 12px; height: 1px;
+  background: var(--border); flex-shrink: 0;
+}
+.blueprint-line-of-interaction,
+.blueprint-line-of-visibility,
+.blueprint-line-of-support {
+  border-top: 1px dashed var(--border);
+  padding: 4px 0; text-align: right;
+}
+.blueprint-line-of-interaction span,
+.blueprint-line-of-visibility span,
+.blueprint-line-of-support span {
+  font-size: 9px; font-family: var(--mono);
+  text-transform: uppercase; letter-spacing: 0.06em;
+  color: var(--fg-muted); opacity: 0.5;
+}
+.blueprint-lane-services { display: flex; gap: var(--s2); flex-wrap: wrap; }
+.blueprint-service {
+  padding: var(--s2) var(--s3);
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: 4px; flex: 1; min-width: 80px;
+}
+.blueprint-service-name { font-size: 11px; font-weight: 600; color: var(--fg); }
+.blueprint-service-detail { font-size: 10px; color: var(--fg-muted); margin-top: 1px; }
+.blueprint-service-infra { background: transparent; border-style: dashed; }
+.blueprint-lane-backstage { opacity: 0.85; }
+.blueprint-lane-support { opacity: 0.6; }
+</style>
+</head>
+<body>
+<aside role="note" style="margin:16px auto;max-width:1100px;padding:12px 16px;border:1px solid #d49c46;border-radius:8px;background:#fffaf0;color:#402d18;font:14px/1.5 system-ui,sans-serif">
+  Prior service-blueprint proposal. Reconsider it against the refreshed Step 1 baseline in <a href="phase1-step1-ux-audit.md">phase1-step1-ux-audit.md</a>; this flow has not been validated with players.
+</aside>
+<h1>SSF Companion · local-first PoE 1 progression route</h1>
+<p>Service blueprint · current local workflow, with optional GGG account sync shown as a future gated branch · reviewed 10 Oct 2026</p>
+<div class="visual-diagram">
+  <div class="visual-label">Choreography · import to explainable route and FilterBlade handoff</div>
+
+  <div class="blueprint-lane">
+    <div class="blueprint-lane-label"><span class="blueprint-lane-title">Frontstage</span><span class="blueprint-lane-sub">Solo Self-Found player</span></div>
+    <div class="blueprint-lane-nodes">
+      <div class="blueprint-node"><div class="blueprint-node-step">1 · START</div><div class="blueprint-node-label">Choose local route or import</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">2 · SOURCE</div><div class="blueprint-node-label">Paste PoB / link or choose file</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">3 · REVIEW</div><div class="blueprint-node-label">Inspect facts and choose build role</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">4 · LEAGUE</div><div class="blueprint-node-label">Choose league before character</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">5 · CHARACTER</div><div class="blueprint-node-label">Create or bind local snapshot</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">6 · ROUTE</div><div class="blueprint-node-label">Select goals and inspect next step</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">7 · HANDOFF</div><div class="blueprint-node-label">Review priority; keep filter style</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node blueprint-node-end"><div class="blueprint-node-step">8 · OPTIONAL</div><div class="blueprint-node-label">Authorize selected account data later</div></div>
+    </div>
+  </div>
+  <div class="blueprint-line-of-interaction"><span>Line of interaction · player choices and explicit data imports</span></div>
+
+  <div class="blueprint-lane">
+    <div class="blueprint-lane-label"><span class="blueprint-lane-title">Frontstage</span><span class="blueprint-lane-sub">SSF Companion desktop</span></div>
+    <div class="blueprint-lane-nodes">
+      <div class="blueprint-node"><div class="blueprint-node-step">1</div><div class="blueprint-node-label">No-login value; route is home</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">2</div><div class="blueprint-node-label">Source, parse result, warnings</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">3</div><div class="blueprint-node-label">Known, inferred, unknown separated</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">4</div><div class="blueprint-node-label">Stash / Atlas league scope stated</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">5</div><div class="blueprint-node-label">Snapshot is not live sync</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">6</div><div class="blueprint-node-label">Why, evidence, version, gaps</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">7</div><div class="blueprint-node-label">Show bounded review and export</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node blueprint-node-end"><div class="blueprint-node-step">8</div><div class="blueprint-node-label">OAuth not configured for this app</div></div>
+    </div>
+  </div>
+  <div class="blueprint-line-of-visibility"><span>Line of visibility · source provenance, data age, confidence, and unavailable capabilities stay visible</span></div>
+
+  <div class="blueprint-lane blueprint-lane-backstage">
+    <div class="blueprint-lane-label"><span class="blueprint-lane-title">Backstage</span><span class="blueprint-lane-sub">Desktop runtime and deterministic PoE 1 core</span></div>
+    <div class="blueprint-lane-nodes">
+      <div class="blueprint-node"><div class="blueprint-node-step">1</div><div class="blueprint-node-label">Restore local profile state</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">2</div><div class="blueprint-node-label">Bounded file / URL checks; parse PoB</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">3</div><div class="blueprint-node-label">Normalize manifest; save role</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">4</div><div class="blueprint-node-label">Partition league stash and Atlas</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">5</div><div class="blueprint-node-label">Keep character facts separate</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">6</div><div class="blueprint-node-label">Run deterministic versioned rules</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node"><div class="blueprint-node-step">7</div><div class="blueprint-node-label">Audit exact filter evidence; new copy</div></div><div class="blueprint-connector"></div>
+      <div class="blueprint-node blueprint-node-end"><div class="blueprint-node-step">8 · FUTURE</div><div class="blueprint-node-label">Consent, minimum scopes, normalize snapshot</div></div>
+    </div>
+  </div>
+  <div class="blueprint-line-of-support"><span>Line of support · local tools, game providers, and review governance</span></div>
+
+  <div class="blueprint-lane blueprint-lane-support">
+    <div class="blueprint-lane-label"><span class="blueprint-lane-title">Support</span><span class="blueprint-lane-sub">Local infrastructure and external contracts</span></div>
+    <div class="blueprint-lane-services">
+      <div class="blueprint-service"><div class="blueprint-service-name">Electron / React</div><div class="blueprint-service-detail">sandboxed renderer · narrow preload · local state</div></div>
+      <div class="blueprint-service blueprint-service-infra"><div class="blueprint-service-name">PoB / public build hosts</div><div class="blueprint-service-detail">local parser · explicit, bounded pobb.in / Maxroll request</div></div>
+      <div class="blueprint-service"><div class="blueprint-service-name">SSF profile data</div><div class="blueprint-service-detail">league-scoped stash / Atlas · character snapshots</div></div>
+      <div class="blueprint-service"><div class="blueprint-service-name">Reviewed route pack</div><div class="blueprint-service-detail">patch + variant + source review required</div></div>
+      <div class="blueprint-service blueprint-service-infra"><div class="blueprint-service-name">FilterBlade / NeverSink</div><div class="blueprint-service-detail">player-owned style and final filter; no assumed saved-settings API</div></div>
+      <div class="blueprint-service blueprint-service-infra"><div class="blueprint-service-name">GGG API · future gate</div><div class="blueprint-service-detail">public OAuth client approval · scopes · rate limits</div></div>
+    </div>
+  </div>
+</div>
+<p><strong>Invariant:</strong> Account → Game → League → Character → Build → Goals. Stash and Atlas belong to League; equipment and character passives belong to Character. Unknown is never treated as absent.</p>
+<p>Official GGG contract reviewed 10 Oct 2026: <a href="https://www.pathofexile.com/developer/docs">Developer Docs</a> · <a href="https://www.pathofexile.com/developer/docs/reference">API Reference</a>. Registration must be human-authored; this project has not applied for or received an OAuth client.</p>
+</body>
+</html>
