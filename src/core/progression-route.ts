@@ -261,7 +261,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
   const progressionEvidence: RouteEvidence = {
     source: "progression_snapshot",
     version: progression.version,
-    detail: `Current character stage is ${stageLabel(progression.stage)}${progression.characterLevel === undefined ? "" : ` at level ${progression.characterLevel}`}.${progression.atlasProgress ? ` The selected league's manually imported /atlaspassives summary records ${progression.atlasProgress.totalPoints} Atlas points earned and ${progression.atlasProgress.allocatedPoints} allocated; source labels are preserved as report text and are not mapped to recommendations.` : ""}`,
+    detail: `${progression.source === "manual" ? "Player-provided current stage is" : progression.source === "official_character" ? "Official character data reports current stage as" : progression.source === "demo" ? "Example route data uses current stage" : "Current character stage is"} ${stageLabel(progression.stage)}${progression.characterLevel === undefined ? "" : progression.source === "manual" ? ` and player-provided level ${progression.characterLevel}` : ` at level ${progression.characterLevel}`}.${progression.atlasProgress ? ` A manually imported /atlaspassives report for this league records ${progression.atlasProgress.totalPoints} Atlas points earned and ${progression.atlasProgress.allocatedPoints} allocated; source labels are preserved as report text and are not mapped to recommendations.` : ""}`,
   };
   const stashEvidence: RouteEvidence | undefined = stash
     ? {

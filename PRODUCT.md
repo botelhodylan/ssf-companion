@@ -25,7 +25,7 @@ Players use the Windows Electron application alongside Path of Exile 1. They can
 ## Capabilities and Constraints
 
 - Delivery is a downloadable Windows Electron desktop app, implemented with React and Vite. The `web` platform value describes its DOM-based interface for Impeccable; this is not a hosted browser product.
-- The current release provides build import, local league and character organization, an explainable route foundation, local snapshot and route-pack imports, local route-progress history, and loot-priority/FilterBlade handoffs. It does not ship a complete patch-versioned progression guide or full endgame route.
+- The current release provides build import, local league and character organization, an explainable route foundation, local snapshot and route-pack imports, local route-progress history, and loot-priority/FilterBlade handoffs. A player may enter a current route level without creating a character profile; that starting point is session-only and is not verified against the game. It does not ship a complete patch-versioned progression guide or full endgame route.
 - Core workflows work without an account. GGG OAuth account sync is unavailable until an approved OAuth client can be configured.
 - The app does not inspect the game process or logs, access or modify the Path of Exile installation, or upload player data as part of local workflows. Exports go to paths selected by the player.
 - Game facts and recommendations must be scoped to real sources and patch evidence. Mark unknown, estimated, player-provided, and example data accurately; do not present them as verified facts.

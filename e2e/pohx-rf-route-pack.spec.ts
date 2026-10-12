@@ -8,6 +8,62 @@ const rfChiefBuild = `<?xml version="1.0"?>
   <Tree activeSpec="1"><Spec id="1" title="RF start" treeVersion="3_29" nodes="100,101"/></Tree>
 </PathOfBuilding>`;
 
+test("uses a session-only level to identify a fresh-character route checkpoint", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.locator("#build-import").fill(rfChiefBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByLabel("ACTIVE", { exact: false }).check();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+
+  const packRegion = page.getByRole("region", { name: "Path of Exile 1 route guide data" });
+  await packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" }).click();
+  const currentLevel = page.getByRole("spinbutton", { name: "Current level" });
+  await expect(currentLevel).toBeVisible();
+  await expect(page.locator(".route-context-note")).toContainText("session-only");
+  await expect(page.getByRole("button", { name: /Next checkpoint/ })).toHaveCount(0);
+
+  await page.getByLabel("Current stage").selectOption("campaign");
+  await currentLevel.fill("1");
+  const nextCampaignCheckpoint = page.getByRole("button", { name: /Next checkpoint.*Act 1–3 campaign progression/ });
+  await expect(nextCampaignCheckpoint).toBeVisible();
+  await expect(page.locator(".route-context-note")).toContainText("Start: Campaign · level 1.");
+  await page.setViewportSize({ width: 900, height: 800 });
+  const fieldRects = await page.locator(".route-context-field").evaluateAll((fields) => fields.map((field) => {
+    const rect = field.getBoundingClientRect();
+    return { left: rect.left, right: rect.right };
+  }));
+  expect(fieldRects[0].right).toBeLessThanOrEqual(fieldRects[1].left);
+  await expect(page.locator(".route-context-card")).toHaveJSProperty("scrollWidth", await page.locator(".route-context-card").evaluate((element) => element.clientWidth));
+  await page.locator(".route-page").evaluate((element) => { element.scrollTop = 0; });
+  await page.screenshot({ path: testInfo.outputPath("fresh-level-route-900x800.png") });
+  await nextCampaignCheckpoint.click();
+  await expect(page.getByRole("complementary", { name: "Selected route step details" }))
+    .toContainText("Player-provided current stage is Campaign and player-provided level 1.");
+
+  await currentLevel.fill("0");
+  await expect(currentLevel).toHaveAttribute("aria-invalid", "true");
+  await expect(page.locator("#route-current-level-error")).toContainText("whole-number level from 1 to 100");
+  await expect(nextCampaignCheckpoint).toHaveCount(0);
+  await currentLevel.fill("1.5");
+  await expect(currentLevel).toHaveAttribute("aria-invalid", "true");
+  await expect(nextCampaignCheckpoint).toHaveCount(0);
+  await currentLevel.fill("1");
+  await expect(nextCampaignCheckpoint).toBeVisible();
+
+  await page.locator("#league-select").selectOption("__create");
+  const leagueDialog = page.getByRole("dialog", { name: "Add a local league" });
+  await leagueDialog.getByLabel("League name").fill("Session level reset league");
+  await leagueDialog.getByRole("button", { name: "Add league" }).click();
+  await expect(currentLevel).toHaveValue("");
+  await expect(page.getByLabel("Current stage")).toHaveValue("");
+  await expect(page.getByRole("button", { name: /Next checkpoint/ })).toHaveCount(0);
+
+  await page.reload();
+  await expect(page.locator("#route-current-level")).toHaveCount(0);
+});
+
 test("loads the bundled, source-linked Pohx RF campaign route for a matching build", async ({ page }, testInfo) => {
   const browserErrors: string[] = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));

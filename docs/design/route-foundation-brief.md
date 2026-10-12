@@ -110,6 +110,14 @@ Write action-first and name the condition: “Use the cited 40-point starter Atl
 
 These are repository/UI observations, not player research findings.
 
+### Automated flow review — 2026-10-12
+
+**Scope:** Synthetic walkthrough of PoB import → choose ACTIVE for this session → open a matching route. No player participants were involved.
+
+**Finding:** The import action communicates session-only save scope, and route-step inspection presents its rationale and cited evidence. The next action was still unclear for a fresh character: the route accepted a stage but not a current level, so it could not select the first higher checkpoint; the context note also continued to say “Select a stage” after a stage was chosen.
+
+**Response:** Add a labeled 1–100 current-level field when no local character profile is selected; level 1 represents a fresh start. Keep the value in app memory only, clear it on league/character context changes and reload, identify it as player-provided and not game-verified, and label the next source-backed checkpoint from that input. Validation belongs in the automated import-to-route workflow; this review is not usability research.
+
 ### State inventory
 
 | State | Player-facing response |
@@ -146,6 +154,7 @@ The route foundation is ready for broader content authoring when:
 
 ## Implementation outcome — 2026-10-12
 
+- Automated route review found that session save scope and cited step rationale were visible, but the no-profile flow could not identify a next checkpoint without a current level. Add a 1–100 session-only starting-level field, clear it when context changes or the app reloads, show player-provided provenance, and replace the stale “select a stage” note with context-aware guidance. This is an automated assessment, not a participant study.
 - The importer now accepts explicit domain coverage, inclusive level ranges or progression stages, source-only versus in-app support, and independent build-matched Atlas/farming strategies. It rejects overlapping claims and ambiguous equally specific plans.
 - The coverage summary computes uncovered level intervals and missing progression stages instead of treating a partial claim as complete. Its details are collapsible so the first route action remains visible at minimum desktop size.
 - The first RF reference pack has eight level checkpoints, two early-map options, and a Harvest Lifeforce path toward two guide-named crafting targets. The harvest steps are not item drops or recipes; no full RF route or all-build coverage is claimed.

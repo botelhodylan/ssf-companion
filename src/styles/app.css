@@ -833,11 +833,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-context-build, .route-context-stat { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .route-context-build strong { overflow: hidden; color: var(--text); font: 700 16px/1.2 var(--display); text-overflow: ellipsis; white-space: nowrap; }
 .route-context-build small, .route-context-stat small { color: var(--muted); font-size: var(--type-label); line-height: 1.4; }
-.route-context-stage { display: flex; flex-direction: column; gap: 7px; }
-.route-context-stage label { color: var(--text); font: 600 12px/1 var(--display); }
-.route-context-stage .stage-select-shell { height: 38px; }
+.route-context-stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.route-context-fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(78px, .8fr); gap: 8px; min-width: 0; }
+.route-context-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.route-context-field > label, .route-context-field-label { color: var(--text); font: 600 12px/1.25 var(--display); }
+.route-context-stage .stage-select-shell { height: 42px; min-width: 0; }
 .route-context-stage .stage-select-shell select { padding-left: 10px; font-size: var(--type-label); }
 .route-context-stage .stage-select-shell > svg { right: 8px; }
+.route-context-field .route-current-level-input, .route-level-profile-value { width: 100%; min-width: 0; height: 42px; padding: 0 9px; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); color: var(--text); background: var(--surface); font: var(--type-body) var(--ui); font-variant-numeric: tabular-nums; }
+.route-context-field .route-current-level-input[aria-invalid="true"] { border-color: var(--error-text); }
+.route-level-profile-value { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.route-level-profile-value strong { font-weight: 700; }
+.route-level-profile-value small { color: var(--muted); font-size: 10px; }
+.route-current-level-help { display: block; min-height: 16px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+.route-current-level-help.is-error { color: var(--error-text); }
 .route-context-stat > span, .route-step-meta, .route-data-gap > span { color: var(--muted); font-size: var(--type-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .route-context-stat strong { color: var(--gold); font: 700 23px/1 var(--display); }
 .route-context-note { grid-column: 1 / -1; margin: 0; padding-top: 11px; border-top: 1px solid var(--border); color: var(--muted); font-size: var(--type-label); line-height: 1.5; }
@@ -1125,11 +1134,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .route-environment .context-controls { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
   .route-page .build-role-row { min-height: 38px; margin-top: 4px; margin-bottom: 4px; }
   .route-context-card {
-    grid-template-columns: minmax(0, 1.3fr) minmax(145px, 1fr) minmax(58px, .5fr) minmax(90px, .7fr);
+    grid-template-columns: minmax(165px, 1.3fr) minmax(190px, 1fr) minmax(58px, .5fr) minmax(90px, .7fr);
     gap: 5px;
     padding: 8px;
   }
   .route-context-note { padding-top: 4px; font-size: 12px; line-height: 1.35; }
+  .route-context-stat small { display: none; }
+  .route-current-level-help:not(.is-error) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); clip-path: inset(50%); white-space: nowrap; }
   .route-coverage { margin-top: 4px; padding: 2px 0 0; }
   .route-coverage-details > summary { min-height: 28px; }
   .route-coverage-summary-copy { display: flex; align-items: baseline; gap: 9px; }

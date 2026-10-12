@@ -65,7 +65,7 @@ test("previews and saves a league-scoped Atlas progress report", async ({ page }
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Account" }).click();
   await expect(page.getByText("No league Atlas progress report is loaded.")).toHaveCount(0);
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
-  await expect(page.getByRole("region", { name: "Route planning context" })).toContainText("No Atlas report is loaded.");
+  await expect(page.getByRole("region", { name: "Route planning context" })).toContainText("Atlas: not loaded.");
 
   await page.locator("#league-select").selectOption({ label: "Synthetic Atlas League A" });
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Account" }).click();

@@ -136,7 +136,7 @@ test("imports a PoB into a league character and opens its progression route", as
   await expect(stashRegion).toContainText("The Taming");
   await page.screenshot({ path: testInfo.outputPath("league-stash-import.png") });
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
-  await expect(routeContext).toContainText("player-provided partial stash snapshot is loaded for Synthetic SSF League");
+  await expect(routeContext).toContainText("League stash: partial.");
   await expect(page.getByRole("button", { name: /Gear target covered: The Taming/ })).toBeVisible();
   const passiveStep = page.getByRole("button", { name: /PoB tree spec: Atlas/ });
   await expect(passiveStep).toBeVisible();
