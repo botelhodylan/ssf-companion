@@ -82,7 +82,7 @@ See [Pohx RF reference route and source map](pohx-rf-reference.md) for the revie
 
 ## Phase 7 — History, feedback, and release maturity
 
-- Add local progression history and completed goal snapshots.
+- **Partially delivered:** Store route-step completion and reopen events as bounded, local history scoped to the saved league, character, and build. Each event preserves route status and data versions at the time of the player action; history remains distinct from evidence-derived route status. The broader goal-history and reporting experience remains future work.
 - Add opt-in anonymized route feedback/reporting with clear review and privacy controls before any community service exists.
 - Publish only explicitly tagged, checksum-verified unsigned Windows previews for now. Keep the stable `v*` signing workflow dormant unless signing is requested and configured; macOS/Linux packages, backup/restore, migrations, and an update path remain future release work.
 - Add PoE 2 only as a separate provider/data pack after PoE 1 route behavior and current PoE 2 API/game data are verified.
@@ -91,7 +91,7 @@ See [Pohx RF reference route and source map](pohx-rf-reference.md) for the revie
 
 With a current character, league stash/Atlas snapshot, and imported target PoB, the app produces an ordered plan from current state to the target build. Each step names what to look for, where to farm, which Atlas setup to use, how to craft the item, which passive milestones to take, and which items the loot filter should emphasize. Every game-specific recommendation cites its versioned data source and shows uncertainty or missing inputs. The plan exports from the downloadable desktop app, and a customized filter output preserves the player's FilterBlade/NeverSink presentation.
 
-## Current verification record
+## Historical verification records (through 2026-10-11)
 
 Latest local verification on 2026-10-05: `pnpm test` passed 110 tests across 15 files, including HTTP cache and `sprintf-js` security regression checks; `pnpm build` passed TypeScript and the Vite production build; `pnpm test:e2e` passed all four desktop/UI workflows. The stash flow imports a player-authored league snapshot, marks an exact gear goal complete, and carries partial-coverage uncertainty into the route. The Atlas flow previews a pasted `/atlaspassives` report, stores counts under the selected league without retaining the original text, and adds the snapshot version to route evidence. The public Windows portable build is `0.2.4`, 101,388,104 bytes, and Authenticode `NotSigned`; its SHA-256 is `342944742ca7f11f38cbc128e6afa4fa2c3239dfb5bebb0fefe4b01d842ac577`.
 
