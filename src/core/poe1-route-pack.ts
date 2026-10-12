@@ -76,6 +76,66 @@ export interface Poe1ProgressionPlan {
     readonly mainSkillName?: string;
   };
   readonly checkpoints: readonly Poe1ProgressionCheckpoint[];
+  /** Claims about what this pack actually covers; absent claims mean unknown/uncovered. */
+  readonly coverage: readonly Poe1ProgressionCoverageClaim[];
+  /** Build-specific, stage-scoped Atlas/farming strategy; distinct from a level checkpoint. */
+  readonly atlasStrategies: readonly Poe1AtlasStrategyPlan[];
+}
+
+export const POE1_ROUTE_COVERAGE_DOMAINS = [
+  "leveling",
+  "skill_setup",
+  "character_tree",
+  "gear",
+  "farming",
+  "crafting",
+  "atlas",
+  "boss_readiness",
+  "loot_filter",
+] as const;
+
+export type Poe1RouteCoverageDomain = typeof POE1_ROUTE_COVERAGE_DOMAINS[number];
+
+export const POE1_ROUTE_COVERAGE_DOMAIN_LABELS: Readonly<Record<Poe1RouteCoverageDomain, string>> = {
+  leveling: "Leveling",
+  skill_setup: "Skill setup",
+  character_tree: "Character tree",
+  gear: "Gear",
+  farming: "Target farming",
+  crafting: "Crafting",
+  atlas: "Atlas",
+  boss_readiness: "Boss readiness",
+  loot_filter: "Loot filter",
+};
+
+export type Poe1RouteCoverageScope =
+  | { readonly fromLevel: number; readonly toLevel: number; readonly stages?: never }
+  | { readonly stages: readonly ProgressionStage[]; readonly fromLevel?: never; readonly toLevel?: never };
+
+export interface Poe1ProgressionCoverageClaim {
+  readonly id: string;
+  readonly domain: Poe1RouteCoverageDomain;
+  readonly scope: Poe1RouteCoverageScope;
+  readonly support: "in_app_steps" | "source_reference";
+  readonly summary: string;
+  readonly sourceIds: readonly string[];
+}
+
+export interface Poe1AtlasStrategyPlan {
+  readonly id: string;
+  readonly title: string;
+  readonly stage: "early_mapping" | "atlas";
+  readonly appliesWhen: string;
+  readonly objective: string;
+  readonly farmFocus: readonly string[];
+  readonly prerequisites: readonly string[];
+  readonly milestones: readonly {
+    readonly atlasPoints: number;
+    readonly steps: readonly string[];
+  }[];
+  readonly cautions: readonly string[];
+  readonly stopCondition: string;
+  readonly sourceIds: readonly string[];
 }
 
 export interface Poe1ProgressionCheckpoint {
@@ -121,6 +181,13 @@ export interface Poe1RouteKnowledgePlan {
   readonly atlasNodeNames?: readonly string[];
   readonly atlasShareUrl?: string;
   readonly stopCondition?: string;
+  readonly appliesWhen?: string;
+  readonly farmFocus?: readonly string[];
+  readonly atlasMilestones?: readonly {
+    readonly atlasPoints: number;
+    readonly steps: readonly string[];
+  }[];
+  readonly cautions?: readonly string[];
   readonly mechanicPlaybook?: Pick<Poe1MechanicPlan,
     "mechanicId" | "name" | "objective" | "prerequisites" | "setupSteps" | "executionSteps" | "decisionRules" | "stopCondition"
   >;
@@ -132,6 +199,7 @@ const MAX_SOURCES = 100;
 const MAX_RECORDS = 500;
 const MAX_STEPS = 30;
 const MAX_TEXT = 4_000;
+const VALID_ROUTE_COVERAGE_DOMAINS = new Set<string>(POE1_ROUTE_COVERAGE_DOMAINS);
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -249,6 +317,7 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > MAX_RECORDS) throw new Error(`progressionPlans must be a list with at most ${MAX_RECORDS} entries.`);
   const planIds = new Set<string>();
+  const selectorSpecs: Poe1ProgressionPlan["match"][] = [];
   return value.map((entry, index) => {
     const input = record(entry, `progressionPlans[${index}]`);
     const id = boundedText(input.id, `progressionPlans[${index}].id`, 80);
@@ -263,6 +332,23 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     if (!match.className && !match.ascendancy && !match.mainSkillName) {
       throw new Error(`progressionPlans[${index}].match needs a className, ascendancy, or mainSkillName selector.`);
     }
+    const normalizedMatch = Object.fromEntries(Object.entries(match)
+      .filter((entry): entry is [string, string] => Boolean(entry[1]))
+      .map(([key, value]) => [key, poe1Provider.normalizeItemIdentity(value)]));
+    const specificity = Object.keys(normalizedMatch).length;
+    const overlapsSameSpecificity = selectorSpecs.some((otherMatch) => {
+      const normalizedOther = Object.fromEntries(Object.entries(otherMatch)
+        .filter((entry): entry is [string, string] => Boolean(entry[1]))
+        .map(([key, value]) => [key, poe1Provider.normalizeItemIdentity(value)]));
+      if (Object.keys(normalizedOther).length !== specificity) return false;
+      return Object.entries(normalizedMatch).every(([key, value]) =>
+        normalizedOther[key] === undefined || normalizedOther[key] === value,
+      );
+    });
+    if (overlapsSameSpecificity) {
+      throw new Error(`progressionPlans[${index}].match overlaps another equally specific plan; add a selector or represent variants within one plan.`);
+    }
+    selectorSpecs.push(match);
     if (!Array.isArray(input.checkpoints) || input.checkpoints.length === 0 || input.checkpoints.length > 100) {
       throw new Error(`progressionPlans[${index}].checkpoints must contain between 1 and 100 entries.`);
     }
@@ -305,11 +391,145 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
         sourceIds: sourceIds(checkpoint.sourceIds, `progressionPlans[${index}].checkpoints[${checkpointIndex}].sourceIds`, knownSources),
       };
     });
+    const coverage = parseProgressionCoverage(input.coverage, knownSources, `progressionPlans[${index}].coverage`);
+    const atlasStrategies = parseAtlasStrategyPlans(input.atlasStrategies, knownSources, `progressionPlans[${index}].atlasStrategies`);
     return {
       id,
       name: boundedText(input.name, `progressionPlans[${index}].name`, 160),
       match,
       checkpoints,
+      coverage,
+      atlasStrategies,
+    };
+  });
+}
+
+function parseProgressionCoverage(
+  value: unknown,
+  knownSources: ReadonlySet<string>,
+  label: string,
+): readonly Poe1ProgressionCoverageClaim[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_RECORDS) throw new Error(`${label} must be a list with at most ${MAX_RECORDS} entries.`);
+  const ids = new Set<string>();
+  const claims = value.map((rawClaim, index): Poe1ProgressionCoverageClaim => {
+    const claim = record(rawClaim, `${label}[${index}]`);
+    const id = boundedText(claim.id, `${label}[${index}].id`, 80);
+    if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id) || ids.has(id)) throw new Error(`${label}[${index}].id is invalid or duplicated.`);
+    ids.add(id);
+    if (typeof claim.domain !== "string" || !VALID_ROUTE_COVERAGE_DOMAINS.has(claim.domain)) {
+      throw new Error(`${label}[${index}].domain is not a supported route coverage domain.`);
+    }
+    if (claim.support !== "in_app_steps" && claim.support !== "source_reference") {
+      throw new Error(`${label}[${index}].support must be in_app_steps or source_reference.`);
+    }
+    const scopeInput = record(claim.scope, `${label}[${index}].scope`);
+    const hasFrom = scopeInput.fromLevel !== undefined;
+    const hasTo = scopeInput.toLevel !== undefined;
+    const hasStages = scopeInput.stages !== undefined;
+    if (hasStages === (hasFrom || hasTo) || hasFrom !== hasTo) {
+      throw new Error(`${label}[${index}].scope must contain either both fromLevel/toLevel or stages, but not both.`);
+    }
+    let scope: Poe1RouteCoverageScope;
+    if (hasStages) {
+      if (!Array.isArray(scopeInput.stages) || scopeInput.stages.length === 0 || scopeInput.stages.length > VALID_STAGES.size) {
+        throw new Error(`${label}[${index}].scope.stages must contain one or more supported progression stages.`);
+      }
+      const stages = scopeInput.stages.map((entry, stageIndex) => stage(entry, `${label}[${index}].scope.stages[${stageIndex}]`));
+      if (new Set(stages).size !== stages.length) throw new Error(`${label}[${index}].scope.stages must not contain duplicates.`);
+      scope = { stages };
+    } else {
+      if (!Number.isInteger(scopeInput.fromLevel) || !Number.isInteger(scopeInput.toLevel)
+        || Number(scopeInput.fromLevel) < 1 || Number(scopeInput.toLevel) > 100
+        || Number(scopeInput.fromLevel) > Number(scopeInput.toLevel)) {
+        throw new Error(`${label}[${index}].scope level range must be an inclusive range from 1 to 100.`);
+      }
+      scope = { fromLevel: Number(scopeInput.fromLevel), toLevel: Number(scopeInput.toLevel) };
+    }
+    return {
+      id,
+      domain: claim.domain as Poe1RouteCoverageDomain,
+      scope,
+      support: claim.support,
+      summary: boundedText(claim.summary, `${label}[${index}].summary`, 1_000),
+      sourceIds: sourceIds(claim.sourceIds, `${label}[${index}].sourceIds`, knownSources),
+    };
+  });
+
+  for (let index = 0; index < claims.length; index += 1) {
+    for (let otherIndex = index + 1; otherIndex < claims.length; otherIndex += 1) {
+      const current = claims[index];
+      const other = claims[otherIndex];
+      if (current.domain !== other.domain) continue;
+      const currentLevelScope = typeof current.scope.fromLevel === "number"
+        ? current.scope as Extract<Poe1RouteCoverageScope, { fromLevel: number }>
+        : undefined;
+      const otherLevelScope = typeof other.scope.fromLevel === "number"
+        ? other.scope as Extract<Poe1RouteCoverageScope, { fromLevel: number }>
+        : undefined;
+      if (currentLevelScope && otherLevelScope
+        && currentLevelScope.fromLevel <= otherLevelScope.toLevel && otherLevelScope.fromLevel <= currentLevelScope.toLevel) {
+        throw new Error(`${label} has overlapping level ranges for ${current.domain}.`);
+      }
+      const currentStageScope = Array.isArray(current.scope.stages)
+        ? current.scope as Extract<Poe1RouteCoverageScope, { stages: readonly ProgressionStage[] }>
+        : undefined;
+      const otherStageScope = Array.isArray(other.scope.stages)
+        ? other.scope as Extract<Poe1RouteCoverageScope, { stages: readonly ProgressionStage[] }>
+        : undefined;
+      if (currentStageScope && otherStageScope
+        && currentStageScope.stages.some((progressionStage) => otherStageScope.stages.includes(progressionStage))) {
+        throw new Error(`${label} has overlapping progression stages for ${current.domain}.`);
+      }
+    }
+  }
+  return claims;
+}
+
+function parseAtlasStrategyPlans(
+  value: unknown,
+  knownSources: ReadonlySet<string>,
+  label: string,
+): readonly Poe1AtlasStrategyPlan[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_RECORDS) throw new Error(`${label} must be a list with at most ${MAX_RECORDS} entries.`);
+  const ids = new Set<string>();
+  return value.map((rawPlan, index): Poe1AtlasStrategyPlan => {
+    const plan = record(rawPlan, `${label}[${index}]`);
+    const id = boundedText(plan.id, `${label}[${index}].id`, 80);
+    if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id) || ids.has(id)) throw new Error(`${label}[${index}].id is invalid or duplicated.`);
+    ids.add(id);
+    if (plan.stage !== "early_mapping" && plan.stage !== "atlas") {
+      throw new Error(`${label}[${index}].stage must be early_mapping or atlas.`);
+    }
+    if (!Array.isArray(plan.milestones) || plan.milestones.length === 0 || plan.milestones.length > 10) {
+      throw new Error(`${label}[${index}].milestones must contain between 1 and 10 Atlas point milestones.`);
+    }
+    let previousPoints = 0;
+    const milestones = plan.milestones.map((rawMilestone, milestoneIndex) => {
+      const milestone = record(rawMilestone, `${label}[${index}].milestones[${milestoneIndex}]`);
+      if (!Number.isInteger(milestone.atlasPoints) || Number(milestone.atlasPoints) < 1 || Number(milestone.atlasPoints) > 200) {
+        throw new Error(`${label}[${index}].milestones[${milestoneIndex}].atlasPoints must be an integer from 1 to 200.`);
+      }
+      const atlasPoints = Number(milestone.atlasPoints);
+      if (atlasPoints <= previousPoints) throw new Error(`${label}[${index}].milestones must be ordered by increasing Atlas points.`);
+      previousPoints = atlasPoints;
+      const steps = textList(milestone.steps, `${label}[${index}].milestones[${milestoneIndex}].steps`, MAX_STEPS);
+      if (steps.length === 0) throw new Error(`${label}[${index}].milestones[${milestoneIndex}].steps must include at least one action.`);
+      return { atlasPoints, steps };
+    });
+    return {
+      id,
+      title: boundedText(plan.title, `${label}[${index}].title`, 200),
+      stage: plan.stage,
+      appliesWhen: boundedText(plan.appliesWhen, `${label}[${index}].appliesWhen`, 1_000),
+      objective: boundedText(plan.objective, `${label}[${index}].objective`, 1_000),
+      farmFocus: textList(plan.farmFocus, `${label}[${index}].farmFocus`, MAX_STEPS),
+      prerequisites: textList(plan.prerequisites, `${label}[${index}].prerequisites`, MAX_STEPS),
+      milestones,
+      cautions: textList(plan.cautions, `${label}[${index}].cautions`, MAX_STEPS),
+      stopCondition: boundedText(plan.stopCondition, `${label}[${index}].stopCondition`, 1_000),
+      sourceIds: sourceIds(plan.sourceIds, `${label}[${index}].sourceIds`, knownSources),
     };
   });
 }
@@ -494,9 +714,13 @@ export function progressionPlansForBuild(build: BuildManifest, pack?: Poe1RouteK
   const mainSkillName = build.skills?.mainSkillName
     ?? build.skillSets?.flatMap((set) => set.groups).find((group) => group.isMainSkillGroup)?.mainSkillName;
   const normalize = poe1Provider.normalizeItemIdentity;
-  return pack.progressionPlans.filter((plan) =>
+  const matches = pack.progressionPlans.filter((plan) =>
     (!plan.match.className || normalize(plan.match.className) === normalize(build.className ?? ""))
     && (!plan.match.ascendancy || normalize(plan.match.ascendancy) === normalize(build.ascendancy ?? ""))
     && (!plan.match.mainSkillName || normalize(plan.match.mainSkillName) === normalize(mainSkillName ?? "")),
   );
+  if (matches.length < 2) return matches;
+  const specificity = (plan: Poe1ProgressionPlan) => Object.values(plan.match).filter(Boolean).length;
+  const bestSpecificity = Math.max(...matches.map(specificity));
+  return matches.filter((plan) => specificity(plan) === bestSpecificity);
 }

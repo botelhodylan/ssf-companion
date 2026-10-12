@@ -4,6 +4,12 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add explicit route-pack coverage claims for inclusive level ranges and progression domains, separating in-app steps from source-only references and uncovered areas.
+- Add exact-build Atlas/farming strategy records with staged Atlas-point milestones, prerequisites, cautions, and pivot conditions.
+- Expand the bundled Pohx RF Chieftain 3.29 pack with cited level-variant checkpoints, a Breach-and-Shrines Atlas route, and a separate Harvest Lifeforce target-craft route while keeping missing item acquisition, recipes, and late-game readiness explicit.
+- Show guide-data scope as distinct from the live game patch, and prefer the most specific matching progression plan.
+- Extend the route workspace with build-match and level/domain coverage summaries.
+
 ## 0.2.7 Preview
 
 - Add local progression history with dated completion and reopen snapshots for route steps, scoped to the selected league, character, and build.

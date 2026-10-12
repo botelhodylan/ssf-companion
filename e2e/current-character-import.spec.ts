@@ -189,7 +189,7 @@ test("imports a PoB into a league character and opens its progression route", as
     buffer: Buffer.from(JSON.stringify(syntheticProgressionPack)),
   });
   await expect(page.getByRole("region", { name: "Path of Exile 1 route guide data" }).getByRole("status"))
-    .toContainText("Synthetic Winter Orb route · PoE 3.29.3b · 1 progression path · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 1 source");
+    .toContainText("Synthetic Winter Orb route · PoE 3.29.3b · 1 progression path · 2 checkpoints · 0 coverage claims · 0 Atlas strategies · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 1 source");
   const nextCheckpoint = page.getByRole("button", { name: /Next checkpoint: Atlas milestone/ });
   await expect(nextCheckpoint).toBeVisible();
   await nextCheckpoint.click();

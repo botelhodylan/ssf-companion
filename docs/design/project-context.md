@@ -1,14 +1,14 @@
 # Design context
 
 **Product:** SSF Companion, a downloadable, local-first Path of Exile 1 desktop app.<br>
-**Design engagement:** Improve the end-to-end progression-planning experience while keeping the PoE 2 provider future-only.<br>
+**Design engagement:** Build toward a source-backed route for any PoE 1 SSF build from a fresh character through level 100, while keeping the PoE 2 provider future-only.<br>
 **Context status:** Grounded in the product specification, current UI, and the user's stated direction. No participant research has been conducted for this engagement.
 
 ## Users and their goals
 
 The primary user is a PoE 1 Solo Self-Found player who is working toward a build and wants to decide what to do next. They may already have a current character, a Path of Building plan, guide links, a league stash snapshot, and a FilterBlade setup spread across separate tools. Their practical goal is to turn those inputs into a trustworthy, ordered route: what to pick up, target-farm, craft, allocate, and revisit next.
 
-The initial target includes a Pohx Righteous Fire route because the user selected that guide as a high-quality source for a complete build progression. This does not imply that all users play RF or that the guide supplies every character-specific fact.
+The product target is any PoE 1 SSF build from a fresh level-1 character through level 100. A complete route should connect build and passive milestones, skill setup, gear targets, target farms, crafting, Atlas choices, boss readiness, and loot priorities. Pohx Righteous Fire Chieftain is the first source-backed reference case, not the product boundary. Its bundled pack now includes later source-only variant references, a Breach-and-Shrines Atlas strategy, and an alternative Harvest Lifeforce path toward target crafts, but it remains a partial route; a source linked by a pack is not automatically equivalent to a full in-app procedure or independently verified recommendation.
 
 ## Product and project context
 
@@ -39,8 +39,9 @@ The user can:
 1. Start with a PoB or existing character without being forced to connect an account.
 2. Set the league before choosing a character and understand which data is league-scoped versus character-scoped.
 3. Assign builds as ACTIVE, NEXT, or INTERESTED and see how those roles affect the route.
-4. Follow a useful next action toward the selected build, with its source, version, prerequisites, confidence, and missing data visible.
+4. Follow a useful next action toward the selected build and level-100 goal, with its source, version, prerequisites, confidence, and missing data visible.
 5. Review how farming, crafting, passive/Atlas trees, and filter priorities fit together, then export a FilterBlade-compatible handoff without losing its presentation choices.
+6. See which level ranges and route domains have in-app steps, source-only references, or no reviewed coverage for the exact build and patch.
 
 Success should be measured by completion and comprehension of these tasks, error recovery, and the player's ability to judge whether a recommendation is trustworthy. Do not optimize time in app or session frequency. These are proposed measures, not existing telemetry.
 

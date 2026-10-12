@@ -89,13 +89,43 @@ describe("PoE 1 route knowledge packs", () => {
       id: "pohx-rf-chief-3.29-early-route",
       contentVersion: "3.29",
       progressionPlans: [{
-        name: "Pohx Righteous Fire Chieftain · campaign transition (3.29)",
+        name: "Pohx Righteous Fire Chieftain · 3.29 progression references (partial)",
         checkpoints: [
           { level: 30, id: "melee-leveling" },
           { level: 31, id: "rf-start-sustain-check" },
+          { level: 41, id: "rf-variant-41-60" },
+          { level: 61, id: "rf-variant-61-80" },
+          { level: 81, id: "rf-variant-81-90" },
+          { level: 90, id: "rf-block-variant-90" },
+          { level: 95, id: "rf-small-cluster-95" },
+          { level: 100, id: "rf-level-100-options" },
         ],
       }],
     });
+    expect(pack.sources).toHaveLength(3);
+    expect(pack.progressionPlans[0].checkpoints).toHaveLength(8);
+    expect(pack.progressionPlans[0].coverage.map((claim) => [claim.id, claim.support])).toEqual([
+      ["leveling-melee", "in_app_steps"],
+      ["leveling-rf-start", "in_app_steps"],
+      ["skill-setup-source", "source_reference"],
+      ["character-tree-through-90", "source_reference"],
+      ["character-tree-95-100", "source_reference"],
+      ["gear-variants", "source_reference"],
+      ["gear-95-100", "source_reference"],
+      ["farming-early-atlas", "in_app_steps"],
+      ["atlas-early-atlas", "in_app_steps"],
+    ]);
+    expect(pack.progressionPlans[0].atlasStrategies).toHaveLength(2);
+    expect(pack.progressionPlans[0].atlasStrategies).toMatchObject([{
+      id: "early-ssf-map-sustain",
+      stage: "early_mapping",
+      milestones: [{ atlasPoints: 40 }, { atlasPoints: 80 }, { atlasPoints: 120 }],
+    }, {
+      id: "early-harvest-target-craft",
+      stage: "early_mapping",
+      farmFocus: ["map sustain", "Jun/Betrayal experience and items", "Harvest Lifeforce", "Elder helmet crafting", "Shaper shield crafting"],
+      milestones: [{ atlasPoints: 40 }, { atlasPoints: 80 }, { atlasPoints: 120 }],
+    }]);
     expect(progressionPlansForBuild(build, pack)).toHaveLength(1);
     expect(progressionPlansForBuild({ ...build, ascendancy: "Juggernaut" }, pack)).toEqual([]);
     expect(progressionPlansForBuild({ ...build, skills: { ...build.skills!, mainSkillName: "Scorching Ray of Immolation" } }, pack)).toEqual([]);
@@ -153,6 +183,101 @@ describe("PoE 1 route knowledge packs", () => {
         { id: "atlas-specialization", level: 86, atlasTreeName: "Fixture Atlas tree", atlasShareUrl: "https://www.pathofexile.com/atlas-skill-tree/AAAABgAAAfdPAAA=" },
       ],
     }]);
+  });
+
+  it("prefers the most specific matching build plan and rejects equally specific overlap", () => {
+    const makePlan = (id: string, match: Record<string, string>) => ({
+      id,
+      name: id,
+      match,
+      checkpoints: [{
+        id: `${id}-level-30`,
+        level: 30,
+        title: id,
+        objective: "Fixture only.",
+        steps: ["Fixture only."],
+        sourceIds: ["wiki"],
+      }],
+    });
+    const specificPack = parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [
+        makePlan("marauder-plan", { className: "Marauder" }),
+        makePlan("rf-chief-plan", { className: "Marauder", ascendancy: "Chieftain", mainSkillName: "Righteous Fire" }),
+      ],
+    }));
+    const rfBuild: BuildManifest = {
+      schemaVersion: 1,
+      game: "poe1",
+      id: "rf-chief",
+      name: "RF Chief",
+      className: "Marauder",
+      ascendancy: "Chieftain",
+      progressionStage: "campaign",
+      role: "NEXT",
+      source: { kind: "manual", importState: "complete" },
+      skills: { mainSkillName: "Righteous Fire", gemRoleMethod: "name_suffix_heuristic", supportGemNames: [], groups: [] },
+      itemGoals: [],
+    };
+
+    expect(progressionPlansForBuild(rfBuild, specificPack).map((plan) => plan.id)).toEqual(["rf-chief-plan"]);
+    expect(() => parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [
+        makePlan("class-and-ascendancy", { className: "Marauder", ascendancy: "Chieftain" }),
+        makePlan("class-and-skill", { className: "Marauder", mainSkillName: "Righteous Fire" }),
+      ],
+    }))).toThrow(/overlaps another equally specific plan/);
+  });
+
+  it("requires scoped, source-backed coverage claims without overlapping same-domain ranges", () => {
+    const plan = {
+      id: "coverage-fixture",
+      name: "Coverage fixture",
+      match: { mainSkillName: "Winter Orb" },
+      checkpoints: [{
+        id: "level-30",
+        level: 30,
+        title: "Fixture",
+        objective: "Fixture only.",
+        steps: ["Fixture only."],
+        sourceIds: ["wiki"],
+      }],
+    };
+    const claim = {
+      id: "leveling-1-30",
+      domain: "leveling",
+      scope: { fromLevel: 1, toLevel: 30 },
+      support: "in_app_steps",
+      summary: "Fixture instructions.",
+      sourceIds: ["wiki"],
+    };
+
+    const pack = parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [{ ...plan, coverage: [claim] }],
+    }));
+    expect(pack.progressionPlans[0].coverage[0]).toMatchObject({
+      domain: "leveling",
+      scope: { fromLevel: 1, toLevel: 30 },
+      support: "in_app_steps",
+    });
+
+    for (const invalid of [
+      { ...claim, scope: { fromLevel: 1, toLevel: 30, stages: ["campaign"] } },
+      { ...claim, scope: { fromLevel: 1, toLevel: 30 }, sourceIds: ["missing"] },
+      { ...claim, domain: "success" },
+    ]) {
+      expect(() => parsePoe1RouteKnowledgePack(serialize({
+        ...VALID_PACK,
+        progressionPlans: [{ ...plan, coverage: [invalid] }],
+      }))).toThrow();
+    }
+
+    expect(() => parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [{ ...plan, coverage: [claim, { ...claim, id: "overlap", scope: { fromLevel: 30, toLevel: 40 } }] }],
+    }))).toThrow(/overlapping level ranges/);
   });
 
   it("rejects ambiguous build selectors, unsorted levels, missing evidence, and unsupported Atlas links", () => {

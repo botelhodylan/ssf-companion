@@ -1,14 +1,14 @@
-# Journey: from PoB to a useful SSF next step
+# Journey: from a fresh SSF character to a build-aware level-100 route
 
 **Stage:** Design With Intent → `/journey`<br>
 **Primary actor:** PoE 1 SSF player with a build target or current character.<br>
 **Evidence:** Product direction and current app inspection. This journey is a hypothesis until tested with players; the formative test protocol is in `research-plan.md`.
 
-> Current baseline: this journey predates the refreshed 2026-10-11 Step 1 desk review. Use `phase1-step1-ux-audit.md` as the current design brief.
+> Current baseline: this journey is a player-tested hypothesis, not observed behavior. `route-foundation-brief.md` is the current scope and coverage model; `research-plan.md` contains the unrun formative protocol.
 
 ## Problem statement
 
-The player wants a trustworthy next step for a PoE 1 SSF build. The current UI opens on Progression route, but a new or persistent plan still depends on clear context and build choices. The bundled Pohx reference has two cited checkpoints through the RF start, not a complete guide. Success is reaching a supported action and understanding its evidence and limits without requiring GGG account connection.
+The player wants a trustworthy route for any PoE 1 SSF build from a fresh level-1 character through an aspirational level-100 goal. The route should connect build milestones, target farms, crafting, Atlas choices, and recommendations. The bundled Pohx RF reference now contains eight level checkpoints, a Breach-and-Shrines early Atlas plan, and a separate Harvest Lifeforce route toward target crafts; later checkpoints are source references and many domains remain uncovered. Success is finding a supported next action and understanding its evidence and coverage gaps without requiring GGG account connection; the route does not guarantee a level or boss outcome.
 
 ## User context and variations
 
@@ -51,13 +51,17 @@ After parsing, show a short manifest preview: name, class/ascendancy, key skills
 
 If official GGG account sync is not configured, show that this app has no approved public OAuth client and the alternatives: use local character data, create a PoB snapshot, import stash JSON, or continue with unknowns. Do not solicit credentials or session cookies.
 
-### 6. Review the route
+### 6. Review route fit and coverage
 
-**Purpose:** Deliver the product's core outcome. Put one best-supported next action first, followed by the ordered route. Route steps may cover gear, crafting, farming/Atlas, character tree, progression gates, and loot filter. Each step exposes “Why this step?” with source, patch/data version, build goal, current gap, prerequisites, confidence, and missing data. If no exact reviewed route exists, say so and show the data needed to create one; do not fill the gap with guessed advice.
+**Purpose:** Before treating steps as a route, show whether the guide pack matches the selected class, ascendancy, and main skill. Summarize level ranges and domains as in-app steps, source-only references, or uncovered. Keep a checkpoint's existence separate from complete coverage of the surrounding level band. State the pack's declared patch scope and that it is not a live game-version check.
+
+### 7. Review the route
+
+**Purpose:** Deliver the product's core outcome. Put one best-supported next action first, followed by the ordered route. Route steps may cover leveling/skills, gear, crafting, farming/Atlas, character tree, boss readiness, and loot filter. Each step exposes “Why this step?” with source, patch/data version, build goal, current gap, prerequisites, confidence, and missing data. If no exact reviewed route exists, say so and show the data needed to create one; do not fill the gap with guessed advice.
 
 Use source-backed, bundled guide data where available so a player does not need to author/import a developer JSON pack to get first value. A guide-derived route is distinct from personal character/stash facts.
 
-### 7. Continue to a specialist tool and return
+### 8. Continue to a specialist tool and return
 
 **Purpose:** Keep the route continuous when the player needs a detailed view. Open the relevant build goal, League data, Atlas plan, craft guide source, or loot filter. Preserve the selected league, character, build, stage, route step, and scroll location when returning.
 

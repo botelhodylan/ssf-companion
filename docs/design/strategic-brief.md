@@ -1,14 +1,14 @@
 # Strategic brief: build-aware PoE 1 SSF progression
 
-**Status:** Background working strategy; the refreshed 2026-10-11 Step 1 package is the current design baseline. Audience/problem/feature assumptions still need player validation.<br>
+**Status:** Product goal confirmed; audience/problem/feature assumptions still need player validation. The 2026-10-12 route-foundation brief is the implementation baseline.<br>
 **Built from:** `project-context.md`, the historical `ux-evaluation.md`, the product specification, current desktop build, user's stated product direction, and `phase1-step1-ux-audit.md`.<br>
 **Decision:** Keep product claims about frequency, adoption, and feature demand marked as hypotheses rather than research findings.
 
 ## Context
 
-PoE 1 SSF progression currently spans several separate jobs: players import or maintain a build in Path of Building, consult build guides for leveling/crafting/Atlas guidance, manage their character and shared stash in game, and tune a loot filter in FilterBlade. SSF Companion opens on Progression route and supports local league, character, build, Atlas, and stash context. Its bundled Pohx reference has two cited checkpoints through the RF start; it is not a complete Atlas, farming, crafting, or endgame guide.
+PoE 1 SSF progression currently spans several separate jobs: players import or maintain a build in Path of Building, consult build guides for leveling/crafting/Atlas guidance, manage their character and shared stash in game, and tune a loot filter in FilterBlade. SSF Companion opens on Progression route and supports local league, character, build, Atlas, and stash context. Its bundled Pohx reference now has eight level checkpoints (two in-app campaign steps plus later source references), a Breach-and-Shrines Atlas strategy, and a Harvest Lifeforce alternative toward named crafts; it remains incomplete and lacks exact item acquisition routes, verified craft recipes, passive allocation, and boss-readiness coverage.
 
-The proposed audience for the first route is a self-found player who already has, or is willing to import, a PoB target and wants a clear next action without needing a live account connection. The starting data route is Pohx's RF guide because the user chose it as the first complete guide to operationalize. We do not yet know how often the broader player population experiences this fragmentation or which player skill levels are underserved.
+The product target is a PoE 1 self-found player who wants any build routed from a fresh character through level 100, with build milestones, target farms, crafting, Atlas choices, and recommendations. A PoB is useful input, but a reviewed build guide can also supply route context. Pohx RF Chieftain is the first selected source-backed reference case, not the product boundary; its bundled data remains a partial campaign route. We do not yet know how often the broader player population experiences this fragmentation or which player skill levels are underserved.
 
 ## Gap
 
@@ -32,11 +32,11 @@ The differentiation hypothesis is the connection between personal PoB/character/
 
 **Working hypothesis:** For SSF players following a build guide, translating build goals and current league/character state into the next actionable farming/crafting step is repeated work and error-prone.
 
-**Decision:** Proceed with a narrow prototype because this is an explicit product direction, but validate the problem with players before treating it as broadly established.
+**Decision:** Progress toward the user's confirmed any-build, level-100 product goal in verifiable increments, but validate the broader player problem with participants before treating it as broadly established.
 
 ### 2. Audience definition — Who is the first audience?
 
-**Primary segment for this milestone:** PoE 1 SSF players following a target build, comfortable enough to obtain a PoB code or link, who want self-found progression guidance. Include both a newer player and a veteran in usability research; experience may change what should be visible by default.
+**Primary segment for this milestone:** PoE 1 SSF players following a target build or guide who want self-found progression guidance from campaign through level 100. Include both a newer player and a veteran in usability research; experience may change what should be visible by default.
 
 **Not established:** Demographic profiles, the relative size of beginner/intermediate/expert segments, how many use Pohx RF, and whether account OAuth or manual snapshots are preferred.
 
@@ -56,13 +56,13 @@ The differentiation hypothesis is the connection between personal PoB/character/
 
 **User-stated desired outcome:** A route from early progression toward level 100 and endgame bosses, including what to look for, target farming, which Atlas tree, how to craft, character passive milestones, and build-aware loot filtering.
 
-**Current evidence:** PoB import, local context, explainable route scaffolding, and a FilterBlade handoff are implemented. The bundled Pohx reference contains two cited checkpoints through the RF start; it does not cover the full progression journey. The user previously selected Pohx RF as the first source to operationalize.
+**Current evidence:** PoB import, local context, explainable route scaffolding, and a FilterBlade handoff are implemented. The bundled Pohx reference contains eight checkpoints and two distinct early Atlas options but does not provide a complete level-by-level 1–100 route or full progression-domain coverage. The user selected Pohx RF as the first source-backed benchmark.
 
-**Phase 1 recommendation:** Ship one route-first vertical slice for one version-pinned PoE 1 RF variant. It should start from a PoB/character, set league before character, mark build roles, show one actionable next checkpoint, expose source/version/prerequisites/uncertainty, and show how goals influence filter priorities. Keep OAuth optional and FilterBlade style ownership intact.
+**Current implementation recommendation:** Build the route foundation around an explicit coverage contract for exact build variants, levels 1–100, and route domains. The route should identify the next supported checkpoint, connect item goals to exact target farms and crafts, show in-app steps separately from source-only references, and keep uncovered work visible. Keep OAuth optional and FilterBlade style ownership intact.
 
-**Add after validation:** More RF variants and progression stages; broader community-maintained build packs; complete Ubers and crafting routes; richer account import after this app receives public OAuth client approval and configures it.
+**Expand in reviewed increments:** Full RF progression and farming/crafting/Atlas coverage, then additional exact build variants and community-maintained packs. Add richer account import only after this app receives public OAuth client approval and configures it.
 
-**Defer for this design slice:** PoE 2 UI/data, arbitrary guide scraping, AI-generated game rules, public accounts/cloud sync, direct FilterBlade writes, and claims of a complete all-build route.
+**Defer for this design slice:** PoE 2 UI/data, arbitrary guide scraping, AI-generated game rules, public accounts/cloud sync, and direct FilterBlade writes. The all-build route remains the product goal; do not claim it is complete until the reviewed coverage supports that claim.
 
 This sequencing is a scope recommendation based on explicit user direction and current implementation, not a feature desirability study.
 

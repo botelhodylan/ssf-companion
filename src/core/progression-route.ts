@@ -4,7 +4,7 @@ import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeData
 import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan } from "./poe1-route-pack";
 import type { BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.9.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.10.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -297,11 +297,22 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     });
   };
 
+  const matchedProgressionPlans = progressionPlansForBuild(build, routeKnowledgePack);
   const progressionCheckpointSteps = buildProgressionCheckpointSteps({
     build,
     progression,
-    plans: progressionPlansForBuild(build, routeKnowledgePack),
+    plans: matchedProgressionPlans,
     passiveSpecLevels: passiveSpecLevels ?? [],
+    dataVersion,
+    routeEvidence,
+    progressionEvidence,
+    buildEvidence,
+    packEvidence,
+  });
+  const atlasStrategySteps = buildAtlasStrategySteps({
+    build,
+    progression,
+    plans: matchedProgressionPlans,
     dataVersion,
     routeEvidence,
     progressionEvidence,
@@ -648,6 +659,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     ...skillTransitionSteps,
     ...craftingSteps,
     ...acquisitionSteps,
+    ...atlasStrategySteps,
     ...(farmingStep ? [farmingStep] : []),
     ...passiveSteps,
     ...filterSteps,
@@ -1114,6 +1126,61 @@ function buildProgressionCheckpointSteps(input: {
     });
   });
   return [...assignedSpecSteps, ...routePackSteps];
+}
+
+function buildAtlasStrategySteps(input: {
+  readonly build: BuildManifest;
+  readonly progression: RouteProgressionSnapshot;
+  readonly plans: ReturnType<typeof progressionPlansForBuild>;
+  readonly dataVersion: ProgressionRouteDataVersion;
+  readonly routeEvidence: RouteEvidence;
+  readonly progressionEvidence: RouteEvidence;
+  readonly buildEvidence: (detail: string, goal?: ItemGoal) => RouteEvidence;
+  readonly packEvidence: (sourceIds: readonly string[], entryId: string) => RouteEvidence[];
+}): Omit<ProgressionRouteStep, "order">[] {
+  const { build, progression, plans, dataVersion, routeEvidence, progressionEvidence, buildEvidence, packEvidence } = input;
+  return plans.flatMap((plan) => plan.atlasStrategies
+    .filter((strategy) => progression.stage === "unknown" || progression.stage === strategy.stage)
+    .map((strategy) => {
+      const needsStage = progression.stage === "unknown";
+      const requiredData: RouteDataRequirement[] = needsStage ? [{
+        category: "personal",
+        key: "current_progression_stage",
+        description: "Confirm the character is in the route stage this Atlas strategy covers before following its setup.",
+      }] : [];
+      const knowledgePlan: Poe1RouteKnowledgePlan = {
+        heading: strategy.title,
+        stage: strategy.stage,
+        appliesWhen: strategy.appliesWhen,
+        farmFocus: strategy.farmFocus,
+        prerequisites: strategy.prerequisites,
+        atlasMilestones: strategy.milestones,
+        steps: [],
+        cautions: strategy.cautions,
+        stopCondition: strategy.stopCondition,
+      };
+      const stageText = stageLabel(strategy.stage);
+      return {
+        id: `farming-atlas:${build.id}:${plan.id}:${strategy.id}`,
+        kind: "farming_atlas" as const,
+        status: needsStage ? "needs_personal_data" as const : "ready" as const,
+        title: `Atlas strategy: ${strategy.title}`,
+        action: needsStage
+          ? `This ${stageText.toLocaleLowerCase("en-US")} strategy is scoped to ${strategy.appliesWhen} Set the current progression stage to confirm whether it applies.`
+          : `${strategy.appliesWhen} Review this build-matched ${stageText.toLocaleLowerCase("en-US")} strategy's Atlas point milestones, prerequisites, and cautions before allocating points.`,
+        confidence: "low" as const,
+        dataVersion,
+        evidence: [
+          routeEvidence,
+          buildEvidence(`This farming and Atlas strategy is attached to the matching ${plan.name} build route: ${Object.entries(plan.match).map(([key, value]) => `${key} “${value}”`).join(", ")}.`),
+          progressionEvidence,
+          ...packEvidence(strategy.sourceIds, `${plan.id}/${strategy.id}`),
+        ],
+        requiredData,
+        target: strategy.title,
+        knowledgePlan,
+      };
+    }));
 }
 
 function buildPassiveTreeSteps(input: {

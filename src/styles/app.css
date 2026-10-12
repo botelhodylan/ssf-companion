@@ -841,6 +841,25 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-context-stat > span, .route-step-meta, .route-data-gap > span { color: var(--muted); font-size: var(--type-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .route-context-stat strong { color: var(--gold); font: 700 23px/1 var(--display); }
 .route-context-note { grid-column: 1 / -1; margin: 0; padding-top: 11px; border-top: 1px solid var(--border); color: var(--muted); font-size: var(--type-label); line-height: 1.5; }
+.route-coverage { max-width: 1120px; margin-top: 14px; padding: 14px 0 4px; border-top: 1px solid var(--border); }
+.route-coverage-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; color: var(--text); cursor: pointer; list-style: none; }
+.route-coverage-details > summary::-webkit-details-marker { display: none; }
+.route-coverage-details > summary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; border-radius: var(--radius-sm); }
+.route-coverage-summary-copy { display: grid; gap: 3px; min-width: 0; }
+.route-coverage h2 { margin: 0; color: var(--text); font: 700 18px/1.2 var(--display); }
+.route-coverage-summary-copy > span { color: var(--muted); font-size: var(--type-supporting); }
+.route-coverage-details > summary > svg { flex: 0 0 auto; color: var(--muted); transition: transform 140ms ease; }
+.route-coverage-details[open] > summary > svg { transform: rotate(180deg); }
+.route-coverage-content { padding-top: 10px; }
+.route-coverage-content > p, .route-coverage-scope { margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }
+.route-coverage-scope { margin-bottom: 8px; }
+.route-coverage-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 18px; margin: 8px 0 0; }
+.route-coverage-row { min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.route-coverage-row dt { margin-bottom: 4px; color: var(--text); font-size: var(--type-supporting); font-weight: 650; }
+.route-coverage-row dd { display: grid; gap: 6px; margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.45; overflow-wrap: anywhere; }
+.route-coverage-claim { display: grid; gap: 2px; }
+.route-coverage-claim strong { color: var(--info); font-size: var(--type-label); font-weight: 650; }
+.route-coverage-claim.is-uncovered strong { color: var(--muted); }
 .route-tree-data { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, .75fr); gap: 12px 22px; max-width: 1120px; margin-top: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
 .route-tree-data-copy { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
 .route-tree-data-copy > strong { color: var(--text); font: 700 15px/1.2 var(--display); }
@@ -1094,6 +1113,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .route-step-card > .route-step-status-group { grid-column: 2; justify-self: start; }
   .route-step-chevron { grid-column: 3; grid-row: 1; }
   .route-tree-data { grid-template-columns: minmax(0, 1fr); }
+  .route-coverage-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media (max-width: 1050px) and (min-width: 850px) {
@@ -1106,12 +1126,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .route-page .build-role-row { min-height: 38px; margin-top: 4px; margin-bottom: 4px; }
   .route-context-card {
     grid-template-columns: minmax(0, 1.3fr) minmax(145px, 1fr) minmax(58px, .5fr) minmax(90px, .7fr);
-    gap: 6px;
-    padding: 10px;
+    gap: 5px;
+    padding: 8px;
   }
-  .route-context-note { padding-top: 6px; }
-  .route-layout { margin-top: 10px; }
-  .route-section-heading { margin-bottom: 8px; padding-bottom: 8px; }
+  .route-context-note { padding-top: 4px; font-size: 12px; line-height: 1.35; }
+  .route-coverage { margin-top: 4px; padding: 2px 0 0; }
+  .route-coverage-details > summary { min-height: 28px; }
+  .route-coverage-summary-copy { display: flex; align-items: baseline; gap: 9px; }
+  .route-coverage h2 { font-size: 16px; }
+  .route-coverage-summary-copy > span { font-size: 12px; }
+  .route-layout { margin-top: 6px; }
+  .route-section-heading { margin-bottom: 6px; padding-bottom: 6px; }
   .toast-dock { padding: 6px 12px; }
   .toast-message { padding: 8px 10px; font-size: var(--type-supporting); line-height: 1.4; }
 }
@@ -1121,6 +1146,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .route-environment { grid-template-columns: minmax(0, 1fr); }
   .route-first-run-grid, .route-start-actions { grid-template-columns: minmax(0, 1fr); }
   .route-context-card { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .route-coverage-list { grid-template-columns: minmax(0, 1fr); }
   .route-context-stage { grid-column: span 2; }
   .route-tree-data { grid-template-columns: minmax(0, 1fr); }
   .atlas-tree-card-heading { flex-direction: column; }
