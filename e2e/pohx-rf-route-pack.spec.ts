@@ -74,10 +74,12 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(harvestPlan).toBeVisible();
   await harvestPlan.click();
   await expect(inspector).toContainText("Harvest Lifeforce");
-  await expect(inspector).toContainText("Elder helmet crafting");
+  await expect(inspector).toContainText("Elder/Shaper influenced bases for the selected build goal");
   await expect(inspector).toContainText("At 80 allocated Atlas points");
-  await expect(inspector).toContainText("does not encode the exact bases, recipes, or outcomes");
-  await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(1);
+  await expect(inspector).toContainText("Destructive Play");
+  await expect(inspector).toContainText("1,000 blue Lifeforce");
+  await expect(inspector).toContainText("not the standard RF plus Fire Trap setup");
+  await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(3);
   await page.screenshot({ path: testInfo.outputPath("pohx-harvest-strategy-inspector.png") });
   await expect(page).toHaveURL("http://127.0.0.1:4173/");
   await expect(page.locator("vite-error-overlay")).toHaveCount(0);
