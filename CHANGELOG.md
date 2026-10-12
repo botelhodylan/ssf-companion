@@ -4,6 +4,10 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a player-entered, session-only current level to the route workspace so fresh level-1 characters can reach their first matching guide checkpoint without creating a saved profile. Label the source, save scope, and validation state explicitly.
+- Update route evidence and starting-point copy to distinguish player-provided stage/level from saved local profiles and live game state.
+- Add automated flow coverage for import → ACTIVE session build → level-1 campaign route, invalid levels, source rationale, and session-only reset.
+
 ## 0.2.9 Preview
 
 - Encode the Pohx guide's ordered level 1–30 passive-node sequence in the campaign checkpoint and separate in-app tree-order coverage from source-only later variants.

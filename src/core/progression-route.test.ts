@@ -159,6 +159,16 @@ describe("buildProgressionRoute", () => {
     expect(progressionEvidence?.detail).toContain("not mapped to recommendations");
   });
 
+  it("labels manually entered progression stage and level as player-provided evidence", () => {
+    const route = buildProgressionRoute({
+      build: BUILD,
+      progression: { ...PROGRESSION, stage: "campaign", source: "manual", characterLevel: 1, version: "local-session-campaign-level-1" },
+    });
+    const progressionEvidence = route.steps[0].evidence.find((item) => item.source === "progression_snapshot");
+
+    expect(progressionEvidence?.detail).toContain("Player-provided current stage is Campaign and player-provided level 1.");
+  });
+
   it("does not claim a gear gap when no stash snapshot was supplied", () => {
     const route = buildProgressionRoute({ build: BUILD, progression: PROGRESSION });
     const ring = route.steps.find((step) => step.goalId === "goal-ring" && step.kind === "gear_gap");

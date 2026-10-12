@@ -276,6 +276,7 @@ export default function App() {
   const [buildDetailsOpen, setBuildDetailsOpen] = useState(false);
   const [progressionOverride, setProgressionOverride] = useState<ProgressionStage>("atlas");
   const [progressionStageConfirmed, setProgressionStageConfirmed] = useState(false);
+  const [sessionCurrentLevelInput, setSessionCurrentLevelInput] = useState("");
   const [selectedRouteStepId, setSelectedRouteStepId] = useState("");
   const [passiveTreeVersionSelection, setPassiveTreeVersionSelection] = useState("");
   const [filterAudit, setFilterAudit] = useState<{ audit: FilterBladeAudit; planKey: string; sourceContent: string } | null>(null);
@@ -350,6 +351,12 @@ export default function App() {
   const selectedCharacter = leagueCharacters.find((character) => character.id === selectedCharacterId);
   const selectedLeagueStash = stashSnapshots.find((snapshot) => snapshot.leagueId === selectedLeagueId);
   const selectedLeagueAtlasProgress = atlasProgressSnapshots.find((snapshot) => snapshot.leagueId === selectedLeagueId);
+  const sessionCurrentLevelText = sessionCurrentLevelInput.trim();
+  const parsedSessionCurrentLevel = sessionCurrentLevelText ? Number(sessionCurrentLevelText) : undefined;
+  const sessionCurrentLevelIsInvalid = sessionCurrentLevelText !== ""
+    && !(typeof parsedSessionCurrentLevel === "number" && Number.isInteger(parsedSessionCurrentLevel)
+      && parsedSessionCurrentLevel >= 1 && parsedSessionCurrentLevel <= 100);
+  const sessionCurrentLevel = sessionCurrentLevelIsInvalid ? undefined : parsedSessionCurrentLevel;
 
   useEffect(() => {
     if (selectedCharacterId && !characters.some((character) => character.id === selectedCharacterId && character.leagueId === selectedLeagueId)) {
@@ -357,6 +364,13 @@ export default function App() {
     }
   }, [characters, selectedCharacterId, selectedLeagueId, setSelectedCharacterId]);
 
+  useEffect(() => {
+    setSessionCurrentLevelInput("");
+    if (!selectedCharacterId) {
+      setProgressionOverride("atlas");
+      setProgressionStageConfirmed(false);
+    }
+  }, [selectedLeagueId, selectedCharacterId]);
   const savedForCharacter = selectedCharacter
     ? savedBuilds.filter((record) => record.characterId === selectedCharacter.id && record.leagueId === selectedLeagueId)
     : [];
@@ -387,13 +401,14 @@ export default function App() {
 
   const progressionRoute = useMemo(() => {
     if (!selectedBuild) return undefined;
-    const source = selectedCharacter || progressionStageConfirmed
+    const currentLevel = selectedCharacter?.level ?? sessionCurrentLevel;
+    const source = selectedCharacter || progressionStageConfirmed || sessionCurrentLevel !== undefined
       ? "manual"
       : sampleMode
         ? "demo"
         : "unknown";
     const stage = routeStage ?? "unknown";
-    const snapshotVersion = `local-${selectedCharacter?.id ?? (sampleMode ? "example" : "session")}-${stage}`;
+    const snapshotVersion = "local-" + (selectedCharacter?.id ?? (sampleMode ? "example" : "session")) + "-" + stage + "-level-" + (currentLevel ?? "unknown");
     return buildProgressionRoute({
       build: selectedBuild,
       currentBuild: visibleBuilds.find((build) => build.role === "ACTIVE"),
@@ -407,7 +422,7 @@ export default function App() {
         stage,
         source,
         version: snapshotVersion,
-        ...(selectedCharacter?.level ? { characterLevel: selectedCharacter.level } : {}),
+        ...(currentLevel !== undefined ? { characterLevel: currentLevel } : {}),
         ...(selectedLeagueAtlasProgress ? {
           atlasProgress: {
             version: selectedLeagueAtlasProgress.version,
@@ -417,7 +432,7 @@ export default function App() {
         } : {}),
       },
     });
-  }, [selectedBuild, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, passiveTreeData, routeKnowledgePack, savedPassiveSpecLevels]);
+  }, [selectedBuild, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, savedPassiveSpecLevels]);
   const exampleProgressionRoute = SAMPLE_PROGRESSION_ROUTE;
   const visibleProgressionRoute = sampleMode ? undefined : progressionRoute;
   const selectedRouteStep = visibleProgressionRoute?.steps.find((step) => step.id === selectedRouteStepId)
@@ -532,6 +547,9 @@ export default function App() {
       setDialog("league");
       return;
     }
+    setSessionCurrentLevelInput("");
+    setProgressionOverride("atlas");
+    setProgressionStageConfirmed(false);
     setSelectedLeagueId(value);
     setSelectedCharacterId("");
   }
@@ -540,6 +558,11 @@ export default function App() {
     if (value === "__create") {
       openLocalCharacterDialog();
       return;
+    }
+    setSessionCurrentLevelInput("");
+    if (!value) {
+      setProgressionOverride("atlas");
+      setProgressionStageConfirmed(false);
     }
     setSelectedCharacterId(value);
     const character = characters.find((item) => item.id === value);
@@ -586,6 +609,9 @@ export default function App() {
     if (!duplicate) setLeagues((previous) => [...previous, league]);
     setSelectedLeagueId(league.id);
     setSelectedCharacterId("");
+    setSessionCurrentLevelInput("");
+    setProgressionOverride("atlas");
+    setProgressionStageConfirmed(false);
     setStashImportMessage(null);
     setDialog(null);
   }
@@ -642,6 +668,7 @@ export default function App() {
     setSelectedCharacterId(character.id);
     setProgressionOverride(characterStageInput);
     setProgressionStageConfirmed(true);
+    setSessionCurrentLevelInput("");
     setCharacterPobDraft(null);
     setDialog(null);
   }
@@ -1644,22 +1671,32 @@ export default function App() {
     const confirmedCount = route?.steps.filter((step) => step.status === "complete" || step.status === "already_aligned").length ?? 0;
     const dataGapCount = route?.steps.reduce((total, step) => total + step.requiredData.length, 0) ?? 0;
     const currentStageValue = routeStage ?? "";
+    const sessionLevelLabel = sessionCurrentLevelIsInvalid
+      ? "invalid level"
+      : sessionCurrentLevel === undefined ? "level not set" : "level " + sessionCurrentLevel;
     const snapshotNoteBase = sampleMode
-      ? "Example route. Import your own PoB build and set your current progression stage to start a personal plan."
+      ? "Example route. Import a PoB and set your current stage and level to plan your own build."
       : selectedCharacter
-        ? "Current stage comes from your local character profile. " +
+        ? "Start: " + formatStage(routeStage ?? selectedCharacter.progressionStage) + " · " +
+          (selectedCharacter.level === undefined ? "level not set" : "level " + selectedCharacter.level) +
+          ". Local profile saved on this device; live game state is not synced. " +
           (selectedLeagueStash
-            ? "A player-provided " + selectedLeagueStash.coverage + " stash snapshot is loaded for " + (selectedLeague?.name ?? "the selected league") + ". "
-            : "No league stash snapshot is loaded. ") +
-          "Live gear and passive nodes are not synced."
-        : selectedLeagueStash
-          ? "Build target only. A " + selectedLeagueStash.coverage +
-            " stash snapshot is loaded for " + (selectedLeague?.name ?? "the selected league") +
-            "; current character, stage, gear, passives, and Atlas state are unknown."
-          : "Build target only. Select a stage; character and stash data are unknown.";
-    const snapshotNote = snapshotNoteBase + (selectedLeagueAtlasProgress
+            ? "League stash: " + selectedLeagueStash.coverage + "."
+            : "No league stash snapshot.")
+        : "Start: " + (routeStage ? formatStage(routeStage) : "stage not set") + " · " + sessionLevelLabel +
+          ". Imported build and start are session-only; entered stage/level are not game-verified. " +
+          (sessionCurrentLevel === undefined
+            ? sessionCurrentLevelIsInvalid
+              ? "Enter a whole number from 1 to 100. "
+              : "Enter level (1 = fresh). "
+            : "") +
+          (!routeStage ? "Choose stage. " : "") +
+          (selectedLeagueStash
+            ? " Stash snapshot: " + selectedLeagueStash.coverage + "."
+            : "");
+    const snapshotNote = snapshotNoteBase.trimEnd() + (selectedLeagueAtlasProgress
       ? ` Atlas progress: ${selectedLeagueAtlasProgress.totalPoints} points earned, ${selectedLeagueAtlasProgress.allocatedPoints} allocated.`
-      : " No Atlas report is loaded.");
+      : " Atlas: not loaded.");
 
     return (
       <div ref={routePageScrollRef} className={`secondary-page route-page${route ? "" : " is-first-run"}`}>
@@ -1730,16 +1767,54 @@ export default function App() {
                 <small>{route.build.role} · {selectedBuild?.ascendancy ?? selectedBuild?.className ?? "PoE 1 build"} · target stage {formatStage(route.targetStage)}</small>
               </div>
               <div className="route-context-stage">
-                <label htmlFor="route-stage-select">Current stage</label>
-                <div className="stage-select-shell">
-                  <select id="route-stage-select" value={currentStageValue} onChange={(event) => {
-                    if (event.target.value) stageChanged(event.target.value as ProgressionStage);
-                  }}>
-                    <option value="">Select stage</option>
-                    {STAGE_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
-                  </select>
-                  <ChevronDown size={13} />
+                <div className="route-context-fields">
+                  <div className="route-context-field">
+                    <label htmlFor="route-stage-select">Current stage</label>
+                    <div className="stage-select-shell">
+                      <select id="route-stage-select" value={currentStageValue} onChange={(event) => {
+                        if (event.target.value) stageChanged(event.target.value as ProgressionStage);
+                      }}>
+                        <option value="">Select stage</option>
+                        {STAGE_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
+                      </select>
+                      <ChevronDown size={13} />
+                    </div>
+                  </div>
+                  {!selectedCharacter && !sampleMode && (
+                    <div className="route-context-field">
+                      <label htmlFor="route-current-level">Current level</label>
+                      <input
+                        id="route-current-level"
+                        className="route-current-level-input"
+                        type="number"
+                        min="1"
+                        max="100"
+                        step="1"
+                        inputMode="numeric"
+                        value={sessionCurrentLevelInput}
+                        aria-invalid={sessionCurrentLevelIsInvalid || undefined}
+                        aria-describedby={sessionCurrentLevelIsInvalid ? "route-current-level-error" : "route-current-level-help"}
+                        onChange={(event) => setSessionCurrentLevelInput(event.target.value)}
+                      />
+                    </div>
+                  )}
+                  {selectedCharacter && (
+                    <div className="route-context-field">
+                      <span className="route-context-field-label">Current level</span>
+                      <div className="route-level-profile-value">
+                        <strong>{selectedCharacter.level ?? "Unknown"}</strong>
+                        <small>Local profile</small>
+                      </div>
+                    </div>
+                  )}
                 </div>
+                {!selectedCharacter && !sampleMode && (
+                  <small id={sessionCurrentLevelIsInvalid ? "route-current-level-error" : "route-current-level-help"} className={sessionCurrentLevelIsInvalid ? "route-current-level-help is-error" : "route-current-level-help"} aria-live="polite">
+                    {sessionCurrentLevelIsInvalid
+                      ? "Enter a whole-number level from 1 to 100."
+                      : "Enter 1 for a fresh character. This value stays in this app session and is not game-verified."}
+                  </small>
+                )}
               </div>
               <div className="route-context-stat">
                 <span>STEPS</span><strong>{route.steps.length}</strong><small>{confirmedCount} confirmed by supplied data</small>
