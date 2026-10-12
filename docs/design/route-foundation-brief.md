@@ -152,6 +152,7 @@ The route foundation is ready for broader content authoring when:
 - The follow-up 3.29 pack review adds a conditional SSF target-farm loop for Elder/Shaper influenced bases, Maven-witnessed maps, and Harvest Reforge Influence, with explicit drop uncertainty and a warning not to apply the Elder RF helmet recipe to the standard RF + Fire Trap variant. No complete RF 1–100 route or all-build coverage is claimed.
 - The next 3.29 update adds five exact-goal Cloak of Flame acquisition alternatives from Pohx's SSF FAQ. It records missing card identity, odds, and mechanic setup instead of filling those gaps with assumptions; the RF route remains partial and build-specific.
 - The next campaign update encodes the guide's Act 1–3 skill, movement, weapon-swap, and bandit transitions in the level-30 checkpoint, and splits coverage into in-app level 1–30 skill steps and source-only level 31–40 RF setup. Zone-by-zone gem/item/passive timing and a complete 1–100 route remain open.
+- The next route update adds the guide's named six-node level 1–30 passive order as an in-app step, while keeping node IDs, level/quest-point timing, and later variant trees uncovered or source-only. The any-build 1–100 goal remains in progress.
 - Browser coverage verified both Atlas options and the level-100 source reference. The 900×800 route view keeps the first action visible and shows no horizontal overflow.
 
 ### Proposed study tasks

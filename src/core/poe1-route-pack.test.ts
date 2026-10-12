@@ -109,6 +109,7 @@ describe("PoE 1 route knowledge packs", () => {
       ["leveling-rf-start", "in_app_steps"],
       ["skill-setup-campaign", "in_app_steps"],
       ["skill-setup-rf-start-source", "source_reference"],
+      ["character-tree-campaign-order", "in_app_steps"],
       ["character-tree-through-90", "source_reference"],
       ["character-tree-95-100", "source_reference"],
       ["gear-variants", "source_reference"],

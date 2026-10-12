@@ -118,6 +118,7 @@
             "Act 2: after Fidelitas and turning in Intruders in Black, buy Righteous Fire from Yeena and level it in the weapon swap. Also buy Herald of Ash; Blood Rage is optional.",
             "Act 3: after killing Piety in the Crematorium, take Flammability and level it in the weapon swap; the guide says it can be skipped and bought later.",
             "For the bandit choice, the guide prefers helping Kraityn for movement speed; killing all bandits is its alternative for a skill point.",
+            "For the guide's level 1–30 passive-tree order, allocate Born to Fight → Versatility → Butchery → Barbarism → Resolute Technique → Hearty. This is only the named order shown by the source; the pack does not assign levels, quest-point timing, or tree-node IDs.",
             "This is a sourced Act 1–3 transition walkthrough, not a complete zone-by-zone item, support-gem, or passive-point schedule. Use the separate level-31 checkpoint to assess RF sustain before switching."
           ],
           "sourceIds": ["pohx-rf-chief-guide"]
@@ -235,9 +236,17 @@
           "sourceIds": ["pohx-rf-chief-guide"]
         },
         {
+          "id": "character-tree-campaign-order",
+          "domain": "character_tree",
+          "scope": { "fromLevel": 1, "toLevel": 30 },
+          "support": "in_app_steps",
+          "summary": "The guide's 1–30 variant names an ordered six-node passive sequence. Exact node IDs, level and quest-point timing, and the full tree are not encoded.",
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
           "id": "character-tree-through-90",
           "domain": "character_tree",
-          "scope": { "fromLevel": 1, "toLevel": 90 },
+          "scope": { "fromLevel": 31, "toLevel": 90 },
           "support": "source_reference",
           "summary": "Level variants are listed in the guide, but this pack does not encode their node-by-node tree changes or refund costs.",
           "sourceIds": ["pohx-rf-chief-guide"]
