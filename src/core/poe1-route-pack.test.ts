@@ -107,7 +107,8 @@ describe("PoE 1 route knowledge packs", () => {
     expect(pack.progressionPlans[0].coverage.map((claim) => [claim.id, claim.support])).toEqual([
       ["leveling-melee", "in_app_steps"],
       ["leveling-rf-start", "in_app_steps"],
-      ["skill-setup-source", "source_reference"],
+      ["skill-setup-campaign", "in_app_steps"],
+      ["skill-setup-rf-start-source", "source_reference"],
       ["character-tree-through-90", "source_reference"],
       ["character-tree-95-100", "source_reference"],
       ["gear-variants", "source_reference"],

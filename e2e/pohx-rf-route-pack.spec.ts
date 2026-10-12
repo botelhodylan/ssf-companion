@@ -31,7 +31,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" });
   await expect(loadRoute).toBeEnabled();
   await loadRoute.click();
-  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 9 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 4 sources");
+  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 10 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 4 sources");
 
   const coverage = page.getByRole("region", { name: "Guide coverage" });
   await expect(coverage).toBeVisible();
@@ -41,7 +41,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(coverage).toContainText("Campaign and Endgame · Not covered");
   await expect(coverage).toContainText("Levels 1–100 · Not covered");
 
-  const meleeCheckpoint = page.getByRole("button", { name: /Melee campaign setup · levels 1–30/ });
+  const meleeCheckpoint = page.getByRole("button", { name: /Act 1–3 campaign progression · levels 1–30/ });
   await expect(meleeCheckpoint).toBeVisible();
   await meleeCheckpoint.click();
   const inspector = page.getByRole("complementary", { name: "Selected route step details" });
