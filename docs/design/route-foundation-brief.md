@@ -8,7 +8,7 @@
 
 Build toward one dependable outcome: a PoE 1 SSF player can plan any selected build from a fresh character (level 1) through an aspirational level-100 goal. The route should connect campaign and skill milestones, character-tree checkpoints, item goals, target farms, crafts, Atlas choices, boss readiness, and loot priorities. The app never promises that following a route guarantees level 100 or a successful boss kill.
 
-The build may come from a player-imported PoB or a reviewed guide pack. A plan is exact to the build selectors and game-data scope it declares. Pohx RF Chieftain is the first reference case, not the product boundary. Its current bundled pack only has two campaign checkpoints; no claim of a complete RF or all-build route is justified yet.
+The build may come from a player-imported PoB or a reviewed guide pack. A plan is exact to the build selectors and game-data scope it declares. Pohx RF Chieftain is the first reference case, not the product boundary. Its current bundled pack has a sourced Act 1–3 campaign walkthrough, a separate RF sustain check, and later source references; it is still not a complete RF or all-build route.
 
 The app separates four kinds of evidence: imported build facts, player-provided current character/league facts, reviewed game recommendations, and examples. A source link alone does not mean its advice has been operationalized in the app. Recommendations are deterministic and source-backed; AI may help structure or summarize author-provided material, but it cannot invent game facts.
 
@@ -151,6 +151,7 @@ The route foundation is ready for broader content authoring when:
 - The first RF reference pack has eight level checkpoints, two early-map options, and a Harvest Lifeforce path toward two guide-named crafting targets. The harvest steps are not item drops or recipes; no full RF route or all-build coverage is claimed.
 - The follow-up 3.29 pack review adds a conditional SSF target-farm loop for Elder/Shaper influenced bases, Maven-witnessed maps, and Harvest Reforge Influence, with explicit drop uncertainty and a warning not to apply the Elder RF helmet recipe to the standard RF + Fire Trap variant. No complete RF 1–100 route or all-build coverage is claimed.
 - The next 3.29 update adds five exact-goal Cloak of Flame acquisition alternatives from Pohx's SSF FAQ. It records missing card identity, odds, and mechanic setup instead of filling those gaps with assumptions; the RF route remains partial and build-specific.
+- The next campaign update encodes the guide's Act 1–3 skill, movement, weapon-swap, and bandit transitions in the level-30 checkpoint, and splits coverage into in-app level 1–30 skill steps and source-only level 31–40 RF setup. Zone-by-zone gem/item/passive timing and a complete 1–100 route remain open.
 - Browser coverage verified both Atlas options and the level-100 source reference. The 900×800 route view keeps the first action visible and shows no horizontal overflow.
 
 ### Proposed study tasks

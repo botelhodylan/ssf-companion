@@ -9,7 +9,7 @@
       "id": "pohx-rf-chief-guide",
       "title": "Pohx's 3.29 RF Chieftain guide",
       "url": "https://mobalytics.gg/poe/builds/pohx-righteous-fire-chieftain",
-      "checkedOn": "2026-10-11"
+      "checkedOn": "2026-10-12"
     },
     {
       "id": "pohx-rf-faq",
@@ -107,11 +107,18 @@
         {
           "id": "melee-leveling",
           "level": 30,
-          "title": "Melee campaign setup · levels 1–30",
-          "objective": "Pohx's 3.29 guide uses melee leveling through roughly level 30 before the Righteous Fire start. It names Sunder with Chance to Bleed as the early main-skill setup.",
+          "title": "Act 1–3 campaign progression · levels 1–30",
+          "objective": "Follow Pohx's sourced Act 1–3 melee leveling transitions toward the separate Righteous Fire sustain check. The guide uses Sunder with Chance to Bleed as the campaign main-skill setup and levels later gems in a weapon swap.",
           "steps": [
-            "Use Sunder with Chance to Bleed as the campaign main-skill setup through roughly level 30, following the linked Righteous Fire Chieftain guide.",
-            "Treat this as campaign guidance only; this pack does not infer passive-tree order, quest-point timing, respec cost, or later build variants."
+            "Act 1 start: take a two-handed weapon from Tarkleigh (the guide prefers Stone Axe) and use Ground Slam with Ruthless. If Hillock dropped a two-handed weapon, the guide suggests buying an Iron Ring; keep an eye out for a second Iron Ring later.",
+            "After Hailrake: take Chance to Bleed and a Quicksilver Flask as quest rewards, buy Blood and Sand, and use Ground Slam with Chance to Bleed. Add Faster Attacks if the weapon has a three-link; the guide prefers Blood Stance.",
+            "Buy Frostblink and use it after allocating Versatility. After the Breaking Some Eggs quest, put Shield Charge in the weapon swap to level it.",
+            "After Brutus: take Leap Slam and Intimidating Cry; link Leap Slam with Faster Attacks. Take Vitality for later and use it now only if desired.",
+            "After reaching Merveil's Caverns, return to town, take Sunder, and replace Ground Slam. If the axe has poor damage, the guide suggests gambling a replacement from Bestel or using the Dweller essence on a white weapon base.",
+            "Act 2: after Fidelitas and turning in Intruders in Black, buy Righteous Fire from Yeena and level it in the weapon swap. Also buy Herald of Ash; Blood Rage is optional.",
+            "Act 3: after killing Piety in the Crematorium, take Flammability and level it in the weapon swap; the guide says it can be skipped and bought later.",
+            "For the bandit choice, the guide prefers helping Kraityn for movement speed; killing all bandits is its alternative for a skill point.",
+            "This is a sourced Act 1–3 transition walkthrough, not a complete zone-by-zone item, support-gem, or passive-point schedule. Use the separate level-31 checkpoint to assess RF sustain before switching."
           ],
           "sourceIds": ["pohx-rf-chief-guide"]
         },
@@ -200,7 +207,7 @@
           "domain": "leveling",
           "scope": { "fromLevel": 1, "toLevel": 30 },
           "support": "in_app_steps",
-          "summary": "The pack records the guide's melee-to-RF transition point; it is not a complete act-by-act campaign walkthrough.",
+          "summary": "The pack encodes the guide's Act 1–3 melee, movement-skill, weapon-swap gem, and bandit transitions. It does not provide a complete zone-by-zone item or passive-point schedule.",
           "sourceIds": ["pohx-rf-chief-guide"]
         },
         {
@@ -212,11 +219,19 @@
           "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"]
         },
         {
-          "id": "skill-setup-source",
+          "id": "skill-setup-campaign",
           "domain": "skill_setup",
-          "scope": { "fromLevel": 1, "toLevel": 40 },
+          "scope": { "fromLevel": 1, "toLevel": 30 },
+          "support": "in_app_steps",
+          "summary": "The guide's Act 1–3 campaign skill transitions are encoded, but not a complete per-zone gem, support, socket, or passive schedule.",
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "skill-setup-rf-start-source",
+          "domain": "skill_setup",
+          "scope": { "fromLevel": 31, "toLevel": 40 },
           "support": "source_reference",
-          "summary": "The guide supplies the detailed skill and support setup; this pack does not encode a complete gem-by-gem schedule.",
+          "summary": "The detailed level 31–40 Righteous Fire gem and support setup remains in the linked guide; compare it with the character's actual sustain before switching.",
           "sourceIds": ["pohx-rf-chief-guide"]
         },
         {
