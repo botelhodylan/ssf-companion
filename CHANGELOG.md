@@ -4,6 +4,8 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+## 0.2.9 Preview
+
 - Encode the Pohx guide's ordered level 1–30 passive-node sequence in the campaign checkpoint and separate in-app tree-order coverage from source-only later variants.
 
 ## 0.2.8 Preview

@@ -6,7 +6,7 @@ This is an early open-source build. The initial distribution target is a portabl
 
 ## Download
 
-The [0.2.8 unsigned Windows preview](https://github.com/botelhodylan/ssf-companion/releases/download/preview-v0.2.8/SSF-Companion-0.2.8-portable.exe) is the current release. Verify it with the accompanying [SHA-256 checksum](https://github.com/botelhodylan/ssf-companion/releases/download/preview-v0.2.8/SHA256SUMS.txt). This early preview is not signed and does not bundle a complete any-build 1–100 progression guide or full endgame route.
+The [0.2.9 unsigned Windows preview](https://github.com/botelhodylan/ssf-companion/releases/download/preview-v0.2.9/SSF-Companion-0.2.9-portable.exe) is the current release. Verify it with the accompanying [SHA-256 checksum](https://github.com/botelhodylan/ssf-companion/releases/download/preview-v0.2.9/SHA256SUMS.txt). This early preview is not signed and does not bundle a complete any-build 1–100 progression guide or full endgame route.
 
 ## Current slice
 
