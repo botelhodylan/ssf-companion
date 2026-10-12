@@ -1,6 +1,6 @@
 # Local PoE 1 route knowledge packs
 
-SSF Companion can read an optional local JSON file to add source-backed level checkpoints, build-matched Atlas strategies, farming, crafting, and mechanic-operation steps to a progression route. A partial Pohx RF Chieftain 3.29 pack is bundled. It includes campaign instructions, references to later guide variants, a Breach-and-Shrines early Atlas strategy, and a Harvest alternative that conditionally farms Elder/Shaper influenced bases, Maven-witnessed maps, and Lifeforce. It remains a partial RF route, not an all-build route; the base drops, influence rolls, and variant-specific crafts are not guaranteed or fully encoded. Imported packs stay on the player's computer, and the importer validates structure and citations, not factual accuracy. Review the sources before acting.
+SSF Companion can read an optional local JSON file to add source-backed level checkpoints, build-matched Atlas strategies, farming, crafting, and mechanic-operation steps to a progression route. A partial Pohx RF Chieftain 3.29 pack is bundled. It includes campaign instructions, references to later guide variants, a Breach-and-Shrines early Atlas strategy, and a Harvest alternative that conditionally farms Elder/Shaper influenced bases, Maven-witnessed maps, and Lifeforce. Five additional exact-goal alternatives cover Cloak of Flame: Faustus body-armour gambling, a conditional body-armour card/Ancient Orb path, Nameless Seer map farming, Betrayal, and a 3.29 Genesis Tree focus. The pack remains a partial RF route, not an all-build route; these base/item drops, influence rolls, and variant-specific crafts are not guaranteed or fully encoded. Imported packs stay on the player's computer, and the importer validates structure and citations, not factual accuracy. Review the sources before acting.
 
 Import it from **Progression route → Import route data** under **Path of Exile 1 route guide data**. Files are limited to 1.5 MB. The app shows the pack's content version and uses only exact normalized item-name/base-type matches; abstract tags do not trigger a route.
 
@@ -53,6 +53,8 @@ Players can also assign a level directly to an imported PoB passive spec from it
 An acquisition route has `id`, `match`, `stage`, `method`, `title`, `steps`, and `sourceIds`. `match` must contain `itemNames` and/or `baseTypes`; punctuation and case are normalized for exact matching. `stage` is `campaign`, `early_mapping`, `atlas`, or `endgame`. Optional Atlas fields are `atlasTreeName`, `atlasNodeNames`, and the validated `atlasShareUrl`.
 
 An acquisition route with `method: "league_mechanic"` may name a `mechanicPlanId`. The linked playbook must use the same stage and overlap on an exact item or base target. When the route matches a Build Manifest goal, the route inspector shows the playbook objective, prerequisites, Atlas setup, setup steps, encounter loop, conditional decision rules, stop condition, and evidence links.
+
+The bundled RF pack's Cloak of Flame routes match only an exact Cloak of Flame item goal. They preserve the FAQ's low-level gamble, card/Ancient Orb, map, Betrayal, and Genesis Tree alternatives, while stating where card identity, odds, setups, or target drops are unknown. The pack does not claim any one option is the best or deterministic.
 
 ## Craft plan fields
 

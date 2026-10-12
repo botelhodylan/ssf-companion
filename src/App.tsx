@@ -2253,7 +2253,7 @@ export default function App() {
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">REVIEWED GUIDE DATA</span>
                   <strong>Pohx Righteous Fire campaign guide</strong>
-                  <p>Load the bundled partial 3.29 guide data for a matching Marauder → Chieftain → Righteous Fire build, or import another reviewed Path of Exile 1 guide. It includes campaign steps, later variant references, and two early Atlas options, including a conditional Elder/Shaper base farm; the coverage panel shows what remains unreviewed.</p>
+                  <p>Load the bundled partial 3.29 guide data for a matching Marauder → Chieftain → Righteous Fire build, or import another reviewed Path of Exile 1 guide. It includes campaign steps, later variant references, two early Atlas options, an Elder/Shaper base farm, and goal-matched Cloak of Flame acquisition options; the coverage panel shows what remains unreviewed.</p>
                 </div>
                 <div className="route-tree-data-controls">
                   <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 guide data</button>
@@ -2266,7 +2266,7 @@ export default function App() {
                   )}
                 </div>
                 <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-                <p className="route-tree-data-note">The bundled Pohx data has campaign steps, six source-only variant checkpoints, and two partial early Atlas strategies. One includes a sourced route toward Elder/Shaper influenced bases, but exact item drops and variant-specific crafts are not guaranteed. It does not encode full passive trees, full item acquisition routes, boss readiness, or a loot filter. It matches the imported class, ascendancy, and main skill; every claim links to its declared source.</p>
+                <p className="route-tree-data-note">The bundled Pohx data has campaign steps, six source-only variant checkpoints, two partial early Atlas strategies, a conditional Elder/Shaper base farm, and five goal-matched Cloak of Flame options. These sources do not guarantee drops or variant-specific craft results. The pack does not cover every item goal, full passive trees, boss readiness, or a loot filter. It matches the imported class, ascendancy, and main skill; every claim links to its declared source.</p>
               </section>
             </section>
           </>
