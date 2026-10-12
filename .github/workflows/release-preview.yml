@@ -14,6 +14,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
@@ -30,6 +32,13 @@ jobs:
           if ($env:RELEASE_TAG -cne "preview-v$($manifest.version)") {
             throw "Preview tag $($env:RELEASE_TAG) must equal preview-v$($manifest.version)."
           }
+      - name: Verify preview tag is on main
+        shell: pwsh
+        run: |
+          git fetch --no-tags origin main
+          if ($LASTEXITCODE -ne 0) { throw "Could not fetch main for release validation." }
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/main
+          if ($LASTEXITCODE -ne 0) { throw "Preview releases must point to a commit already merged into main." }
       - run: pnpm install --frozen-lockfile
       - run: pnpm package:win
       - name: Verify unsigned preview and create SHA-256 checksum
@@ -60,7 +69,11 @@ jobs:
 
             This build is intentionally unsigned. Windows may show an unknown-publisher warning. Verify `SHA256SUMS.txt` before running it.
 
-            The app can import PoB/pobb.in/Maxroll builds, make a reviewed local character snapshot from an ACTIVE PoB, import Atlas share trees and league-scoped `/atlaspassives` point summaries, analyze build-aware loot priorities, and generate a bounded FilterBlade-style filter copy. Players can assign guide-provided levels to imported PoB passive specs, or import a source-backed pack with build-matched checkpoints and farming/crafting/mechanic steps; no reviewed progression guide is bundled yet. Live GGG account sync is unavailable while new OAuth applications cannot be registered.
+            This preview includes the route-first desktop workspace, task-grouped navigation, responsive layouts, keyboard route controls, and accessible dialog focus behavior. The local TypeUI-informed visual system and reusable interface states are documented in the repository; hosted TypeUI publication is not claimed. Storybook covers the shared dialog, account-sync strip, route example, explanation panel, and priority table.
+
+            The app can import Path of Building, pobb.in, and Maxroll builds; create a reviewed local character snapshot from an ACTIVE PoB; import Atlas trees, league stash snapshots, and `/atlaspassives` point summaries; analyze build-aware loot priorities; and create a bounded FilterBlade-style filter copy while preserving the source file. Its built-in, source-cited Righteous Fire route is limited to two campaign checkpoints for the PoE 1 3.29 Chieftain match; the app does not bundle a complete progression or endgame guide.
+
+            This build is intentionally unsigned. GGG account sync is not configured because this project has not received an approved public OAuth client. GGG currently handles registration requests by email, considers them low priority, and rejects low-effort or LLM-generated requests.
           files: |
             release/SSF-Companion-*-portable.exe
             release/SHA256SUMS.txt

@@ -37,3 +37,7 @@ Before the current refinement, the route-first implementation passed 110 unit/se
 ## 2026-10-11 refinement status
 
 The app now has a 900px Electron minimum, no CSS body minimum, and responsive shell/filter layouts for CSS widths below 720px. The most recent local production build passes after this refinement. Fresh browser screenshots at 1440 × 900 and a 900 × 800 viewport show the first-run workflow and no visible horizontal overflow at 900px; the local browser accessibility tree shows the import path first, an optional local profile path, and a collapsed optional account-sync disclosure. The packaged Electron window, 200% zoom, screen-reader behavior, keyboard-only completion, and current E2E workflow remain unverified. Do not treat the CSS response or build success as proof of those manual checks.
+
+## 2026-10-12 verification update
+
+The current repository passes `pnpm test` (112 unit/security/release checks), `pnpm build`, `pnpm build-storybook`, and `pnpm test:e2e` (21 workflows). Playwright covers the first-run route and responsive layouts, keyboard navigation, modal focus behavior, and the FilterBlade handoff; the Storybook smoke pass covers focus restoration and key component interactions. These checks do not replace a screen-reader session, keyboard-only completion of every workflow, actual OS-level 200% zoom, or packaged-wrapper interaction. Those manual checks remain open, and this document makes no WCAG conformance claim.

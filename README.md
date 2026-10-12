@@ -1,12 +1,12 @@
 # SSF Companion
 
-SSF Companion is a downloadable, local-first desktop companion for Path of Exile 1 Solo Self-Found players. Its goal is to turn the current character, league stash, and one or more target builds into a versioned progression route covering gear, crafting, farming, passive trees, Atlas trees, and loot-filter priorities. The current release is the build-import and loot-priority foundation for that route.
+SSF Companion is a downloadable, local-first desktop companion for Path of Exile 1 Solo Self-Found players. Its goal is to turn the current character, league stash, and one or more target builds into a versioned progression route covering gear, crafting, farming, passive trees, Atlas trees, and loot-filter priorities. The current preview centers the app on that route and includes the build-import, local-data, and loot-filter tools that support it.
 
 This is an early open-source build. The initial distribution target is a portable Windows `.exe`; the source uses Electron, React, and Vite so macOS/Linux packaging can be added later.
 
 ## Download
 
-The [0.2.4 unsigned Windows preview](https://github.com/botelhodylan/ssf-companion/releases/download/preview-v0.2.4/SSF-Companion-0.2.4-portable.exe) is available now. Verify it with the accompanying [SHA-256 checksum](https://github.com/botelhodylan/ssf-companion/releases/download/preview-v0.2.4/SHA256SUMS.txt). This early preview is not signed and does not bundle a complete patch-versioned progression guide or full endgame route.
+The [0.2.5 unsigned Windows preview](https://github.com/botelhodylan/ssf-companion/releases/download/preview-v0.2.5/SSF-Companion-0.2.5-portable.exe) is available now. Verify it with the accompanying [SHA-256 checksum](https://github.com/botelhodylan/ssf-companion/releases/download/preview-v0.2.5/SHA256SUMS.txt). This early preview is not signed and does not bundle a complete patch-versioned progression guide or full endgame route.
 
 ## Current slice
 
@@ -16,13 +16,14 @@ The [0.2.4 unsigned Windows preview](https://github.com/botelhodylan/ssf-compani
 - Import standard or Ruthless Atlas Skill Tree share URLs from GGG, save/re-import local JSON snapshots under the selected league, and optionally load GGG's local Atlas export to display matching node names/stats. The export has no patch label, so the app does not claim those facts are current or recommend farm trees yet.
 - Paste the PoE 1 `/atlaspassives` report, preview its point totals and clearly labeled source counts, then save the normalized summary to the selected league. The route includes that snapshot as evidence; source labels are not interpreted as farming advice, and pasted text is discarded. See [GGG's patch note introducing the command](https://www.pathofexile.com/forum/view-thread/3251063).
 - Produce deterministic item-priority recommendations with a “Why am I seeing this?” explanation.
+- Use the redesigned route-first desktop workspace, with task-grouped navigation, responsive layouts, keyboard page/route navigation, an accessible skip path, and dialogs with managed focus. The local TypeUI-informed design system is documented in [`DESIGN.md`](DESIGN.md) and [`design-system/typeui/`](design-system/typeui/); hosted TypeUI publication is not claimed.
 - Preserve all named passive-tree specs, node IDs, and tree versions from imported PoB builds. Assign a level to each guide-provided PoB spec to add review checkpoints to the route; levels are saved locally and never inferred. Optionally load a local GGG tree JSON export to label nodes and create a deterministic graph traversal from the class start or same-version retained allocations; no GGG tree data is bundled. This order is not a PoB-authored or optimized leveling guide.
 - Show a deterministic progression-route foundation for gear, crafting, farming/Atlas, passive trees, and loot priorities. Each step includes evidence, rule version, confidence, and explicit player/game-data gaps.
 - Import an optional local, patch-versioned PoE 1 route pack. Exact class/ascendancy/main-skill matches can add cited level checkpoints; exact item/base matches can add farming routes, GGG Atlas share links, ordered craft steps with material counts and stop conditions, and linked league-mechanic playbooks. The route marks the next checkpoint from the selected character's current level, but does not infer level timing from tree traversal. The installer does not bundle unreviewed game data. See the [route pack format](docs/route-knowledge-packs.md) and [empty template](data/poe1-route-pack-template.json).
 - Export a FilterBlade handoff guide (Markdown), plus JSON/CSV priority data with reasons and matched builds. After a local audit, the guide can include candidate rule IDs, conditions, and existing presentation directives so you can review the exact rule in FilterBlade; it does not rewrite an existing filter or game files.
 - Optionally audit a player-selected `.filter` export locally to find candidate `BaseType` mentions for current priorities, with rule order, FilterBlade IDs, other rule lines, existing style/sound directives, and `Continue` markers. Load current PoE 1 Customizer labels from NeverSink's public assets on request, or select a local `.options` file. The audit is read-only and does not follow `Import` files.
 - Preview and save a new, style-matched `.filter` copy by promoting only Keep/Consider targets with complete exact-base `Show` rules. The adapter copies that rule's conditions and presentation, prepends it, and keeps the selected source text unchanged below it. Ambiguous, broad, incomplete, and `Continue` rules are skipped; the result still needs FilterBlade simulator and in-game review.
-- Run without an account connection. GGG OAuth account sync is shown as unavailable until GGG accepts new OAuth application registrations.
+- Run without an account connection. GGG OAuth registration requests go through its developer team and are low priority; this project has not received an approved public client, so account sync remains unavailable.
 - Import a player-authored JSON stash snapshot into the selected league. Exact listed counts inform route gaps, crafting material availability, and item relevance; partial snapshots never treat unlisted items as zero. See the [stash snapshot format](docs/stash-snapshot-import.md) and [template](data/poe1-stash-snapshot-template.json).
 
 ## Run from source
@@ -44,7 +45,7 @@ pnpm test:e2e
 pnpm package:win
 ```
 
-Playwright launches Electron with an isolated profile to check the desktop preload bridge and app version, exercises league-first PoB-to-character import plus a build-matched level checkpoint and a local stash snapshot that completes an exact gear goal, verifies that Atlas report snapshots stay with their league, and runs the renderer in Chromium to inspect route-pack import through the cited mechanic-playbook inspector. GitHub Actions has a dedicated Windows Playwright job that installs Chromium, runs all four browser workflows, preserves screenshots as run artifacts, and uploads diagnostics after failures.
+Storybook documents the reusable dialog, sync strip, explanation, route example, and priority-table states. Playwright launches Electron with an isolated profile and covers build/character import, local stash and Atlas data, progression routes, the FilterBlade handoff, keyboard behavior, and responsive navigation. The current suite has 21 workflow checks. GitHub Actions runs the checks and production build on pull requests; a separate workflow builds Storybook and publishes Chromatic reviews when its repository token is configured.
 
 `pnpm package:win` creates a portable Windows executable in `release/`.
 Windows downloads are unsigned for now. The preview channel publishes a SHA-256 checksum, so Windows may show an unknown-publisher warning. The signed stable-release workflow remains dormant unless signing is requested and configured.
@@ -61,7 +62,7 @@ The app does not inspect the game process, read game logs, or access or modify t
 
 ## Current integration limits
 
-GGG's official API describes OAuth-backed PoE 1 character, league, and stash access. As checked on 2026-10-05, GGG says it is unable to process new OAuth application registrations, so account sync cannot be activated for this new project yet. The UI explains this without blocking build import or analysis.
+GGG's [developer documentation](https://www.pathofexile.com/developer/docs) describes OAuth-backed PoE 1 character, league, and stash access. As checked on 2026-10-12, registration requests are handled by email and are low priority; GGG says low-effort or LLM-generated requests will be rejected. This project has not sent a human-authored request or received an approved public client, so account sync is not configured. The UI explains this without blocking build import or analysis.
 
 The local stash importer reads only SSF Companion's small JSON snapshot schema. It is not a direct GGG API response importer and does not fetch, verify, or upload account data. Counts are player-provided; partial snapshots preserve unknowns for unlisted items.
 
