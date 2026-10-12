@@ -45,7 +45,7 @@
     "chromatic": "^18.12.0",
     "concurrently": "^10.0.6",
     "cross-env": "^10.1.0",
-    "electron": "^44.5.0",
+    "electron": "^44.7.0",
     "electron-builder": "^26.15.3",
     "storybook": "^10.6.1",
     "typescript": "^7.0.2",
