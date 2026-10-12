@@ -1,6 +1,6 @@
 {
   "name": "ssf-companion",
-  "version": "0.2.7",
+  "version": "0.2.8",
   "type": "module",
   "private": true,
   "packageManager": "pnpm@11.25.0",

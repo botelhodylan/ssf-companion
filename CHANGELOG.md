@@ -4,6 +4,8 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+## 0.2.8 Preview
+
 - Add explicit route-pack coverage claims for inclusive level ranges and progression domains, separating in-app steps from source-only references and uncovered areas.
 - Add exact-build Atlas/farming strategy records with staged Atlas-point milestones, prerequisites, cautions, and pivot conditions.
 - Expand the bundled Pohx RF Chieftain 3.29 pack with cited level-variant checkpoints, two alternative Atlas routes, a conditional SSF farm for Elder/Shaper influenced bases, and five exact-goal Cloak of Flame acquisition options. Keep item-drop uncertainty, variant-specific crafts, and late-game readiness explicit.
