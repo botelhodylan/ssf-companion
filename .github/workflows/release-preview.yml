@@ -73,6 +73,8 @@ jobs:
 
             This release refreshes Electron to 44.7.0 and updates the supported Vite, Vitest, icon, and GitHub Actions dependencies. The `sprintf-js` build-tool dependency remains locally patched to bound precision values while upstream has no patched release.
 
+            Route steps can now be marked done and reopened in a local progression history scoped to the selected league, character, and build. Dated snapshots preserve the route status and source-data versions at the time of each player check-in; these notes are not verified against the game and are never uploaded.
+
             The app can import Path of Building, pobb.in, and Maxroll builds; create a reviewed local character snapshot from an ACTIVE PoB; import Atlas trees, league stash snapshots, and `/atlaspassives` point summaries; analyze build-aware loot priorities; and create a bounded FilterBlade-style filter copy while preserving the source file. Its built-in, source-cited Righteous Fire route is limited to two campaign checkpoints for the PoE 1 3.29 Chieftain match; the app does not bundle a complete progression or endgame guide.
 
             This build is intentionally unsigned. GGG account sync is not configured because this project has not received an approved public OAuth client. GGG currently handles registration requests by email, considers them low priority, and rejects low-effort or LLM-generated requests.

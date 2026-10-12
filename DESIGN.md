@@ -166,6 +166,7 @@ The minimum supported Electron window is 900px wide. Build at that width without
 ## Trust and content
 
 - Distinguish imported Path of Building facts, player-provided character facts, league snapshots, examples, and reviewed PoE 1 rules.
+- Keep player-marked step completion separate from the evidence-based route status. Local history preserves the status and data versions at each check-in without implying in-game verification.
 - Say “unknown” when personal evidence is missing; say “not reviewed” or “not matched” when curated game guidance is unavailable.
 - Put a recommendation's reason, source/version, relevant prerequisite, confidence, and missing evidence close to the recommendation.
 - Keep session-only and local-profile data visibly distinct. Never imply that absence means zero or that a target build is a live character snapshot.
