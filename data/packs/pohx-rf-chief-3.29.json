@@ -13,14 +13,20 @@
     },
     {
       "id": "pohx-rf-faq",
-      "title": "Pohx RF FAQ: sustain and low-level RF",
+      "title": "Pohx RF FAQ: SSF farming, sustain, and low-level RF",
       "url": "https://pohx.net/faq/",
-      "checkedOn": "2026-10-11"
+      "checkedOn": "2026-10-12"
     },
     {
       "id": "pohx-rf-atlas",
       "title": "Pohx RF Atlas strategies for 3.29",
       "url": "https://pohx.net/atlas/",
+      "checkedOn": "2026-10-12"
+    },
+    {
+      "id": "pohx-rf-elder-helmet-craft",
+      "title": "Pohx Elder RF helmet craft and variant limitations",
+      "url": "https://pohx.net/crafts/elder-rf-helmet/",
       "checkedOn": "2026-10-12"
     }
   ],
@@ -189,16 +195,16 @@
           "domain": "farming",
           "scope": { "stages": ["early_mapping", "atlas"] },
           "support": "in_app_steps",
-          "summary": "A build-matched early Atlas strategy targets map sustain, experience, and general gear/currency; it does not name an item-drop source.",
-          "sourceIds": ["pohx-rf-atlas"]
+          "summary": "Build-matched Atlas steps cover map sustain and a conditional target farm for Elder/Shaper influenced bases. Specific drops remain random; the source lists additional optional methods.",
+          "sourceIds": ["pohx-rf-atlas", "pohx-rf-faq"]
         },
         {
           "id": "atlas-early-atlas",
           "domain": "atlas",
           "scope": { "stages": ["early_mapping", "atlas"] },
           "support": "in_app_steps",
-          "summary": "The pack summarizes staged 40/80/120-point priorities from the cited Pohx strategy; the external guide remains the source for its linked tree variants.",
-          "sourceIds": ["pohx-rf-atlas"]
+          "summary": "The pack summarizes staged 40/80/120-point priorities and names Destructive Play for the target farm; the external guide remains the source for its linked tree variants.",
+          "sourceIds": ["pohx-rf-atlas", "pohx-rf-faq"]
         }
       ],
       "atlasStrategies": [
@@ -245,13 +251,15 @@
           "id": "early-harvest-target-craft",
           "title": "Alternative: early Harvest for an Elder helmet or Shaper shield",
           "stage": "early_mapping",
-          "appliesWhen": "Choose this alternative when the route is targeting an Elder helmet or Shaper shield and needs Harvest Lifeforce for crafting. It is a separate Atlas plan from the Breach-and-Shrines strategy, not an instruction to combine both trees.",
-          "objective": "Use an early Atlas route to build map sustain, gain access to Harvest Lifeforce, and support the source-named Elder helmet or Shaper shield crafts.",
-          "farmFocus": ["map sustain", "Jun/Betrayal experience and items", "Harvest Lifeforce", "Elder helmet crafting", "Shaper shield crafting"],
+          "appliesWhen": "Choose this alternative when the RF route is targeting an Elder-influenced helmet or Shaper-influenced shield and needs both a suitable base and Harvest Lifeforce. It is a separate Atlas plan from the Breach-and-Shrines strategy, not an instruction to combine both trees.",
+          "objective": "Progress map sustain, farm a suitable Elder/Shaper influenced base, and collect Harvest Lifeforce toward the selected variant's source-named craft. Neither a specific base nor a desired craft result is guaranteed.",
+          "farmFocus": ["map sustain", "Jun/Betrayal experience and items", "Harvest Lifeforce", "Elder/Shaper influenced bases for the selected build goal", "Maven-witnessed Shaper/Elder maps and invitations"],
           "prerequisites": [
             "Reach maps and confirm the selected route is the 3.29 Pohx RF Chieftain variant.",
             "Review the cited Atlas page and its point-specific tree before allocating; this pack does not embed an official GGG Atlas share.",
-            "Treat Lifeforce as a crafting input, not as a guaranteed helmet or shield drop."
+            "For the target base, Pohx's SSF FAQ recommends allocating Destructive Play, farming Shaper/Elder maps, Maven-witnessing and completing those maps, then running the resulting invitations when ready.",
+            "If you already have an influenced base with the wrong influence, the FAQ lists Harvest Reforge Influence for 1,000 blue Lifeforce as an option. Check the craft at the bench; this pack does not promise a particular influence result.",
+            "Treat the base farm, invitations, and Harvest rolls as conditional goals; the FAQ does not promise a specific item drop."
           ],
           "milestones": [
             {
@@ -264,7 +272,8 @@
               "atlasPoints": 80,
               "steps": [
                 "Add Harvest and collect Lifeforce toward the Elder helmet or Shaper shield crafting targets named by the source.",
-                "If an Eater altar appears before Harvest, review its quantity option and avoid resistance or recovery penalties that break the character's defenses."
+                "If an Eater altar appears before Harvest, review its quantity option and avoid resistance or recovery penalties that break the character's defenses.",
+                "The SSF FAQ lists Reforge Influence as an alternate use for 1,000 blue Lifeforce when you already have a suitable influenced base; confirm the current craft details at the bench."
               ]
             },
             {
@@ -277,10 +286,12 @@
           "cautions": [
             "Skip altar modifiers that lower fire resistance below the character's safe level or reduce recovery.",
             "Harvest monsters can become too dangerous for early gear; leave encounters that exceed current defenses.",
-            "The source names Lifeforce as a way to craft an Elder helmet or Shaper shield but this pack does not encode the exact bases, recipes, or outcomes."
+            "Before Maven-witnessed guardian maps, avoid source-noted tanky map modifiers such as Consecrated Ground and bring Frost Bomb to reduce boss healing.",
+            "Synthesis map nodes, Ritual boss repeats, and Elder/Shaper scarabs are source-listed alternatives with luck-dependent influenced drops; none is a guaranteed acquisition route.",
+            "The sources do not define an exact Shaper shield base or craft. Pohx's Elder RF helmet recipe requires an ilvl 82+ Elder-influenced pure-armour helmet and is described for RF-in-helmet life-stacking/SRI variants, not the standard RF plus Fire Trap setup."
           ],
-          "stopCondition": "Reassess or pivot when the targeted Elder helmet or Shaper shield craft is complete, or sooner if Harvest encounters exceed current defenses.",
-          "sourceIds": ["pohx-rf-atlas"]
+          "stopCondition": "Stop the base-farming loop when the selected influenced base is in the league stash; stop the Harvest loop when the needed Lifeforce is available for a reviewed craft. Reassess if boss or Harvest risk exceeds current defenses, and review the exact variant-specific craft before spending materials.",
+          "sourceIds": ["pohx-rf-atlas", "pohx-rf-faq", "pohx-rf-elder-helmet-craft"]
         }
       ]
     }
