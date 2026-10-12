@@ -149,6 +149,7 @@ The route foundation is ready for broader content authoring when:
 - The importer now accepts explicit domain coverage, inclusive level ranges or progression stages, source-only versus in-app support, and independent build-matched Atlas/farming strategies. It rejects overlapping claims and ambiguous equally specific plans.
 - The coverage summary computes uncovered level intervals and missing progression stages instead of treating a partial claim as complete. Its details are collapsible so the first route action remains visible at minimum desktop size.
 - The first RF reference pack has eight level checkpoints, two early-map options, and a Harvest Lifeforce path toward two guide-named crafting targets. The harvest steps are not item drops or recipes; no full RF route or all-build coverage is claimed.
+- The follow-up 3.29 pack review adds a conditional SSF target-farm loop for Elder/Shaper influenced bases, Maven-witnessed maps, and Harvest Reforge Influence, with explicit drop uncertainty and a warning not to apply the Elder RF helmet recipe to the standard RF + Fire Trap variant. No complete RF 1–100 route or all-build coverage is claimed.
 - Browser coverage verified both Atlas options and the level-100 source reference. The 900×800 route view keeps the first action visible and shows no horizontal overflow.
 
 ### Proposed study tasks

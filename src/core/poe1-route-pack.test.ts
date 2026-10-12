@@ -102,7 +102,7 @@ describe("PoE 1 route knowledge packs", () => {
         ],
       }],
     });
-    expect(pack.sources).toHaveLength(3);
+    expect(pack.sources).toHaveLength(4);
     expect(pack.progressionPlans[0].checkpoints).toHaveLength(8);
     expect(pack.progressionPlans[0].coverage.map((claim) => [claim.id, claim.support])).toEqual([
       ["leveling-melee", "in_app_steps"],
@@ -123,7 +123,7 @@ describe("PoE 1 route knowledge packs", () => {
     }, {
       id: "early-harvest-target-craft",
       stage: "early_mapping",
-      farmFocus: ["map sustain", "Jun/Betrayal experience and items", "Harvest Lifeforce", "Elder helmet crafting", "Shaper shield crafting"],
+      farmFocus: ["map sustain", "Jun/Betrayal experience and items", "Harvest Lifeforce", "Elder/Shaper influenced bases for the selected build goal", "Maven-witnessed Shaper/Elder maps and invitations"],
       milestones: [{ atlasPoints: 40 }, { atlasPoints: 80 }, { atlasPoints: 120 }],
     }]);
     expect(progressionPlansForBuild(build, pack)).toHaveLength(1);

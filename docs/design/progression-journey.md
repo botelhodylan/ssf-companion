@@ -8,7 +8,7 @@
 
 ## Problem statement
 
-The player wants a trustworthy route for any PoE 1 SSF build from a fresh level-1 character through an aspirational level-100 goal. The route should connect build milestones, target farms, crafting, Atlas choices, and recommendations. The bundled Pohx RF reference now contains eight level checkpoints, a Breach-and-Shrines early Atlas plan, and a separate Harvest Lifeforce route toward target crafts; later checkpoints are source references and many domains remain uncovered. Success is finding a supported next action and understanding its evidence and coverage gaps without requiring GGG account connection; the route does not guarantee a level or boss outcome.
+The player wants a trustworthy route for any PoE 1 SSF build from a fresh level-1 character through an aspirational level-100 goal. The route should connect build milestones, target farms, crafting, Atlas choices, and recommendations. The bundled Pohx RF reference now contains eight level checkpoints, a Breach-and-Shrines early Atlas plan, and a separate Harvest route that targets Elder/Shaper influenced bases; later checkpoints are source references and many domains remain uncovered. Success is finding a supported next action and understanding its evidence and coverage gaps without requiring GGG account connection; the route does not guarantee a level or boss outcome.
 
 ## User context and variations
 

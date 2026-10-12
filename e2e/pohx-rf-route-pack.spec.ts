@@ -31,7 +31,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" });
   await expect(loadRoute).toBeEnabled();
   await loadRoute.click();
-  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 9 coverage claims · 2 Atlas strategies · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 3 sources");
+  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 9 coverage claims · 2 Atlas strategies · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 4 sources");
 
   const coverage = page.getByRole("region", { name: "Guide coverage" });
   await expect(coverage).toBeVisible();
@@ -74,10 +74,12 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(harvestPlan).toBeVisible();
   await harvestPlan.click();
   await expect(inspector).toContainText("Harvest Lifeforce");
-  await expect(inspector).toContainText("Elder helmet crafting");
+  await expect(inspector).toContainText("Elder/Shaper influenced bases for the selected build goal");
   await expect(inspector).toContainText("At 80 allocated Atlas points");
-  await expect(inspector).toContainText("does not encode the exact bases, recipes, or outcomes");
-  await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(1);
+  await expect(inspector).toContainText("Destructive Play");
+  await expect(inspector).toContainText("1,000 blue Lifeforce");
+  await expect(inspector).toContainText("not the standard RF plus Fire Trap setup");
+  await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(3);
   await page.screenshot({ path: testInfo.outputPath("pohx-harvest-strategy-inspector.png") });
   await expect(page).toHaveURL("http://127.0.0.1:4173/");
   await expect(page.locator("vite-error-overlay")).toHaveCount(0);

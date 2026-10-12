@@ -2253,7 +2253,7 @@ export default function App() {
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">REVIEWED GUIDE DATA</span>
                   <strong>Pohx Righteous Fire campaign guide</strong>
-                  <p>Load the bundled partial 3.29 guide data for a matching Marauder → Chieftain → Righteous Fire build, or import another reviewed Path of Exile 1 guide. It includes campaign steps, later variant references, and one early Atlas strategy; the coverage panel shows what remains unreviewed.</p>
+                  <p>Load the bundled partial 3.29 guide data for a matching Marauder → Chieftain → Righteous Fire build, or import another reviewed Path of Exile 1 guide. It includes campaign steps, later variant references, and two early Atlas options, including a conditional Elder/Shaper base farm; the coverage panel shows what remains unreviewed.</p>
                 </div>
                 <div className="route-tree-data-controls">
                   <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 guide data</button>
@@ -2266,7 +2266,7 @@ export default function App() {
                   )}
                 </div>
                 <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-                <p className="route-tree-data-note">The bundled Pohx data has campaign steps, six source-only variant checkpoints, and one partial early Atlas strategy. It does not encode full passive trees, item-specific farms, crafting, boss readiness, or a loot filter. It matches the imported class, ascendancy, and main skill; every claim links to its declared source.</p>
+                <p className="route-tree-data-note">The bundled Pohx data has campaign steps, six source-only variant checkpoints, and two partial early Atlas strategies. One includes a sourced route toward Elder/Shaper influenced bases, but exact item drops and variant-specific crafts are not guaranteed. It does not encode full passive trees, full item acquisition routes, boss readiness, or a loot filter. It matches the imported class, ascendancy, and main skill; every claim links to its declared source.</p>
               </section>
             </section>
           </>
