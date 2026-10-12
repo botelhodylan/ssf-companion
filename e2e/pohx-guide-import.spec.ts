@@ -23,8 +23,8 @@ test("attaches a Pohx guide reference to a separately imported PoB build", async
   const review = page.getByRole("dialog", { name: "Review imported build" });
   await expect(review).toContainText("Pohx RF reference fixture");
   await review.getByLabel("ACTIVE", { exact: false }).check();
-  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved Pohx RF reference fixture as ACTIVE" })).toBeVisible();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await expect(page.locator(".toast-message")).toContainText("Saved Pohx RF reference fixture as ACTIVE for this session");
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Loot filter" }).click();
   await expect(page.getByRole("region", { name: "Imported build details" }).getByRole("link", { name: "https://pohx.net/" }))
     .toHaveAttribute("href", "https://pohx.net/");

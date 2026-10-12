@@ -24,7 +24,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const review = page.getByRole("dialog", { name: "Review imported build" });
   await expect(review).toContainText("Pohx RF Chief league-start fixture");
   await review.getByLabel("ACTIVE", { exact: false }).check();
-  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const packRegion = page.getByRole("region", { name: "Path of Exile 1 route guide data" });

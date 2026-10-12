@@ -30,8 +30,8 @@ test("previews and saves a league-scoped Atlas progress report", async ({ page }
   const review = page.getByRole("dialog", { name: "Review imported build" });
   await expect(review).toContainText("Synthetic Atlas Tracker");
   await review.getByLabel("ACTIVE", { exact: false }).check();
-  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved Synthetic Atlas Tracker as ACTIVE" })).toBeVisible();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await expect(page.locator(".toast-message")).toContainText("Saved Synthetic Atlas Tracker as ACTIVE for this session");
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Account" }).click();
   const reportInput = page.getByLabel("/atlaspassives report");
@@ -54,7 +54,7 @@ test("previews and saves a league-scoped Atlas progress report", async ({ page }
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const routeContext = page.getByRole("region", { name: "Route planning context" });
-  await expect(routeContext).toContainText("League Atlas progress report: 120 points earned, 118 allocated.");
+  await expect(routeContext).toContainText("Atlas progress: 120 points earned, 118 allocated.");
   await expect(page.getByRole("complementary", { name: "Selected route step details" }))
     .toContainText("120 Atlas points earned and 118 allocated");
 
@@ -65,7 +65,7 @@ test("previews and saves a league-scoped Atlas progress report", async ({ page }
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Account" }).click();
   await expect(page.getByText("No league Atlas progress report is loaded.")).toHaveCount(0);
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
-  await expect(page.getByRole("region", { name: "Route planning context" })).toContainText("No league Atlas progress report is loaded.");
+  await expect(page.getByRole("region", { name: "Route planning context" })).toContainText("No Atlas report is loaded.");
 
   await page.locator("#league-select").selectOption({ label: "Synthetic Atlas League A" });
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Account" }).click();

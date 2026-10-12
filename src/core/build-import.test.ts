@@ -282,6 +282,15 @@ describe("normalizeBuildInput", () => {
     expect(text.status).toBe("unsupported");
   });
 
+  it("keeps corrupt PoB-code errors focused on recovery", async () => {
+    const result = await normalizeBuildInput("This is not a Path of Building export");
+
+    expect(result.status).toBe("unsupported");
+    expect(result.message).toContain("Copy the full code and try again");
+    expect(result.message).toContain("paste the exported XML");
+    expect(result.message).not.toContain("incorrect header check");
+  });
+
   it("rejects oversized pasted inputs before decoding", async () => {
     const result = await normalizeBuildInput("A".repeat(7_000_001));
     expect(result.status).toBe("unsupported");

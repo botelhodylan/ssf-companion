@@ -371,7 +371,15 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
       id: `gear-gap:${goal.id}`,
       kind: "gear_gap",
       status,
-      title: complete ? `Gear target covered: ${target}` : `Close gear gap: ${target}`,
+      title: complete
+        ? `Gear target covered: ${target}`
+        : !hasExactTarget
+          ? `Resolve gear target: ${target}`
+          : !stash
+            ? `Check availability: ${target}`
+            : stash.coverage === "partial"
+              ? `Check remaining stash: ${target}`
+              : `Review acquisition: ${target}`,
       action,
       confidence: requiredData.some((requirement) => requirement.category === "curated")
         ? "low"

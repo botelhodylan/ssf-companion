@@ -28,11 +28,16 @@ test("fresh launch makes build import primary and keeps profile setup optional",
   await expect(page.getByRole("region", { name: "Build and guide import" })).toBeVisible();
   await expect(page.getByLabel("Build or guide link")).toBeVisible();
   await expect(page.getByRole("region", { name: "Build and guide import" }).getByRole("button", { name: "Review import" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Build and guide import" }).getByRole("button", { name: "Review import" })).toBeDisabled();
   await expect(exampleRoute).toContainText("Example only. These steps are not based on your build.");
   await expect(exampleRoute.getByRole("button", { name: "Import your build" })).toHaveCount(0);
 
   await exampleRoute.getByRole("button", { name: "Add a build or guide" }).click();
   await expect(page.locator("#build-import")).toBeFocused();
+  await page.locator("#build-import").fill("<?xml version=\"1.0\"?><PathOfBuilding><Build name=\"Enabled import\" className=\"Witch\" level=\"30\"/><Skills/><Items/><Tree/></PathOfBuilding>");
+  await expect(page.getByRole("region", { name: "Build and guide import" }).getByRole("button", { name: "Review import" })).toBeEnabled();
+  await page.locator("#build-import").fill("   ");
+  await expect(page.getByRole("region", { name: "Build and guide import" }).getByRole("button", { name: "Review import" })).toBeDisabled();
 
   await page.getByText("Optional account sync", { exact: true }).click();
   await page.getByRole("button", { name: "Learn about optional account sync" }).click();
@@ -107,17 +112,78 @@ test("empty route keeps its example preview after a league is created", async ({
 });
 
 test("build role is not saved until the player chooses one", async ({ page }) => {
+  await page.setViewportSize({ width: 900, height: 800 });
   await page.goto("/");
   await page.locator("#build-import").fill(`<?xml version="1.0"?><PathOfBuilding><Build name="Review Role Fixture" className="Witch" level="30"/><Skills/><Items/><Tree/></PathOfBuilding>`);
   await page.getByRole("button", { name: "Review import" }).click();
 
   const review = page.getByRole("dialog", { name: "Review imported build" });
-  await expect(review.getByRole("button", { name: "Choose a role to save" })).toBeDisabled();
+  await expect(review.getByRole("button", { name: "Choose a role to continue" })).toBeDisabled();
   await expect(review.locator("input[name='pending-build-role']:checked")).toHaveCount(0);
+  const dialogBox = await review.boundingBox();
+  const confirmBox = await review.getByRole("button", { name: "Choose a role to continue" }).boundingBox();
+  expect(dialogBox).not.toBeNull();
+  expect(confirmBox).not.toBeNull();
+  expect(confirmBox!.y).toBeGreaterThanOrEqual(dialogBox!.y);
+  expect(confirmBox!.y + confirmBox!.height).toBeLessThanOrEqual(dialogBox!.y + dialogBox!.height);
+  expect(confirmBox!.y + confirmBox!.height).toBeLessThanOrEqual(800);
   await review.getByRole("radio", { name: /NEXT/ }).check();
-  await review.getByRole("button", { name: "Save as NEXT" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved Review Role Fixture as NEXT" })).toBeVisible();
+  await expect(review).toContainText("No character is selected, so this build will stay in this session only.");
+  await expect(review.getByRole("button", { name: "Use NEXT this session" })).toBeEnabled();
+  await review.getByRole("button", { name: "Use NEXT this session" }).click();
+  await expect(page.locator(".toast-message")).toContainText("Saved Review Role Fixture as NEXT for this session");
   await expect(page.getByRole("region", { name: "Route planning context" })).toContainText("Review Role Fixture");
+});
+
+test("first-run import and role review remain usable at a 200% zoom-equivalent width", async ({ page }) => {
+  await page.setViewportSize({ width: 450, height: 400 });
+  await page.goto("/");
+
+  await expect(page.getByRole("heading", { name: "Plan a Path of Exile 1 SSF route" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(450);
+
+  await page.locator("#build-import").fill(`<?xml version="1.0"?><PathOfBuilding><Build name="Zoom review fixture" className="Witch" level="30"/><Skills/><Items/><Tree/></PathOfBuilding>`);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  const modalContent = review.locator(".modal-content");
+  const contentMetrics = await modalContent.evaluate((element) => ({ scrollHeight: element.scrollHeight, clientHeight: element.clientHeight }));
+  expect(contentMetrics.scrollHeight).toBeGreaterThan(contentMetrics.clientHeight);
+
+  const confirmButton = review.getByRole("button", { name: "Choose a role to continue" });
+  const modalBox = await review.boundingBox();
+  const confirmBox = await confirmButton.boundingBox();
+  expect(modalBox).not.toBeNull();
+  expect(confirmBox).not.toBeNull();
+  expect(confirmBox!.y + confirmBox!.height).toBeLessThanOrEqual(modalBox!.y + modalBox!.height);
+  await modalContent.evaluate((element) => { element.scrollTop = element.scrollHeight; });
+  const confirmBoxAfterScroll = await confirmButton.boundingBox();
+  expect(confirmBoxAfterScroll).not.toBeNull();
+  expect(confirmBoxAfterScroll!.y + confirmBoxAfterScroll!.height).toBeLessThanOrEqual(modalBox!.y + modalBox!.height);
+  expect(confirmBoxAfterScroll!.y + confirmBoxAfterScroll!.height).toBeLessThanOrEqual(400);
+
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await expect(page.getByRole("heading", { name: "Progression route" })).toBeFocused();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(450);
+});
+
+test("malformed build import explains recovery and keeps the source for retry", async ({ page }) => {
+  await page.goto("/");
+  const input = page.locator("#build-import");
+  const malformed = "This is not a Path of Building export";
+  await input.fill(malformed);
+  await page.getByRole("button", { name: "Review import" }).click();
+
+  const importError = page.getByRole("alert");
+  await expect(importError).toContainText("Copy the full code and try again");
+  await expect(importError).toContainText("paste the exported XML");
+  await expect(importError).not.toContainText("incorrect header check");
+  await expect(input).toHaveValue(malformed);
+  await expect(page.getByRole("button", { name: "Review import" })).toBeEnabled();
+
+  await input.fill(`<?xml version="1.0"?><PathOfBuilding><Build name="Recovered import" className="Witch" level="30"/><Skills/><Items/><Tree/></PathOfBuilding>`);
+  await page.getByRole("button", { name: "Review import" }).click();
+  await expect(page.getByRole("dialog", { name: "Review imported build" })).toContainText("Recovered import");
 });
 
 test("cancelling build review preserves its source and restores focus", async ({ page }) => {

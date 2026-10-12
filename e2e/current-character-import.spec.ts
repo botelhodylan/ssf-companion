@@ -93,10 +93,11 @@ test("imports a PoB into a league character and opens its progression route", as
   await page.getByRole("button", { name: "Review import" }).click();
   const review = page.getByRole("dialog", { name: "Review imported build" });
   await expect(review).toContainText("Synthetic Winter Orb Witch");
-  await expect(review.getByRole("button", { name: "Choose a role to save" })).toBeDisabled();
+  await expect(review.getByRole("button", { name: "Choose a role to continue" })).toBeDisabled();
   await review.getByLabel("ACTIVE", { exact: false }).check();
-  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved Synthetic Winter Orb Witch as ACTIVE" })).toBeVisible();
+  await expect(review).toContainText("No character is selected, so this build will stay in this session only.");
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await expect(page.locator(".toast-message")).toContainText("Saved Synthetic Winter Orb Witch as ACTIVE for this session");
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Loot filter" }).click();
   await expect(page.getByRole("region", { name: "Imported build details" })).toContainText("Winter Orb");
 

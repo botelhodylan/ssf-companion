@@ -8,3 +8,39 @@
   width: min(100%, 1120px);
   margin: 0 auto;
 }
+
+.storybook-stage {
+  min-height: 100vh;
+  padding: 32px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.storybook-stage--compact {
+  display: grid;
+  align-content: start;
+  width: min(100%, 760px);
+  margin: 0 auto;
+}
+
+.storybook-stage--wide {
+  width: min(100%, 1120px);
+  margin: 0 auto;
+}
+
+.story-account-sync-stage > .account-sync-strip {
+  width: min(100%, 1080px);
+  margin: 0 auto;
+}
+
+.storybook-modal-launcher {
+  padding: 8px 12px;
+  border: 1px solid var(--border-bright);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+@media (max-width: 600px) {
+  .storybook-stage { padding: 18px; }
+}

@@ -169,6 +169,8 @@ describe("buildProgressionRoute", () => {
       category: "personal",
       key: "league_stash_snapshot",
     }));
+    expect(ring?.title).toBe("Check availability: The Taming");
+    expect(ring?.title).not.toContain("gap");
     expect(ring?.action).toContain("availability is unknown");
   });
 
@@ -189,6 +191,7 @@ describe("buildProgressionRoute", () => {
     expect(ring?.ownedQuantity).toBeUndefined();
     expect(ring?.action).toContain("partial stash snapshot does not list The Taming");
     expect(ring?.action).not.toContain("Acquire 1 more");
+    expect(ring?.title).toBe("Check remaining stash: The Taming");
     expect(ring?.requiredData).toContainEqual(expect.objectContaining({
       key: "complete_league_stash_snapshot",
     }));

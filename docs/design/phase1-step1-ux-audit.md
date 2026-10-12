@@ -383,6 +383,16 @@ The implementation now carries the selected route-workbench direction into first
 
 The local TypeUI-informed system is in `DESIGN.md` and `design-system/typeui/`. Impeccable's 2026-10-11 review scored the updated route experience **28/40 (Good)**. Its priority findings were addressed in the implementation. The detector returned no findings; a production build passed. Browser-based overlay injection, keyboard-only completion, zoom, screen-reader announcements, and the smallest supported Electron window were not verified in this pass.
 
+## Final refinement checkpoint · 2026-10-12
+
+The 2026-10-11 34/40 checkpoint above is historical and is superseded by this follow-up. A fresh independent route-flow review scored the current implementation **31/40** using a human Nielsen heuristic scorecard; Impeccable's source detector returned no findings. A separate second review was incomplete and its **28/40** result is provisional, so the scores are not averaged. The completed confirmation found no remaining P0–P3 issue in the reviewed workflow, but several heuristics remain 3/4; the requested 40/40 has not been achieved.
+
+The follow-up fixed the clipped build-review action by keeping the modal title and footer visible while its content scrolls, and removed line-clamping from route action copy. The confirmed flow used a synthetic Path of Building fixture and covered import, role choice, route display, malformed-input recovery, route step Arrow/Home/End navigation, and saved-notification dismissal. The role action was fully visible at 900×800; all five route actions were fully rendered at 1440×900. No browser console errors were observed.
+
+Playwright now checks all five destinations at 1440×900, 900×800, and a 450×400 zoom-equivalent CSS viewport; it found no page-level horizontal overflow. Page shortcuts switch among all destinations and are ignored while typing or working in a dialog. A dedicated 450×400 import-review test confirms the dialog content scrolls while its primary action stays visible. The Windows portable package built successfully; the packaged app directory passed an isolated Electron import/recovery/role/route smoke test. Playwright could not attach to the self-extracting portable wrapper, so the wrapper itself did not receive an interactive UI check. The viewport test does not prove actual OS-level 200% zoom, and no screen-reader or player-comprehension validation is claimed. A full production build, 112 unit/security/release-gate checks, Storybook build, and 20 Playwright checks pass. The local TypeUI import bundle was regenerated after updating its canonical component patterns; TypeUI hosted publication remains unavailable.
+
+The requested 40/40 threshold was not met at this checkpoint. The user has since directed work to proceed to Phase 2; component documentation and critical-workflow testing are tracked in `docs/design/storybook-chromatic.md` and the Playwright suite. Packaged-Electron task review, true 200% zoom and assistive-technology evaluation, and PoE 1 SSF player sessions remain useful evidence gaps. No participant research or WCAG conformance is claimed.
+
 ## Post-audit implementation update · 2026-10-11
 
 - Removed the duplicate Overview destination and route-to-overview transition. After local-character setup, the app returns to the route workspace.

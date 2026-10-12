@@ -8,15 +8,16 @@ interface ModalProps {
   footer?: ReactNode;
   width?: "normal" | "wide";
   returnFocusTo?: HTMLElement | null;
+  returnFocusToRef?: { current: HTMLElement | null };
 }
 
-export function Modal({ title, onClose, children, footer, width = "normal", returnFocusTo }: ModalProps) {
+export function Modal({ title, onClose, children, footer, width = "normal", returnFocusTo, returnFocusToRef }: ModalProps) {
   const dialogRef = useRef<HTMLElement>(null);
   const onCloseRef = useRef(onClose);
   const openerRef = useRef<HTMLElement | null>(null);
 
   if (openerRef.current === null && typeof document !== "undefined") {
-    openerRef.current = returnFocusTo ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    openerRef.current = returnFocusToRef?.current ?? returnFocusTo ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
   }
 
   useEffect(() => {
@@ -56,7 +57,8 @@ export function Modal({ title, onClose, children, footer, width = "normal", retu
     document.addEventListener("keydown", manageDialogKeys);
     return () => {
       document.removeEventListener("keydown", manageDialogKeys);
-      if (openerRef.current?.isConnected) openerRef.current.focus();
+      const focusTarget = returnFocusToRef?.current ?? openerRef.current;
+      if (focusTarget?.isConnected) focusTarget.focus({ preventScroll: true });
     };
   }, []);
 

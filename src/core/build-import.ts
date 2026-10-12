@@ -149,11 +149,10 @@ export async function normalizeBuildInput(
       return unsupported("pob_code", "The code decoded, but it did not contain Path of Building XML.");
     }
     return parsePathOfBuildingXml(xml, input);
-  } catch (error) {
-    const detail = error instanceof Error ? error.message : "unknown decompression error";
+  } catch {
     return unsupported(
       "pob_code",
-      `Could not decode this Path of Building code (${detail}). Paste the exported XML if available.`,
+      "This Path of Building code could not be decoded. Copy the full code and try again, or paste the exported XML.",
       ["The code is processed locally; no network request is made."],
     );
   }

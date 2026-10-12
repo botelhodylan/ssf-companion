@@ -78,8 +78,8 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   const review = page.getByRole("dialog", { name: "Review imported build" });
   await expect(review).toContainText("Route pack fixture");
   await review.getByRole("radio", { name: /ACTIVE/ }).check();
-  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
-  await expect(page.getByRole("status").filter({ hasText: "Saved Route pack fixture as ACTIVE" })).toBeVisible();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await expect(page.locator(".toast-message")).toContainText("Saved Route pack fixture as ACTIVE for this session");
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   await expect(page.getByRole("heading", { name: "Progression route" })).toBeVisible();
 
@@ -126,7 +126,7 @@ test("announces the fallback step when a route update replaces the selected step
   await page.getByRole("button", { name: "Review import" }).click();
   const review = page.getByRole("dialog", { name: "Review imported build" });
   await review.getByRole("radio", { name: /ACTIVE/ }).check();
-  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const routePackInput = page.getByTestId("route-pack-input");
   await routePackInput.setInputFiles({
@@ -168,7 +168,7 @@ test("selected route step reveals its full action at the 900px minimum width", a
   await page.getByRole("button", { name: "Review import" }).click();
   const review = page.getByRole("dialog", { name: "Review imported build" });
   await review.getByRole("radio", { name: /ACTIVE/ }).check();
-  await review.getByRole("button", { name: "Save as ACTIVE" }).click();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   await page.getByTestId("route-pack-input").setInputFiles({
     name: "playwright-ui-fixture.json",
@@ -177,6 +177,10 @@ test("selected route step reveals its full action at the 900px minimum width", a
   });
 
   await page.setViewportSize({ width: 900, height: 700 });
+  const clippedActionCount = await page.locator(".route-step-action").evaluateAll((actions) =>
+    actions.filter((element) => element.scrollHeight > element.clientHeight + 1).length,
+  );
+  expect(clippedActionCount).toBe(0);
   const selectedStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
   await selectedStep.click();
   const selectionAnnouncement = page.locator(".route-selection-announcement");
@@ -229,4 +233,76 @@ test("selected route step reveals its full action at the 900px minimum width", a
   await craftingStep.evaluate((element) => element.scrollIntoView({ block: "start" }));
   await expect(craftingStep).toBeInViewport();
   await page.screenshot({ path: testInfo.outputPath("route-selected-900.png") });
+});
+
+test("route steps support arrow, Home, and End keyboard navigation", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#build-import").fill(syntheticBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await page.getByTestId("route-pack-input").setInputFiles({
+    name: "playwright-ui-fixture.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(routePack)),
+  });
+
+  const steps = page.locator(".route-step-card");
+  await expect(steps.nth(1)).toBeVisible();
+  await expect(page.locator("#route-step-keyboard-help")).toBeVisible();
+  await steps.first().focus();
+  await expect(steps.first()).toHaveAttribute("aria-pressed", "true");
+
+  await page.keyboard.press("ArrowDown");
+  await expect(steps.nth(1)).toBeFocused();
+  await expect(steps.nth(1)).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".route-selection-announcement")).toContainText("Step 2 selected");
+
+  await page.keyboard.press("End");
+  await expect(steps.last()).toBeFocused();
+  await expect(steps.last()).toHaveAttribute("aria-pressed", "true");
+
+  await page.keyboard.press("Home");
+  await expect(steps.first()).toBeFocused();
+  await expect(steps.first()).toHaveAttribute("aria-pressed", "true");
+});
+
+test("populated route context and first step fit at the 900px minimum width", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.goto("/");
+  await page.locator("#build-import").fill(syntheticBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await expect(page.getByRole("heading", { name: "Progression route" })).toBeFocused();
+  const dismissNotice = page.getByRole("button", { name: "Dismiss notification" });
+  const routePageBox = await page.locator(".route-page").boundingBox();
+  const toastBox = await page.locator(".toast-dock").boundingBox();
+  const firstStep = page.locator(".route-step-card").first();
+  const firstStepBox = await firstStep.boundingBox();
+  expect(routePageBox).not.toBeNull();
+  expect(toastBox).not.toBeNull();
+  expect(firstStepBox).not.toBeNull();
+  expect(routePageBox!.y + routePageBox!.height).toBeLessThanOrEqual(toastBox!.y + 1);
+  expect(firstStepBox!.y + firstStepBox!.height).toBeLessThanOrEqual(toastBox!.y);
+  await page.screenshot({ path: testInfo.outputPath("route-toast-900x800.png") });
+  if (await dismissNotice.isVisible()) await dismissNotice.click();
+  await expect(page.getByRole("heading", { name: "Progression route" })).toBeFocused();
+
+  const routeHeading = page.getByRole("heading", { name: "Route steps" });
+  const firstStepAfterDismissal = page.locator(".route-step-card").first();
+  await expect(routeHeading).toBeInViewport();
+  await expect(firstStepAfterDismissal).toBeInViewport();
+
+  const league = await page.locator("#league-select").boundingBox();
+  const character = await page.locator("#character-select").boundingBox();
+  const step = await firstStepAfterDismissal.boundingBox();
+  expect(league?.width).toBeGreaterThanOrEqual(150);
+  expect(character?.width).toBeGreaterThanOrEqual(150);
+  expect((step?.y ?? Infinity) + (step?.height ?? Infinity)).toBeLessThanOrEqual(800);
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await page.screenshot({ path: testInfo.outputPath("populated-route-900x800.png") });
 });

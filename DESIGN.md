@@ -143,7 +143,7 @@ Self-host IBM Plex Sans Variable for the interface and JetBrains Mono for code-l
 
 ## Layout
 
-Use the accepted three-region workbench at wide desktop widths: navigation rail, flexible task canvas, and a contextual evidence inspector. The route and its next action own the central canvas; the inspector explains the selected step. At narrower widths, reveal the selected step's full action, most relevant source, unresolved requirements, and direct resolution actions inline; keep the full inspector below the route before reducing readable text or control size. Define low confidence as limited or incomplete supporting evidence, never as a chance of success. Keep direct access to supporting destinations.
+Use the accepted three-region workbench at wide desktop widths: navigation rail, flexible task canvas, and a contextual evidence inspector. The route and its next action own the central canvas; the inspector explains the selected step. Show complete action text in every route row; keep longer evidence and prerequisite detail in the inspector. At narrower widths, reveal the selected step's most relevant source, unresolved requirements, and direct resolution actions inline; keep the full inspector below the route before reducing readable text or control size. Define low confidence as limited or incomplete supporting evidence, never as a chance of success. Keep direct access to supporting destinations.
 
 Use the route as the app's home instead of a separate overview dashboard. Group direct navigation by purpose: Plan (Progression route, Builds, Atlas trees), Tools (Loot filter), and Profile (Account). Keep the group names visible and expose them as accessible navigation groups. Put explanations of route statuses, build-only limits, patch scope, evidence review, and route coverage in a closed, contextual disclosure near the route heading; reveal a concise status explanation beside the badge on keyboard focus. Once selected, let the detailed requirements and resolution actions replace that summary. Show the route-rule version beside the imported guide pack's declared PoE patch version, or state that patch scope was not supplied. Never imply a live game-version check.
 
@@ -158,6 +158,7 @@ The minimum supported Electron window is 900px wide. Build at that width without
 - Resting control outlines use `neutral-border-strong` and maintain at least 3:1 contrast against their adjacent dark fill; structural dividers may use `neutral-border`.
 - Use square-edged or lightly rounded controls. Reserve pill shapes for compact inline badges, never full-width status bars.
 - Make focus at least 2px, offset by 2px, and visible against both the control and surrounding surface.
+- In dialogs with constrained height, keep the title and action footer visible while only the dialog content area scrolls.
 - Keep current, complete, waiting, informational, and error states distinguishable without color alone.
 - Preserve the system font bundle locally so the downloadable app does not depend on a network font request.
 - Use only the documented 2, 4, 6, and 8px corner radii. Keep modal, dropdown, toast, and button translucency in named effects tokens.

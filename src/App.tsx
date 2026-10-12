@@ -298,6 +298,8 @@ export default function App() {
   const [appVersion, setAppVersion] = useState("Source preview");
   const buildReviewReturnFocusRef = useRef<HTMLElement | null>(null);
   const buildImportInputRef = useRef<HTMLTextAreaElement>(null);
+  const routePageScrollRef = useRef<HTMLDivElement>(null);
+  const routePageHeadingRef = useRef<HTMLHeadingElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const passiveTreeFileInputRef = useRef<HTMLInputElement>(null);
   const routeKnowledgePackFileInputRef = useRef<HTMLInputElement>(null);
@@ -684,11 +686,16 @@ export default function App() {
     setImportInput("");
     setPendingBuildImport(null);
     setPendingBuildRole(null);
+    buildReviewReturnFocusRef.current = routePageHeadingRef.current;
     setDialog(null);
     setPage("Progression route");
+    requestAnimationFrame(() => {
+      if (routePageScrollRef.current) routePageScrollRef.current.scrollTop = 0;
+      window.scrollTo(0, 0);
+    });
     notify(location.characterId
       ? `Saved ${imported.name} as ${pendingBuildRole} under ${selectedLeague?.name} → ${selectedCharacter?.name}.`
-      : `Saved ${imported.name} as ${pendingBuildRole} for this session. Choose a league, then a character, to keep it in your local profile.`);
+      : `Saved ${imported.name} as ${pendingBuildRole} for this session.`);
   }
 
   async function importBuild(rawInput: string) {
@@ -1281,7 +1288,7 @@ export default function App() {
               disabled={!selectedLeagueId}
               aria-describedby="character-hint"
             >
-              <option value="">{selectedLeagueId ? "Choose a character" : "Choose a league first"}</option>
+              <option value="">{selectedLeagueId ? "Choose a character" : "Select league"}</option>
               {leagueCharacters.map((character) => <option key={character.id} value={character.id}>{character.name}{character.level ? ` · Lv. ${character.level}` : ""}</option>)}
               {selectedLeagueId && <option value="__create">+ Add local character…</option>}
             </select>
@@ -1334,14 +1341,14 @@ export default function App() {
               value={importInput}
               onChange={(event) => setImportInput(event.target.value)}
               onKeyDown={(event) => {
-                if ((event.ctrlKey || event.metaKey) && event.key === "Enter") void importBuild(importInput);
+                if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && importInput.trim()) void importBuild(importInput);
               }}
               placeholder="Paste a pobb.in link, PoB code, Maxroll share, or Pohx Righteous Fire guide URL"
               rows={1}
               aria-describedby="import-help"
               disabled={importing}
             />
-            <button className="button button-primary import-button" type="button" onClick={() => void importBuild(importInput)} disabled={importing}>
+            <button className="button button-primary import-button" type="button" onClick={() => void importBuild(importInput)} disabled={importing || !importInput.trim()}>
               {importing ? <span className="spinner" aria-hidden="true" /> : null}
               {importing ? "Importing…" : "Review import"}
             </button>
@@ -1560,24 +1567,24 @@ export default function App() {
           (selectedLeagueStash
             ? "A player-provided " + selectedLeagueStash.coverage + " stash snapshot is loaded for " + (selectedLeague?.name ?? "the selected league") + ". "
             : "No league stash snapshot is loaded. ") +
-          "Live character gear and passive nodes have not been synced."
+          "Live gear and passive nodes are not synced."
         : selectedLeagueStash
-          ? "Build target only. A player-provided " + selectedLeagueStash.coverage +
+          ? "Build target only. A " + selectedLeagueStash.coverage +
             " stash snapshot is loaded for " + (selectedLeague?.name ?? "the selected league") +
-            "; current character stage, gear, passive nodes, and Atlas state are unknown."
-          : "Build target only. Your current character and league stash are not connected; choose a current stage to make the route more specific.";
+            "; current character, stage, gear, passives, and Atlas state are unknown."
+          : "Build target only. Select a stage; character and stash data are unknown.";
     const snapshotNote = snapshotNoteBase + (selectedLeagueAtlasProgress
-      ? ` League Atlas progress report: ${selectedLeagueAtlasProgress.totalPoints} points earned, ${selectedLeagueAtlasProgress.allocatedPoints} allocated.`
-      : " No league Atlas progress report is loaded.");
+      ? ` Atlas progress: ${selectedLeagueAtlasProgress.totalPoints} points earned, ${selectedLeagueAtlasProgress.allocatedPoints} allocated.`
+      : " No Atlas report is loaded.");
 
     return (
-      <div className={`secondary-page route-page${route ? "" : " is-first-run"}`}>
+      <div ref={routePageScrollRef} className={`secondary-page route-page${route ? "" : " is-first-run"}`}>
         <header className="page-intro">
           <div className="route-title-row">
             <div>
-              <h1>{route ? "Progression route" : "Plan a Path of Exile 1 SSF route"}</h1>
+              <h1 ref={routePageHeadingRef} tabIndex={-1}>{route ? "Progression route" : "Plan a Path of Exile 1 SSF route"}</h1>
               <p>{route
-                ? "One ordered plan for the build, with each step tied to your data or a versioned game rule."
+                ? "A build-led route with cited next steps."
                 : "Start with a Path of Building build or guide. Add local character and league data when you want a more specific route."}</p>
             </div>
             <div className="route-version-stack" aria-label="Route rules and game patch scope">
@@ -1644,7 +1651,7 @@ export default function App() {
                   <select id="route-stage-select" value={currentStageValue} onChange={(event) => {
                     if (event.target.value) stageChanged(event.target.value as ProgressionStage);
                   }}>
-                    <option value="">Choose current stage</option>
+                    <option value="">Select stage</option>
                     {STAGE_OPTIONS.map((option) => <option value={option.value} key={option.value}>{option.label}</option>)}
                   </select>
                   <ChevronDown size={13} />
@@ -1662,10 +1669,10 @@ export default function App() {
             <div className="route-layout">
               <section className="route-step-list" aria-label="Ordered progression steps">
               <div className="route-section-heading">
-                  <div><h2>Route steps</h2><span>Build checkpoints first, then gear and long-term systems</span></div>
+                  <div><h2>Route steps</h2><span id="route-step-keyboard-help">Arrow keys move between steps · Home/End jump</span></div>
                   <button className="button button-outline route-export-button" type="button" onClick={exportProgressionRoute}><ArrowDownToLine size={14} /> Export route</button>
                 </div>
-                {route.steps.map((step) => {
+                {route.steps.map((step, stepIndex) => {
                   const isSelected = selectedRouteStep?.id === step.id;
                   const statusDescriptionId = `route-status-description-${step.order}`;
                   const confidenceDescriptionId = `route-confidence-description-${step.order}`;
@@ -1680,7 +1687,23 @@ export default function App() {
                         type="button"
                         className={`route-step-card ${isSelected ? "is-selected" : ""}`}
                         aria-pressed={isSelected}
-                        aria-describedby={`${statusDescriptionId}${step.confidence === "low" ? ` ${confidenceDescriptionId}` : ""}`}
+                        aria-describedby={`${statusDescriptionId}${step.confidence === "low" ? ` ${confidenceDescriptionId}` : ""} route-step-keyboard-help`}
+                        onKeyDown={(event) => {
+                          let nextIndex: number | undefined;
+                          if (event.key === "ArrowDown") nextIndex = stepIndex + 1;
+                          if (event.key === "ArrowUp") nextIndex = stepIndex - 1;
+                          if (event.key === "Home") nextIndex = 0;
+                          if (event.key === "End") nextIndex = route.steps.length - 1;
+                          if (nextIndex === undefined || nextIndex < 0 || nextIndex >= route.steps.length) return;
+                          const nextStep = route.steps[nextIndex];
+                          const nextButton = event.currentTarget.closest(".route-step-list")
+                            ?.querySelectorAll<HTMLButtonElement>(".route-step-card").item(nextIndex);
+                          if (!nextButton) return;
+                          event.preventDefault();
+                          setSelectedRouteStepId(nextStep.id);
+                          setRouteSelectionAnnouncement(`Step ${nextStep.order} selected: ${nextStep.title}. ${ROUTE_STATUS_LABELS[nextStep.status]}.`);
+                          nextButton.focus();
+                        }}
                         onClick={() => {
                           if (isSelected) return;
                           setSelectedRouteStepId(step.id);
@@ -2392,7 +2415,16 @@ export default function App() {
         {toast && (
           <div className="toast-dock">
             <div className="toast-message" role="status">{toast}</div>
-            <button className="toast-dismiss" type="button" aria-label="Dismiss notification" onClick={() => setToast("")}><X size={16} /></button>
+            <button className="toast-dismiss" type="button" aria-label="Dismiss notification" onClick={() => {
+              (routePageHeadingRef.current ?? document.getElementById("main-content"))?.focus({ preventScroll: true });
+              setToast("");
+              requestAnimationFrame(() => {
+                if (routePageScrollRef.current) routePageScrollRef.current.scrollTop = 0;
+                const main = document.getElementById("main-content");
+                if (main) main.scrollTop = 0;
+                window.scrollTo(0, 0);
+              });
+            }}><X size={16} /></button>
           </div>
         )}
       </main>
@@ -2413,17 +2445,23 @@ export default function App() {
           title="Review imported build"
           width="wide"
           onClose={cancelBuildReview}
-          returnFocusTo={buildReviewReturnFocusRef.current}
+          returnFocusToRef={buildReviewReturnFocusRef}
           footer={
             <>
               <button className="button button-quiet" type="button" onClick={cancelBuildReview}>Cancel</button>
               <button className="button button-primary" type="button" onClick={confirmBuildReview} disabled={!pendingBuildRole}>
-                {pendingBuildRole ? `Save as ${pendingBuildRole}` : "Choose a role to save"}
+                {pendingBuildRole
+                  ? selectedCharacter && selectedLeague
+                    ? `Save as ${pendingBuildRole}`
+                    : `Use ${pendingBuildRole} this session`
+                  : "Choose a role to continue"}
               </button>
             </>
           }
         >
-          <p>Check what the source provided. This local build is not linked to a current character until you choose a league and character.</p>
+          <p>{selectedCharacter && selectedLeague
+            ? `Check what the source provided. This build will be saved to your local profile under ${selectedLeague.name} → ${selectedCharacter.name}.`
+            : "Check what the source provided. No character is selected, so this build will stay in this session only. Choose a league and character to save it in your local profile."}</p>
           <dl className="manifest-review-facts">
             <div><dt>Build</dt><dd>{pendingBuildImport.manifest.name}</dd></div>
             <div><dt>Source</dt><dd>{sourceLabel(pendingBuildImport.rawSourceKind)}</dd></div>

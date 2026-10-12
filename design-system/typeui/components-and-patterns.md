@@ -13,7 +13,7 @@
 1. Keep game, league, character, build, and route stage visible as compact context. League precedes Character.
 2. Present one clear next step and its status in the central canvas.
 3. Keep remaining steps in a scannable ordered list joined by a fine route spine; use waypoint numbers and a selected-step marker so the progression reads as a connected path. Selection and completion remain distinguishable without color alone. The route summary's data-gap total counts every unresolved required-data item, including personal and curated requirements.
-4. Keep the selected step's action, best available evidence source/version, missing requirements, and relevant setup/import actions together. The evidence inspector holds the full source and prerequisite detail.
+4. Show the complete action text in each route row so players can scan the route without opening every step. Keep the selected step's best available evidence source/version, missing requirements, and relevant setup/import actions together; the evidence inspector holds longer source and prerequisite detail.
 5. If evidence is absent or a reviewed guide does not match, show the unknown and available next action instead of inventing advice.
 6. Keep human-readable evidence and requirements visible; tuck opaque machine references into a disclosure labeled "Technical reference."
 
@@ -33,7 +33,7 @@ On keyboard focus, reveal a one-sentence explanation below the step's status bad
 
 ## Dialogs and states
 
-Move focus into an open dialog, contain Tab navigation, close on Escape, and restore focus to the control that opened it. Keep a visible close action and a safe cancel path.
+Move focus into an open dialog, contain Tab navigation, close on Escape, and restore focus to the control that opened it. Keep a visible close action and a safe cancel path. At constrained heights, keep the title and action footer visible while only dialog content scrolls.
 
 Buttons need clear default, hover, active, focus, disabled, loading, success, and error states where relevant. Keep the label stable during loading, expose busy state, and announce recoverable success/failure. Respect reduced motion.
 
