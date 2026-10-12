@@ -102,7 +102,7 @@ describe("PoE 1 route knowledge packs", () => {
         ],
       }],
     });
-    expect(pack.sources).toHaveLength(3);
+    expect(pack.sources).toHaveLength(4);
     expect(pack.progressionPlans[0].checkpoints).toHaveLength(8);
     expect(pack.progressionPlans[0].coverage.map((claim) => [claim.id, claim.support])).toEqual([
       ["leveling-melee", "in_app_steps"],
