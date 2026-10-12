@@ -16,6 +16,7 @@
 4. Show the complete action text in each route row so players can scan the route without opening every step. Keep the selected step's best available evidence source/version, missing requirements, and relevant setup/import actions together; the evidence inspector holds longer source and prerequisite detail.
 5. If evidence is absent or a reviewed guide does not match, show the unknown and available next action instead of inventing advice.
 6. Keep human-readable evidence and requirements visible; tuck opaque machine references into a disclosure labeled "Technical reference."
+7. Keep a player's completion check-in visually and semantically separate from the evidence-derived route status. Preserve the step and source-data versions in local history, and label the note as unverified by the game.
 
 ## First route
 

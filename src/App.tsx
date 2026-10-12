@@ -12,6 +12,7 @@ import {
   ListFilter,
   Map,
   Plus,
+  RotateCcw,
   Route as RouteIcon,
   Settings2,
   UserRound,
@@ -20,6 +21,13 @@ import {
 import type { BuildManifest, BuildRole, EquippedItemFact, EquipmentItemDetailFacts, ItemGoal, ProgressionStage } from "./core/types";
 import { normalizeBuildInput } from "./core/build-import";
 import { buildProgressionRoute, POE1_ROUTE_RULES_VERSION } from "./core/progression-route";
+import {
+  latestRouteProgressEvent,
+  recordRouteProgressAction,
+  routeProgressScopeMatches,
+  type LocalRouteProgressEvent,
+  type RouteProgressScope,
+} from "./core/route-progress-history";
 import { auditFilterBladeFile, type FilterBladeAudit } from "./core/filterblade-audit";
 import { attachFilterBladeCustomizerNames, parseFilterBladeCustomizerOptions, type FilterBladeCustomizerOptions } from "./core/filterblade-options";
 import { fetchPublicFilterBladeOptions } from "./core/filterblade-public-options";
@@ -105,6 +113,7 @@ const STORAGE = {
   passiveTreeData: "ssf-companion:passive-tree-data:v1",
   stashSnapshots: "ssf-companion:league-stash-snapshots:v1",
   atlasProgress: "ssf-companion:league-atlas-progress:v1",
+  routeProgressHistory: "ssf-companion:route-progress-history:v1",
   atlasTrees: "ssf-companion:atlas-trees:v1",
   atlasTreeData: "ssf-companion:atlas-tree-data:v1",
   routeKnowledgePack: "ssf-companion:route-knowledge-pack:v1",
@@ -249,6 +258,7 @@ export default function App() {
   const [savedAtlasTrees, setSavedAtlasTrees] = useStoredValue<SavedAtlasTree[]>(STORAGE.atlasTrees, []);
   const [stashSnapshots, setStashSnapshots] = useStoredValue<StoredLeagueStash[]>(STORAGE.stashSnapshots, []);
   const [atlasProgressSnapshots, setAtlasProgressSnapshots] = useStoredValue<StoredLeagueAtlasProgress[]>(STORAGE.atlasProgress, []);
+  const [routeProgressHistory, setRouteProgressHistory] = useStoredValue<LocalRouteProgressEvent[]>(STORAGE.routeProgressHistory, []);
   const [atlasTreeDataset, setAtlasTreeDataset] = useStoredValue<AtlasTreeDataset | null>(STORAGE.atlasTreeData, null);
   const [storedRouteKnowledgePack, setRouteKnowledgePack] = useStoredValue<unknown>(STORAGE.routeKnowledgePack, null);
   const routeKnowledgePack = useMemo(() => {
@@ -411,6 +421,19 @@ export default function App() {
   const visibleProgressionRoute = sampleMode ? undefined : progressionRoute;
   const selectedRouteStep = visibleProgressionRoute?.steps.find((step) => step.id === selectedRouteStepId)
     ?? visibleProgressionRoute?.steps[0];
+  const routeProgressBuildIsSaved = Boolean(selectedLeague && selectedCharacter && selectedBuild
+    && savedBuilds.some((record) => record.manifest.id === selectedBuild.id
+      && record.leagueId === selectedLeague.id
+      && record.characterId === selectedCharacter.id));
+  const routeProgressScope: RouteProgressScope | undefined = selectedLeague && selectedCharacter && selectedBuild && routeProgressBuildIsSaved && !sampleMode
+    ? { leagueId: selectedLeague.id, characterId: selectedCharacter?.id ?? null, buildId: selectedBuild.id }
+    : undefined;
+  const scopedRouteProgressHistory = routeProgressScope
+    ? routeProgressHistory.filter((event) => routeProgressScopeMatches(event, routeProgressScope))
+    : [];
+  const selectedStepProgressEvent = routeProgressScope && selectedRouteStep
+    ? latestRouteProgressEvent(routeProgressHistory, routeProgressScope, selectedRouteStep.id)
+    : undefined;
   const previousRouteSelectionRef = useRef<{ route: typeof visibleProgressionRoute; stepId: string }>({
     route: undefined,
     stepId: "",
@@ -1257,6 +1280,44 @@ export default function App() {
     notify("Progression route exported as JSON.");
   }
 
+  function toggleRouteStepProgress(step: NonNullable<typeof selectedRouteStep>) {
+    if (!routeProgressScope || !selectedLeague || !selectedCharacter || !selectedBuild || sampleMode) {
+      notify(!selectedLeague
+        ? "Choose a league before saving route progress."
+        : !selectedCharacter
+          ? "Choose or create a local character to keep route progress across app launches."
+          : "Save this build to the selected character before tracking its route progress.");
+      return;
+    }
+    const result = recordRouteProgressAction(routeProgressHistory, {
+      id: globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      occurredAt: new Date().toISOString(),
+      scope: routeProgressScope,
+      leagueName: selectedLeague.name,
+      ...(selectedCharacter ? { characterName: selectedCharacter.name } : {}),
+      buildName: selectedBuild.name,
+      game: "poe1",
+      routeRulesVersion: progressionRoute?.rulesVersion ?? POE1_ROUTE_RULES_VERSION,
+      step,
+    });
+    try {
+      localStorage.setItem(STORAGE.routeProgressHistory, JSON.stringify(result.events));
+    } catch {
+      notify("Could not save this check-in to local storage. Free device storage and try again.");
+      return;
+    }
+    setRouteProgressHistory(result.events);
+    notify(result.action === "completed"
+      ? `Recorded “${step.title}” as done on this device.`
+      : `Reopened “${step.title}”; its earlier completion stays in history.`);
+  }
+
+  function formatProgressHistoryDate(value: string) {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Date unavailable";
+    return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(date);
+  }
+
   function renderContextControls() {
     return (
       <div className="context-controls">
@@ -1670,10 +1731,21 @@ export default function App() {
               <section className="route-step-list" aria-label="Ordered progression steps">
               <div className="route-section-heading">
                   <div><h2>Route steps</h2><span id="route-step-keyboard-help">Arrow keys move between steps · Home/End jump</span></div>
-                  <button className="button button-outline route-export-button" type="button" onClick={exportProgressionRoute}><ArrowDownToLine size={14} /> Export route</button>
+                  <div className="route-heading-actions">
+                    <a
+                      className="button button-outline route-export-button route-history-jump"
+                      href="#route-progress-history"
+                      aria-label={`View progress history (${scopedRouteProgressHistory.length} ${scopedRouteProgressHistory.length === 1 ? "entry" : "entries"})`}
+                    >History <span>{scopedRouteProgressHistory.length}</span></a>
+                    <button className="button button-outline route-export-button" type="button" onClick={exportProgressionRoute}><ArrowDownToLine size={14} /> Export route</button>
+                  </div>
                 </div>
                 {route.steps.map((step, stepIndex) => {
                   const isSelected = selectedRouteStep?.id === step.id;
+                  const localProgressEvent = routeProgressScope
+                    ? latestRouteProgressEvent(routeProgressHistory, routeProgressScope, step.id)
+                    : undefined;
+                  const playerMarkedDone = localProgressEvent?.action === "completed";
                   const statusDescriptionId = `route-status-description-${step.order}`;
                   const confidenceDescriptionId = `route-confidence-description-${step.order}`;
                   const hasPersonalDataGap = step.requiredData.some((requirement) => requirement.category === "personal");
@@ -1718,6 +1790,7 @@ export default function App() {
                         </span>
                         <span className="route-step-status-group">
                           <span className={`route-status route-status-${step.status}`}>{ROUTE_STATUS_LABELS[step.status]}</span>
+                          {playerMarkedDone && <span className="route-player-progress"><Check size={12} aria-hidden="true" /> You marked this done</span>}
                           <span className="route-step-status-explanation" aria-hidden="true">{ROUTE_STATUS_EXPLANATIONS[step.status]}</span>
                         </span>
                         <ChevronDown size={15} className="route-step-chevron" />
@@ -1780,6 +1853,25 @@ export default function App() {
                     <span className={`route-status route-status-${selectedRouteStep.status}`}>{ROUTE_STATUS_LABELS[selectedRouteStep.status]}</span>
                     {selectedRouteStep.confidence === "low" && <p className="route-inspector-confidence-note">{LOW_CONFIDENCE_DESCRIPTION}</p>}
                     <div className="route-inspector-action"><strong>Next action</strong><p>{selectedRouteStep.action}</p></div>
+                    <div className="route-progress-control">
+                      <button
+                        className="button button-outline"
+                        type="button"
+                        disabled={!routeProgressScope}
+                        onClick={() => toggleRouteStepProgress(selectedRouteStep)}
+                      >
+                        {selectedStepProgressEvent?.action === "completed"
+                          ? <><RotateCcw size={14} aria-hidden="true" /> Reopen step</>
+                          : <><Check size={14} aria-hidden="true" /> Mark step done</>}
+                      </button>
+                      <p>{routeProgressScope
+                        ? "A private check-in on this device. It does not change the route’s evidence-based status."
+                        : !selectedLeague
+                          ? "Choose a league to organize a persistent local history."
+                          : !selectedCharacter
+                            ? "Choose or create a local character to keep progress across app launches."
+                            : "Save this build to the selected character to keep its history across app launches."}</p>
+                    </div>
                     {selectedRouteStep.passiveTree && (
                       <div className="route-inspector-section passive-tree-detail">
                         <strong>Imported Path of Building tree</strong>
@@ -2012,6 +2104,47 @@ export default function App() {
                 ) : null}
               </aside>
             </div>
+
+            <section id="route-progress-history" className="route-progress-history" aria-labelledby="route-progress-history-heading" data-testid="route-progress-history">
+              <div className="route-progress-history-heading">
+                <div><h2 id="route-progress-history-heading">Progress history</h2><p>{routeProgressScope
+                  ? "Local check-ins for this league, character, and saved build"
+                  : "Save a build under a local character to start a persistent history"}</p></div>
+                <span>{scopedRouteProgressHistory.length} {scopedRouteProgressHistory.length === 1 ? "entry" : "entries"}</span>
+              </div>
+              {!routeProgressScope ? (
+                <p className="route-progress-history-empty">Choose a league and character, then save a build to keep its progress history across app launches.</p>
+              ) : scopedRouteProgressHistory.length ? (
+                <ol className="route-progress-history-list">
+                  {scopedRouteProgressHistory.map((event) => (
+                    <li key={event.id}>
+                      <details className="route-progress-history-event">
+                        <summary>
+                          <span className={`route-progress-event-action is-${event.action}`}>
+                            {event.action === "completed" ? <Check size={13} aria-hidden="true" /> : <RotateCcw size={13} aria-hidden="true" />}
+                            {event.action === "completed" ? "Marked done" : "Reopened"}
+                          </span>
+                          <strong>{event.stepTitle}</strong>
+                          <time dateTime={event.occurredAt}>{formatProgressHistoryDate(event.occurredAt)}</time>
+                        </summary>
+                        <div className="route-progress-history-detail">
+                          <p>{event.stepAction}</p>
+                          <dl>
+                            <div><dt>Route status at the time</dt><dd>{ROUTE_STATUS_LABELS[event.stepStatusAtAction]}</dd></div>
+                            <div><dt>Player profile</dt><dd>{event.leagueName} · {event.characterName ?? "No character selected"} · {event.buildName}</dd></div>
+                            <div><dt>Route rules</dt><dd><code>{event.routeRulesVersion}</code></dd></div>
+                            <div><dt>Game data</dt><dd><code>{event.dataVersion.curatedData}</code></dd></div>
+                          </dl>
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="route-progress-history-empty">Mark a route step done to save a dated snapshot here. These check-ins are player notes, not game-verified progress.</p>
+              )}
+              <p className="route-progress-history-privacy">These are player notes, not game-verified progress. Saved in this app on this device; nothing is uploaded or read from Path of Exile.</p>
+            </section>
 
             <section className="route-next-actions">
               <div><span className="section-kicker">CONTINUE PLANNING</span><strong>Review target item priorities</strong><small>Use the current build goals to tune what your filter highlights.</small></div>

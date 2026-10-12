@@ -4,6 +4,12 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+## 0.2.7 Preview
+
+- Add local progression history with dated completion and reopen snapshots for route steps, scoped to the selected league, character, and build.
+- Keep player check-ins separate from evidence-derived route statuses; retain the prior completion record when a step is reopened.
+- Refresh the unsigned Windows preview download/checksum links and keep release metadata synchronized with the package version.
+
 ## 0.2.6 Preview
 
 - Refresh Electron to 44.7.0 and update the Vite, Vitest, icon, and GitHub Actions dependencies after all repository checks passed.

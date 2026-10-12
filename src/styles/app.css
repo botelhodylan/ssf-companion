@@ -860,6 +860,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-section-heading h2 { margin: 0; color: var(--text); font: 700 21px/1.1 var(--display); }
 .route-section-heading span { display: block; margin-top: 5px; color: var(--muted); font-size: var(--type-label); }
 .route-export-button { min-height: 34px; padding: 0 10px; font-size: var(--type-label); white-space: nowrap; }
+.route-heading-actions { display: flex; align-items: center; flex: 0 0 auto; gap: 8px; }
+.route-history-jump { text-decoration: none; }
+.route-history-jump > span { min-width: 17px; padding: 1px 4px; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); color: var(--text); font-variant-numeric: tabular-nums; text-align: center; }
 .route-step-entry { position: relative; min-width: 0; border-bottom: 1px solid var(--border); }
 .route-step-entry::before { position: absolute; z-index: 0; left: 26px; top: 29px; bottom: -30px; width: 1px; background: linear-gradient(180deg, var(--gold-wash), var(--border-bright)); content: ""; pointer-events: none; }
 .route-step-entry:last-child::before { bottom: calc(100% - 29px); }
@@ -882,6 +885,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-status-needs_personal_data { border-color: var(--info-wash); color: var(--muted); background: var(--surface-raised); }
 .route-status-needs_curated_data, .route-status-needs_personal_and_curated_data { border-color: var(--gold-wash); color: var(--gold); background: var(--surface-raised); }
 .route-step-status-group { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; max-width: 230px; min-width: 0; }
+.route-player-progress { display: inline-flex; align-items: center; gap: 4px; color: var(--green-text); font-size: var(--type-label); font-weight: 650; line-height: 1.3; }
 .route-step-status-explanation { display: none; max-width: 230px; color: var(--muted); font-size: var(--type-supporting); line-height: 1.45; }
 .route-step-card.is-selected .route-step-status-explanation, .route-step-card:focus-visible .route-step-status-explanation { display: block; }
 .route-step-card.is-selected .route-step-status-explanation { display: none; }
@@ -911,6 +915,31 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-inspector-action { margin-top: 15px; padding: 13px 12px; border-left: 2px solid var(--gold); background: var(--surface-raised); }
 .route-inspector-action strong, .route-inspector-section > strong { color: var(--text); font: 700 12px/1.25 var(--display); }
 .route-inspector-action p { margin: 7px 0 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.52; }
+.route-progress-control { display: grid; justify-items: start; gap: 7px; margin-top: 13px; padding-bottom: 13px; border-bottom: 1px solid var(--border); }
+.route-progress-control .button { min-height: 42px; }
+.route-progress-control > p { margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.45; }
+.route-progress-history { margin: 24px 0 28px; padding-top: 17px; border-top: 1px solid var(--border); }
+.route-progress-history-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 8px; }
+.route-progress-history-heading h2 { margin: 0; color: var(--text); font: 700 20px/1.2 var(--display); }
+.route-progress-history-heading p { margin: 5px 0 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.4; }
+.route-progress-history-heading > span { flex: 0 0 auto; color: var(--dim); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
+.route-progress-history-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.route-progress-history-list > li { min-width: 0; border-bottom: 1px solid var(--border); }
+.route-progress-history-event > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-height: 46px; padding: 8px 2px; cursor: pointer; }
+.route-progress-history-event > summary::marker { color: var(--dim); }
+.route-progress-event-action { display: inline-flex; align-items: center; gap: 4px; flex: 0 0 auto; color: var(--muted); font-size: var(--type-label); font-weight: 650; }
+.route-progress-event-action.is-completed { color: var(--green-text); }
+.route-progress-history-event > summary > strong { flex: 1 1 220px; min-width: 0; color: var(--text); font-size: var(--type-body); font-weight: 650; overflow-wrap: anywhere; }
+.route-progress-history-event time { flex: 0 0 auto; color: var(--dim); font-size: var(--type-supporting); font-variant-numeric: tabular-nums; }
+.route-progress-history-detail { padding: 0 0 13px 2px; }
+.route-progress-history-detail > p { max-width: 75ch; margin: 0 0 9px; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }
+.route-progress-history-detail dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px 18px; margin: 0; }
+.route-progress-history-detail dl > div { min-width: 0; }
+.route-progress-history-detail dt { color: var(--dim); font-size: var(--type-label); font-weight: 650; }
+.route-progress-history-detail dd { margin: 2px 0 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.4; overflow-wrap: anywhere; }
+.route-progress-history-detail code { color: var(--text); font: 400 var(--type-label)/1.4 var(--mono); overflow-wrap: anywhere; }
+.route-progress-history-empty, .route-progress-history-privacy { margin: 8px 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }
+.route-progress-history-privacy { color: var(--dim); }
 .route-inspector-section { display: flex; flex-direction: column; gap: 9px; margin-top: 18px; }
 .equipment-comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .equipment-comparison-grid > div { min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
