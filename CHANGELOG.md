@@ -4,6 +4,12 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+## 0.2.6 Preview
+
+- Refresh Electron to 44.7.0 and update the Vite, Vitest, icon, and GitHub Actions dependencies after all repository checks passed.
+- Keep the local `sprintf-js` precision-bound patch and security regression checks; upstream still has no patched release for the advisory.
+- Rebuild the unsigned Windows preview with the current dependency set and synchronized download/checksum links.
+
 ## 0.2.5 Preview
 
 - Rework the desktop app around the progression route with task-grouped navigation, responsive layouts, keyboard navigation, clearer first-run and missing-data states, and improved dialog focus behavior.
