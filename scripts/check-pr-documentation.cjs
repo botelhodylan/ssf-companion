@@ -9,7 +9,9 @@ if (!/^[0-9a-f]{40}$/i.test(baseSha)) {
 
 let changedPaths;
 try {
-  changedPaths = execFileSync("git", ["diff", "--name-only", `${baseSha}...HEAD`], { encoding: "utf8" })
+  // GitHub checks out a shallow synthetic merge commit for pull requests. A
+  // direct tree comparison avoids requiring a merge base in that checkout.
+  changedPaths = execFileSync("git", ["diff", "--name-only", baseSha, "HEAD"], { encoding: "utf8" })
     .split(/\r?\n/)
     .filter(Boolean);
 } catch (error) {
