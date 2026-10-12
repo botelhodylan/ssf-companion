@@ -1,6 +1,6 @@
 # Local PoE 1 route knowledge packs
 
-SSF Companion can read an optional local JSON file to add source-backed level checkpoints, farming, crafting, and mechanic-operation steps to a progression route. The pack stays on the player's computer. No gameplay data is bundled yet, and an imported pack is always labeled as local data that the player should review.
+SSF Companion can read an optional local JSON file to add source-backed level checkpoints, build-matched Atlas strategies, farming, crafting, and mechanic-operation steps to a progression route. A partial Pohx RF Chieftain 3.29 pack is bundled. It includes campaign instructions, references to later guide variants, a Breach-and-Shrines early Atlas strategy, and a separate Harvest Lifeforce route toward two source-named crafting targets; it is not a complete RF or all-build route. Imported packs stay on the player's computer, and the importer validates structure and citations, not factual accuracy. Review the sources before acting.
 
 Import it from **Progression route → Import route data** under **Path of Exile 1 route guide data**. Files are limited to 1.5 MB. The app shows the pack's content version and uses only exact normalized item-name/base-type matches; abstract tags do not trigger a route.
 
@@ -17,15 +17,32 @@ Import it from **Progression route → Import route data** under **Path of Exile
 | `acquisitionRoutes` | Optional exact-match campaign, vendor, drop, divination card, league mechanic, boss, or Atlas acquisition entries. Trade methods are rejected for SSF. |
 | `craftPlans` | Optional exact-match, ordered craft instructions. |
 | `mechanicPlans` | Optional reusable, source-backed playbooks for league-mechanic setup, encounter loops, decision rules, and stop conditions. |
-| `progressionPlans` | Optional build-matched sequences of level checkpoints, with objectives, ordered steps, optional named PoB passive specs, and optional official Atlas tree shares. |
+| `progressionPlans` | Optional exact-build plans with level checkpoints, explicit coverage claims, and optional build-matched Atlas strategies. |
 
 Each acquisition route, craft plan, mechanic plan, and progression checkpoint must reference one or more IDs from `sources`. URLs must use HTTPS and may not include embedded credentials. Atlas tree names or node labels require an official `pathofexile.com` Atlas share URL; the app validates that URL and offers to open it.
 
 ## Build progression plans
 
-A progression plan has `id`, `name`, a `match` with at least one of `className`, `ascendancy`, or `mainSkillName`, and one or more checkpoints. Every supplied selector must exactly match the imported target build after case and punctuation normalization; plans with a different class, ascendancy, or main skill are ignored. Each checkpoint has a unique `id`, an integer `level` from 1 to 100, `title`, `objective`, ordered `steps`, and `sourceIds`. Levels must be strictly increasing. Optional `passiveSpecName` links the checkpoint to a named passive spec in the imported target PoB. Optional Atlas tree names or node labels must include a validated official `atlasShareUrl`.
+A progression plan has `id`, `name`, a `match` with at least one of `className`, `ascendancy`, or `mainSkillName`, and one or more checkpoints. Every supplied selector must exactly match the imported target build after case and punctuation normalization; plans with a different class, ascendancy, or main skill are ignored. If a broad and a more specific plan both match, the most specific plan wins. Equally specific overlapping selectors are rejected to avoid showing competing next checkpoints; represent alternatives inside one plan or add another exact selector.
 
-The route marks the first checkpoint above the selected character's current level as **Next checkpoint**. It asks for the current level when that fact is unavailable, and marks a named passive spec as missing until the target PoB includes it. The imported pack supplies the level association and actions: the app does not infer leveling order or timing from PoB node IDs. Checkpoint steps remain low-confidence, cited local content for the player to review.
+Each checkpoint has a unique `id`, an integer `level` from 1 to 100, `title`, `objective`, ordered `steps`, and `sourceIds`. Levels must be strictly increasing. Optional `passiveSpecName` links the checkpoint to a named passive spec in the imported target PoB. Optional Atlas tree names or node labels must include a validated official `atlasShareUrl`.
+
+### Coverage claims
+
+The optional `coverage` array declares what the plan supplies. A claim has `id`, `domain`, `scope`, `support`, `summary`, and `sourceIds`:
+
+- `domain` is one of `leveling`, `skill_setup`, `character_tree`, `gear`, `farming`, `crafting`, `atlas`, `boss_readiness`, or `loot_filter`.
+- `scope` is either an inclusive `fromLevel`/`toLevel` range from 1 to 100, or one or more progression `stages` (`campaign`, `early_mapping`, `atlas`, `endgame`). Use one scope form, not both.
+- `support` is `in_app_steps` when the pack contains instructions for that scope, or `source_reference` when it only points to an external guide/variant. The importer rejects overlapping claims for the same domain and scope type.
+- Each claim must cite declared sources. A checkpoint does not imply complete coverage of its surrounding level range or other domains. Omitted ranges and domains remain uncovered.
+
+Plans without `coverage` remain importable for compatibility. Their coverage is unknown; do not treat their checkpoint list as a complete route.
+
+### Atlas strategy plans
+
+The optional `atlasStrategies` array contains build-specific strategies independent of an exact item goal. Each strategy has `id`, `title`, `stage` (`early_mapping` or `atlas`), `appliesWhen`, `objective`, `farmFocus`, `prerequisites`, ordered `milestones`, `cautions`, `stopCondition`, and `sourceIds`. Each milestone has an increasing `atlasPoints` threshold and one or more steps. The planner only surfaces a strategy when its build plan matches; it asks for the current stage if that is unknown. Strategy steps are not official Atlas shares. To name a validated GGG tree share, use the existing Atlas tree URL fields on a checkpoint, acquisition route, or mechanic plan.
+
+The route marks the first checkpoint above the selected character's current level as **Next checkpoint**. It asks for the current level when that fact is unavailable, and marks a named passive spec as missing until the target PoB includes it. The imported pack supplies the level association and actions: the app does not infer leveling order or timing from PoB node IDs. Checkpoint steps remain low-confidence, cited local content for the player to review. The route's coverage summary distinguishes instructions from source-only references and says “Not covered” for omitted domains.
 
 Players can also assign a level directly to an imported PoB passive spec from its route inspector. This creates a local review checkpoint without a route pack and is useful when a guide's PoB contains separately named leveling trees. The level annotation is stored on this device, appears in route evidence as a player assignment, and is not inferred from PoB spec order or tree nodes. A matching named spec already linked by the imported pack is not duplicated.
 

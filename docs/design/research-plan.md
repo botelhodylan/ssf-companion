@@ -1,7 +1,7 @@
 # Research plan: PoE 1 SSF route usability
 
 **Status:** Protocol only. No participant sessions have been recruited or run.<br>
-**Feeds:** The open questions in `strategic-brief.md` and the next journey/IA decisions.
+**Feeds:** The open questions in `strategic-brief.md` and `route-foundation-brief.md`.
 
 ## Research objective
 
@@ -51,7 +51,13 @@ Observe whether the player distinguishes a PoB target from an existing character
 
 “You are at the current stage shown here. What would you do next, and what information would you check before acting?”
 
-**Success:** finds the next action, distinguishes its source/version and confidence, and does not mistake missing data for a confirmed fact.
+**Success:** finds the next supported action, distinguishes its source/version and confidence, identifies one source-only range and one uncovered route domain, and does not mistake a missing range for a confirmed fact.
+
+#### Task 3b — Judge route coverage
+
+“This route is for a specific build and has several guide references. Tell me what you could safely do in the app, what needs you to open the source, and what this route does not cover yet.”
+
+**Success:** correctly distinguishes in-app steps, source-only references, uncovered levels/domains, build match, and the guide pack's patch scope. The player does not interpret the route as a guarantee of level 100 or boss completion.
 
 #### Task 4 — Recover from missing personal data
 
@@ -80,6 +86,7 @@ For each task, record completion (complete / partial / not complete), time to fi
 For the five-session formative round, use these as prototype exit criteria rather than population estimates:
 
 - At least four of five participants complete Tasks 1–3 without moderator directions.
+- At least four of five participants correctly identify in-app, source-only, and uncovered route areas in Task 3b.
 - All participants can tell a verified source-backed recommendation from a data gap after inspecting its explanation.
 - No participant believes that PoB-derived local state is live GGG character data or that the companion changed FilterBlade presentation automatically.
 - Every task failure has a visible recovery path or an explicit design follow-up.

@@ -2,7 +2,7 @@
 
 **Product scope:** downloadable, local-first Path of Exile 1 SSF Companion. This is the first benchmark build route; PoE 2 remains out of scope.
 
-**Source review:** 2026-10-11. Pohx.net identifies the current league as 3.29 (Curse of the Allflame). Treat every observation below as patch-specific and re-check the source pages before publishing a new pack.
+**Source review:** 2026-10-12. Pohx.net identifies the current league as 3.29 (Curse of the Allflame); the Atlas options were checked again on this date. Treat every observation below as patch-specific and re-check the source pages before publishing a new pack.
 
 ## Source map
 
@@ -39,15 +39,15 @@
 
 1. Let the player register a Pohx guide URL as a source reference, then import the selected variant's PoB code or file and retain that link on the Build Manifest.
 2. Add a patch-pinned RF Chief leveling route with exact source-backed checkpoints, preserving the melee-to-RF transition and sustain prerequisites.
-3. Add one early SSF Atlas plan and one starter craft plan, including missing-input and stop-condition explanations.
+3. Add the source-backed early Atlas options, including the Harvest Lifeforce path toward the named Elder helmet/Shaper shield crafts; keep unverified recipe details as explicit gaps.
 4. Generate route-aware FilterBlade priorities from those goals while preserving the player's selected filter presentation.
 5. Show a separate Uber readiness state that explains why the starter variant is not yet supported for that goal and what variant/evidence is needed next.
 
 ## Delivered first slice
 
-The downloadable app now bundles `data/packs/pohx-rf-chief-3.29.json`. It is available from the Progression route for an imported build whose class, ascendancy, and main skill exactly match Marauder, Chieftain, and Righteous Fire. It contains two source-linked checkpoints: the Sunder + Chance to Bleed campaign setup through roughly level 30, and the RF start around level 31 with an explicit sustain check. The FAQ's optional level-17 RF gate is labeled as a separate branch.
+The downloadable app bundles `data/packs/pohx-rf-chief-3.29.json`. It is available from the Progression route for an imported build whose class, ascendancy, and main skill exactly match Marauder, Chieftain, and Righteous Fire. It contains eight level checkpoints: in-app notes for the melee campaign and RF transition, then source-reference checkpoints at levels 41, 61, 81, 90, 95, and 100. The FAQ's optional level-17 RF gate is labeled as a separate branch. Later checkpoint rows point to the guide's named variants and warn that the app has not encoded their complete gear, gem, passive-tree, or respec sequence.
 
-This is not the full 1–100 route. It does not contain Atlas trees, SSF farm routes, craft plans, passive-tree allocations, or Uber readiness. The route matcher uses imported class/ascendancy/main-skill facts, so later named Chieftain variants still need separate source-reviewed coverage before extending beyond the shared campaign transition.
+The pack now includes two separate build-matched early SSF Atlas options with 40/80/120-point milestones, farm focus, prerequisites, hazards, and stop/pivot conditions: Breach-and-Shrines for map density and progression, or Harvest Lifeforce toward an Elder helmet/Shaper shield craft. The Atlas page remains the source for its linked tree variants; this pack does not embed a GGG Atlas share or exact craft recipe. It still does not provide a complete 1–100 leveling route, exact item acquisition routes, verified craft recipes, passive-tree allocations, complete gem progression, boss readiness, or loot-filter item mappings. It must not be presented as a full RF route, much less an all-build route. Explicit coverage claims label in-app steps, source-only references, and uncovered domains.
 
 ## Full benchmark acceptance
 

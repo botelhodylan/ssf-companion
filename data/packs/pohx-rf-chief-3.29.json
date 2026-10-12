@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "game": "poe1",
   "id": "pohx-rf-chief-3.29-early-route",
-  "name": "Pohx Righteous Fire Chieftain · campaign to Righteous Fire start",
+  "name": "Pohx Righteous Fire Chieftain · partial campaign, variants, and early Atlas options",
   "contentVersion": "3.29",
   "sources": [
     {
@@ -16,6 +16,12 @@
       "title": "Pohx RF FAQ: sustain and low-level RF",
       "url": "https://pohx.net/faq/",
       "checkedOn": "2026-10-11"
+    },
+    {
+      "id": "pohx-rf-atlas",
+      "title": "Pohx RF Atlas strategies for 3.29",
+      "url": "https://pohx.net/atlas/",
+      "checkedOn": "2026-10-12"
     }
   ],
   "acquisitionRoutes": [],
@@ -24,7 +30,7 @@
   "progressionPlans": [
     {
       "id": "pohx-rf-chief-campaign-transition",
-      "name": "Pohx Righteous Fire Chieftain · campaign transition (3.29)",
+      "name": "Pohx Righteous Fire Chieftain · 3.29 progression references (partial)",
       "match": {
         "className": "Marauder",
         "ascendancy": "Chieftain",
@@ -53,6 +59,228 @@
             "For the optional level-17 route only, the FAQ specifies 120% fire resistance and the Fire Mastery that regenerates 1 life per 1 uncapped fire resistance. This is a separate early branch, not the standard route."
           ],
           "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"]
+        },
+        {
+          "id": "rf-variant-41-60",
+          "level": 41,
+          "title": "Review the 41–60 RF variant",
+          "objective": "Pohx's 3.29 guide lists a separate level 41–60 RF setup. The app links to that build reference but does not encode its complete gear, gem, or passive-tree transitions.",
+          "steps": [
+            "Open the guide's level 41–60 variant and compare its imported setup with the selected target PoB before changing gear or passives.",
+            "Treat the guide variant as a source reference, not a verified statement about your current character or available SSF items."
+          ],
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "rf-variant-61-80",
+          "level": 61,
+          "title": "Review the 61–80 RF variant",
+          "objective": "Pohx's 3.29 guide lists a separate level 61–80 RF setup. This checkpoint points to that build reference; it does not infer the player's passive or gear transition timing.",
+          "steps": [
+            "Open the guide's level 61–80 variant and compare its imported setup with the selected target PoB.",
+            "Review defensive readiness and your actual item availability before adopting the reference setup."
+          ],
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "rf-variant-81-90",
+          "level": 81,
+          "title": "Review the 81–90 RF variant",
+          "objective": "Pohx's 3.29 guide lists a separate level 81–90 RF setup. The exact variant remains a source reference until its complete change sequence is curated into this pack.",
+          "steps": [
+            "Open the guide's level 81–90 variant and compare its imported setup with the selected target PoB.",
+            "Do not treat the level range as a required respec date; confirm points, refund costs, gear, and recovery in your own setup."
+          ],
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "rf-block-variant-90",
+          "level": 90,
+          "title": "Review the level-90 block variant",
+          "objective": "The guide lists a level-90 block-based variant. Pohx's Atlas notes separately warn that the Beyond strategy is very dangerous without block; this variant label alone does not prove the character is block-ready.",
+          "steps": [
+            "Open the level-90 block variant and compare its defensive tree and equipment with your current character before reallocating.",
+            "Confirm block values, recovery, and refund costs in the imported PoB and your actual setup; this pack does not calculate readiness."
+          ],
+          "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-atlas"]
+        },
+        {
+          "id": "rf-small-cluster-95",
+          "level": 95,
+          "title": "Review the 95+ small-cluster variant",
+          "objective": "Pohx's 3.29 guide lists a level-95+ small-cluster setup for Malevolence. The app does not claim the required jewel is available or that this is an upgrade for the player's current gear.",
+          "steps": [
+            "Open the guide's 95+ small-cluster variant and compare its passive tree and gear with the selected target PoB.",
+            "Check the exact jewel, reservation, and passive requirements in the linked source before planning a respec."
+          ],
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "rf-level-100-options",
+          "level": 100,
+          "title": "Compare the level-100 RF variants",
+          "objective": "The guide lists two different level-100 references: a 25% effect cluster setup and a Cogwork Ring setup. They are variants to compare, not a single mandatory final build.",
+          "steps": [
+            "Compare both level-100 references with the selected target PoB and the items available in your SSF league.",
+            "Do not assume either setup is affordable, obtainable, or required; the pack contains no exact acquisition route for these pieces."
+          ],
+          "sourceIds": ["pohx-rf-chief-guide"]
+        }
+      ],
+      "coverage": [
+        {
+          "id": "leveling-melee",
+          "domain": "leveling",
+          "scope": { "fromLevel": 1, "toLevel": 30 },
+          "support": "in_app_steps",
+          "summary": "The pack records the guide's melee-to-RF transition point; it is not a complete act-by-act campaign walkthrough.",
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "leveling-rf-start",
+          "domain": "leveling",
+          "scope": { "fromLevel": 31, "toLevel": 40 },
+          "support": "in_app_steps",
+          "summary": "The pack includes an RF-start and sustain check; level alone is not proof that RF is sustainable.",
+          "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"]
+        },
+        {
+          "id": "skill-setup-source",
+          "domain": "skill_setup",
+          "scope": { "fromLevel": 1, "toLevel": 40 },
+          "support": "source_reference",
+          "summary": "The guide supplies the detailed skill and support setup; this pack does not encode a complete gem-by-gem schedule.",
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "character-tree-through-90",
+          "domain": "character_tree",
+          "scope": { "fromLevel": 1, "toLevel": 90 },
+          "support": "source_reference",
+          "summary": "Level variants are listed in the guide, but this pack does not encode their node-by-node tree changes or refund costs.",
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "character-tree-95-100",
+          "domain": "character_tree",
+          "scope": { "fromLevel": 95, "toLevel": 100 },
+          "support": "source_reference",
+          "summary": "The 95+ cluster and level-100 variants are linked for comparison; their exact allocations are not encoded here.",
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "gear-variants",
+          "domain": "gear",
+          "scope": { "fromLevel": 1, "toLevel": 90 },
+          "support": "source_reference",
+          "summary": "The guide lists gear variants, but this pack does not translate them into exact SSF item targets or acquisition routes.",
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "gear-95-100",
+          "domain": "gear",
+          "scope": { "fromLevel": 95, "toLevel": 100 },
+          "support": "source_reference",
+          "summary": "The 95+ and level-100 gear variants are source references; exact item targets and farms are not curated in this pack.",
+          "sourceIds": ["pohx-rf-chief-guide"]
+        },
+        {
+          "id": "farming-early-atlas",
+          "domain": "farming",
+          "scope": { "stages": ["early_mapping", "atlas"] },
+          "support": "in_app_steps",
+          "summary": "A build-matched early Atlas strategy targets map sustain, experience, and general gear/currency; it does not name an item-drop source.",
+          "sourceIds": ["pohx-rf-atlas"]
+        },
+        {
+          "id": "atlas-early-atlas",
+          "domain": "atlas",
+          "scope": { "stages": ["early_mapping", "atlas"] },
+          "support": "in_app_steps",
+          "summary": "The pack summarizes staged 40/80/120-point priorities from the cited Pohx strategy; the external guide remains the source for its linked tree variants.",
+          "sourceIds": ["pohx-rf-atlas"]
+        }
+      ],
+      "atlasStrategies": [
+        {
+          "id": "early-ssf-map-sustain",
+          "title": "Early SSF map sustain into density",
+          "stage": "early_mapping",
+          "appliesWhen": "For early mapping before the Shaper shield or Elder helmet pivot noted by Pohx. Recheck the guide when a major gear milestone changes the plan.",
+          "objective": "Build map sustain and add encounter density that supports experience, map drops, and general item/currency collection for this RF Chieftain route.",
+          "farmFocus": ["map sustain", "experience", "general gear and currency"],
+          "prerequisites": [
+            "Reach maps and confirm the selected route is the 3.29 Pohx RF Chieftain variant.",
+            "Use the cited Atlas page to open each point milestone's tree before allocating; this pack does not contain an official GGG tree share."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 40,
+              "steps": [
+                "Prioritize map-drop support, then layer in Jun/Betrayal and the source's early shrine/altar focus."
+              ]
+            },
+            {
+              "atlasPoints": 80,
+              "steps": [
+                "Add the cited Shrine and Breach focus for denser maps and more experience, map-drop potential, and general currency."
+              ]
+            },
+            {
+              "atlasPoints": 120,
+              "steps": [
+                "Complete the Breach focus, add the source's map-drop and Red Exarch altar choices, and use scarabs only when available and appropriate for the character."
+              ]
+            }
+          ],
+          "cautions": [
+            "Breach rares and the Vruun encounter can be dangerous; skip or leave encounters that exceed the character's defenses.",
+            "The source recommends open-layout maps for this strategy. Verify map names against the selected league because map pools change.",
+            "Review altar modifiers before selecting them; do not assume the build can safely absorb resistance or recovery penalties."
+          ],
+          "stopCondition": "Reassess this early strategy after obtaining a Shaper shield or Elder helmet, or when the character's defenses no longer support its encounter risk.",
+          "sourceIds": ["pohx-rf-atlas"]
+        },
+        {
+          "id": "early-harvest-target-craft",
+          "title": "Alternative: early Harvest for an Elder helmet or Shaper shield",
+          "stage": "early_mapping",
+          "appliesWhen": "Choose this alternative when the route is targeting an Elder helmet or Shaper shield and needs Harvest Lifeforce for crafting. It is a separate Atlas plan from the Breach-and-Shrines strategy, not an instruction to combine both trees.",
+          "objective": "Use an early Atlas route to build map sustain, gain access to Harvest Lifeforce, and support the source-named Elder helmet or Shaper shield crafts.",
+          "farmFocus": ["map sustain", "Jun/Betrayal experience and items", "Harvest Lifeforce", "Elder helmet crafting", "Shaper shield crafting"],
+          "prerequisites": [
+            "Reach maps and confirm the selected route is the 3.29 Pohx RF Chieftain variant.",
+            "Review the cited Atlas page and its point-specific tree before allocating; this pack does not embed an official GGG Atlas share.",
+            "Treat Lifeforce as a crafting input, not as a guaranteed helmet or shield drop."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 40,
+              "steps": [
+                "Prioritize Kirac/map-drop support, then Jun (Betrayal); add the source's Eater altar choices only when their modifiers are safe for the character."
+              ]
+            },
+            {
+              "atlasPoints": 80,
+              "steps": [
+                "Add Harvest and collect Lifeforce toward the Elder helmet or Shaper shield crafting targets named by the source.",
+                "If an Eater altar appears before Harvest, review its quantity option and avoid resistance or recovery penalties that break the character's defenses."
+              ]
+            },
+            {
+              "atlasPoints": 120,
+              "steps": [
+                "Finish generic Atlas power such as quantity, map modifier effect, and scarab drops; use scarabs only if the character can handle tougher Harvest monsters."
+              ]
+            }
+          ],
+          "cautions": [
+            "Skip altar modifiers that lower fire resistance below the character's safe level or reduce recovery.",
+            "Harvest monsters can become too dangerous for early gear; leave encounters that exceed current defenses.",
+            "The source names Lifeforce as a way to craft an Elder helmet or Shaper shield but this pack does not encode the exact bases, recipes, or outcomes."
+          ],
+          "stopCondition": "Reassess or pivot when the targeted Elder helmet or Shaper shield craft is complete, or sooner if Harvest encounters exceed current defenses.",
+          "sourceIds": ["pohx-rf-atlas"]
         }
       ]
     }

@@ -12,7 +12,7 @@ Path of Exile 1 Solo Self-Found players who want to organize a build and their a
 
 ## Product Purpose
 
-SSF Companion is a downloadable, local-first desktop companion for planning and recording PoE 1 SSF progression. Route planning is the primary experience. Success means players can understand the next useful step, what evidence supports it, and what remains unknown without needing an online account.
+SSF Companion is a downloadable, local-first desktop companion for planning and recording PoE 1 SSF progression. The product goal is a source-backed route for any SSF build from a fresh character (level 1) through level 100, including build milestones, target farms, crafts, Atlas choices, and recommendations. Route planning is the primary experience. The current app and bundled knowledge pack do not yet provide complete all-build coverage; uncovered builds, levels, and game systems must remain explicit instead of being filled with guesses.
 
 ## Positioning
 
@@ -51,3 +51,4 @@ The product name is SSF Companion. No particular visual aesthetic is a permanent
 3. Show the evidence, source, patch scope, and uncertainty behind recommendations.
 4. Leave decisions and file changes under the player's control; protect imported originals.
 5. Keep PoE-specific functionality accurate to the confirmed game data and current PoE 1 scope.
+6. Measure route completeness across exact build variants, levels 1–100, and progression domains; a guide's existence is not evidence that every part of its route is covered.

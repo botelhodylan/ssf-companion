@@ -8,7 +8,7 @@ const rfChiefBuild = `<?xml version="1.0"?>
   <Tree activeSpec="1"><Spec id="1" title="RF start" treeVersion="3_29" nodes="100,101"/></Tree>
 </PathOfBuilding>`;
 
-test("loads the bundled, source-linked Pohx RF campaign route for a matching build", async ({ page }) => {
+test("loads the bundled, source-linked Pohx RF campaign route for a matching build", async ({ page }, testInfo) => {
   const browserErrors: string[] = [];
   page.on("pageerror", (error) => browserErrors.push(error.message));
   page.on("console", (message) => {
@@ -28,10 +28,18 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const packRegion = page.getByRole("region", { name: "Path of Exile 1 route guide data" });
-  const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 route" });
+  const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" });
   await expect(loadRoute).toBeEnabled();
   await loadRoute.click();
-  await expect(packRegion.getByRole("status")).toContainText("Pohx Righteous Fire Chieftain · campaign to Righteous Fire start · PoE 3.29 · 1 progression path · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 2 sources");
+  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 9 coverage claims · 2 Atlas strategies · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 3 sources");
+
+  const coverage = page.getByRole("region", { name: "Guide coverage" });
+  await expect(coverage).toBeVisible();
+  await coverage.locator("summary").click();
+  await expect(coverage).toContainText("Levels 41–100 · Not covered");
+  await expect(coverage).toContainText("Levels 91–94 · Not covered");
+  await expect(coverage).toContainText("Campaign and Endgame · Not covered");
+  await expect(coverage).toContainText("Levels 1–100 · Not covered");
 
   const meleeCheckpoint = page.getByRole("button", { name: /Melee campaign setup · levels 1–30/ });
   await expect(meleeCheckpoint).toBeVisible();
@@ -46,14 +54,43 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(inspector).toContainText("120% fire resistance");
   await expect(inspector).toContainText("not the standard route");
   await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(2);
+
+  const level100Checkpoint = page.getByRole("button", { name: /Compare the level-100 RF variants/ });
+  await expect(level100Checkpoint).toBeVisible();
+  await level100Checkpoint.click();
+  await expect(inspector).toContainText("25% effect cluster setup");
+  await expect(inspector).toContainText("Cogwork Ring setup");
+
+  await page.locator("#route-stage-select").selectOption("early_mapping");
+  const atlasStrategy = page.getByRole("button", { name: /Atlas strategy: Early SSF map sustain into density/ });
+  await expect(atlasStrategy).toBeVisible();
+  await atlasStrategy.click();
+  await expect(inspector).toContainText("map sustain");
+  await expect(inspector).toContainText("At 40 allocated Atlas points");
+  await expect(inspector).toContainText("Breach rares and the Vruun encounter can be dangerous");
+  await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(1);
+
+  const harvestPlan = page.getByRole("button", { name: /Atlas strategy: Alternative: early Harvest for an Elder helmet or Shaper shield/ });
+  await expect(harvestPlan).toBeVisible();
+  await harvestPlan.click();
+  await expect(inspector).toContainText("Harvest Lifeforce");
+  await expect(inspector).toContainText("Elder helmet crafting");
+  await expect(inspector).toContainText("At 80 allocated Atlas points");
+  await expect(inspector).toContainText("does not encode the exact bases, recipes, or outcomes");
+  await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(1);
+  await page.screenshot({ path: testInfo.outputPath("pohx-harvest-strategy-inspector.png") });
   await expect(page).toHaveURL("http://127.0.0.1:4173/");
   await expect(page.locator("vite-error-overlay")).toHaveCount(0);
-  await page.setViewportSize({ width: 900, height: 760 });
-  const compactOverflow = await page.evaluate(() => [".route-context-card", ".route-tree-data", ".route-tree-data-controls"]
+  await page.setViewportSize({ width: 900, height: 800 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const compactOverflow = await page.evaluate(() => [".route-context-card", ".route-coverage", ".route-coverage-list", ".route-tree-data", ".route-tree-data-controls"]
     .map((selector) => {
       const element = document.querySelector(selector);
       return element ? element.scrollWidth > element.clientWidth + 1 : true;
     }));
-  expect(compactOverflow).toEqual([false, false, false]);
+  expect(compactOverflow).toEqual([false, false, false, false, false]);
+  await coverage.locator("summary").click();
+  await page.locator(".route-page").evaluate((element) => { element.scrollTop = 0; });
+  await page.screenshot({ path: testInfo.outputPath("pohx-route-900x800.png") });
   expect(browserErrors).toEqual([]);
 });

@@ -39,7 +39,8 @@ import { buildPriorityPlan, serializePriorityPlan, type PriorityPlanFormat } fro
 import { rankItemsByRelevance } from "./core/relevance";
 import { shouldShowSampleBuilds } from "./core/sample-mode";
 import { parseAtlasProgressReport, type ParsedAtlasProgressReport } from "./core/atlas-progress";
-import { parsePoe1RouteKnowledgePack, progressionPlansForBuild } from "./core/poe1-route-pack";
+import { parsePoe1RouteKnowledgePack, progressionPlansForBuild, POE1_ROUTE_COVERAGE_DOMAINS, POE1_ROUTE_COVERAGE_DOMAIN_LABELS, type Poe1RouteCoverageScope } from "./core/poe1-route-pack";
+import { routeCoverageRowsForDomain } from "./core/route-coverage";
 import {
   countStashMatches,
   createStashSnapshotTemplate,
@@ -899,7 +900,7 @@ export default function App() {
       return;
     }
     setRouteKnowledgePack(BUILT_IN_POHX_RF_ROUTE_PACK);
-    notify("Loaded Pohx's 3.29 Righteous Fire Chieftain campaign route. Later Atlas, crafting, and boss steps are not included.");
+    notify("Loaded the partial Pohx 3.29 RF Chieftain guide pack. Review its level and stage coverage and cited sources before following its campaign or early Atlas steps.");
   }
 
   async function browserStashSnapshotChosen(event: React.ChangeEvent<HTMLInputElement>) {
@@ -1618,6 +1619,28 @@ export default function App() {
 
   function renderProgressionRoutePage() {
     const route = sampleMode ? undefined : progressionRoute;
+    const matchingRoutePlans = route && selectedBuild
+      ? progressionPlansForBuild(selectedBuild, routeKnowledgePack)
+      : [];
+    const routePackTotals = routeKnowledgePack?.progressionPlans.reduce((totals, plan) => ({
+      checkpoints: totals.checkpoints + plan.checkpoints.length,
+      coverage: totals.coverage + plan.coverage.length,
+      atlasStrategies: totals.atlasStrategies + plan.atlasStrategies.length,
+    }), { checkpoints: 0, coverage: 0, atlasStrategies: 0 });
+    const coverageScopeLabel = (scope: Poe1RouteCoverageScope) =>
+      typeof scope.fromLevel === "number"
+        ? `Levels ${scope.fromLevel}–${scope.toLevel}`
+        : (scope.stages ?? []).map((stage) => formatStage(stage)).join(" and ");
+    const matchingCoverageRows = matchingRoutePlans.flatMap((plan) =>
+      POE1_ROUTE_COVERAGE_DOMAINS.flatMap((domain) => routeCoverageRowsForDomain(plan.coverage, domain)),
+    );
+    const coveredScopeCount = matchingCoverageRows.filter((row) => row.covered).length;
+    const uncoveredScopeCount = matchingCoverageRows.length - coveredScopeCount;
+    const coverageSummary = !routeKnowledgePack
+      ? "No guide pack loaded"
+      : matchingRoutePlans.length === 0
+        ? "No exact build match"
+        : `${coveredScopeCount} supported scopes · ${uncoveredScopeCount} uncovered scopes`;
     const confirmedCount = route?.steps.filter((step) => step.status === "complete" || step.status === "already_aligned").length ?? 0;
     const dataGapCount = route?.steps.reduce((total, step) => total + step.requiredData.length, 0) ?? 0;
     const currentStageValue = routeStage ?? "";
@@ -1648,10 +1671,10 @@ export default function App() {
                 ? "A build-led route with cited next steps."
                 : "Start with a Path of Building build or guide. Add local character and league data when you want a more specific route."}</p>
             </div>
-            <div className="route-version-stack" aria-label="Route rules and game patch scope">
+            <div className="route-version-stack" aria-label="Route rules and guide data scope">
               <span className="route-version-badge"><RouteIcon size={14} /> Route rules · {POE1_ROUTE_RULES_VERSION.replace("poe1-route-", "")}</span>
               <span className={`route-patch-badge${routeKnowledgePack ? " is-loaded" : " is-unset"}`}>
-                Game patch · {routeKnowledgePack ? `PoE ${routeKnowledgePack.contentVersion}` : "not supplied"}
+                Guide data · {routeKnowledgePack ? `PoE ${routeKnowledgePack.contentVersion}` : "patch not supplied"}
               </span>
             </div>
           </div>
@@ -1725,6 +1748,47 @@ export default function App() {
                 <span>DATA GAPS</span><strong>{dataGapCount}</strong><small>unresolved requirements across route steps</small>
               </div>
               <p className="route-context-note">{snapshotNote}</p>
+            </section>
+
+            <section className="route-coverage" aria-labelledby="route-coverage-heading">
+              <details className="route-coverage-details">
+                <summary>
+                  <span className="route-coverage-summary-copy">
+                    <h2 id="route-coverage-heading">Guide coverage</h2>
+                    <span>{coverageSummary}</span>
+                  </span>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </summary>
+                <div className="route-coverage-content">
+                  {!routeKnowledgePack ? (
+                    <p>No guide pack is loaded. Build facts and local snapshots can still shape this route, but source-backed leveling, farming, crafting, and Atlas guidance is not available yet.</p>
+                  ) : matchingRoutePlans.length === 0 ? (
+                    <p>No progression plan in “{routeKnowledgePack.name}” matches this build’s exact class, ascendancy, or main-skill selectors. Build facts remain available; no guide steps are inferred.</p>
+                  ) : matchingRoutePlans.map((plan) => (
+                    <div className="route-coverage-plan" key={plan.id}>
+                      <p className="route-coverage-scope">{plan.name} · guide data scope PoE {routeKnowledgePack.contentVersion}. This is not a live game-version check.</p>
+                      <dl className="route-coverage-list">
+                        {POE1_ROUTE_COVERAGE_DOMAINS.map((domain) => {
+                          const rows = routeCoverageRowsForDomain(plan.coverage, domain);
+                          return (
+                            <div className="route-coverage-row" key={domain}>
+                              <dt>{POE1_ROUTE_COVERAGE_DOMAIN_LABELS[domain]}</dt>
+                              <dd>{rows.map((row) => (
+                                <span className={`route-coverage-claim${row.covered ? "" : " is-uncovered"}`} key={row.id}>
+                                  <strong>{coverageScopeLabel(row.scope)} · {row.covered
+                                    ? row.support === "in_app_steps" ? "In-app steps" : "Source reference"
+                                    : "Not covered"}</strong>
+                                  <span>{row.summary ?? "No reviewed guidance for this scope is included in the pack."}</span>
+                                </span>
+                              ))}</dd>
+                            </div>
+                          );
+                        })}
+                      </dl>
+                    </div>
+                  ))}
+                </div>
+              </details>
             </section>
 
             <div className="route-layout">
@@ -2035,7 +2099,9 @@ export default function App() {
                     {selectedRouteStep.knowledgePlan && (
                       <div className="route-inspector-section route-knowledge-plan">
                         <strong>{selectedRouteStep.knowledgePlan.heading}</strong>
-                        <span>Pack stage: {formatStage(selectedRouteStep.knowledgePlan.stage)}</span>
+                        <span>Guide stage: {formatStage(selectedRouteStep.knowledgePlan.stage)}</span>
+                        {selectedRouteStep.knowledgePlan.appliesWhen && <p><b>Applies when:</b> {selectedRouteStep.knowledgePlan.appliesWhen}</p>}
+                        {selectedRouteStep.knowledgePlan.farmFocus?.length ? <p><b>Farm focus:</b> {selectedRouteStep.knowledgePlan.farmFocus.join(", ")}</p> : null}
                         {selectedRouteStep.knowledgePlan.baseType && <p><b>Craft base:</b> {selectedRouteStep.knowledgePlan.baseType}{selectedRouteStep.knowledgePlan.requiredItemLevel ? ` · item level ${selectedRouteStep.knowledgePlan.requiredItemLevel}+` : ""}</p>}
                         {selectedRouteStep.knowledgePlan.atlasTreeName && <p><b>Atlas setup:</b> {selectedRouteStep.knowledgePlan.atlasTreeName}</p>}
                         {selectedRouteStep.knowledgePlan.atlasNodeNames?.length ? <p><b>Atlas nodes:</b> {selectedRouteStep.knowledgePlan.atlasNodeNames.join(", ")}</p> : null}
@@ -2043,6 +2109,8 @@ export default function App() {
                         {selectedRouteStep.knowledgePlan.prerequisites?.length ? <div><b>Prerequisites</b><ul>{selectedRouteStep.knowledgePlan.prerequisites.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul></div> : null}
                         {selectedRouteStep.knowledgePlan.materials?.length ? <div><b>Materials</b><ul>{selectedRouteStep.knowledgePlan.materials.map((item) => <li key={item.name}>{item.name} × {item.quantity}{item.ownedQuantity !== undefined ? ` · owned ${item.ownedQuantity} · need ${Math.max(0, item.quantity - item.ownedQuantity)} more` : " · stash quantity unknown"}</li>)}</ul></div> : null}
                         {selectedRouteStep.knowledgePlan.steps.length ? <div><b>Steps</b><ol>{selectedRouteStep.knowledgePlan.steps.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ol></div> : null}
+                        {selectedRouteStep.knowledgePlan.atlasMilestones?.length ? <div><b>Atlas point milestones</b><ol>{selectedRouteStep.knowledgePlan.atlasMilestones.map((milestone) => <li key={milestone.atlasPoints}>At {milestone.atlasPoints} allocated Atlas points<ul>{milestone.steps.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul></li>)}</ol></div> : null}
+                        {selectedRouteStep.knowledgePlan.cautions?.length ? <div><b>Check before committing</b><ul>{selectedRouteStep.knowledgePlan.cautions.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul></div> : null}
                         {selectedRouteStep.knowledgePlan.mechanicPlaybook && (
                           <div className="route-mechanic-playbook">
                             <b>{selectedRouteStep.knowledgePlan.mechanicPlaybook.name} playbook</b>
@@ -2185,20 +2253,20 @@ export default function App() {
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">REVIEWED GUIDE DATA</span>
                   <strong>Pohx Righteous Fire campaign guide</strong>
-                  <p>Load the bundled 3.29 Chieftain route for a matching Marauder → Chieftain → Righteous Fire build, or import another reviewed Path of Exile 1 guide. This first version covers the campaign-to-Righteous Fire transition.</p>
+                  <p>Load the bundled partial 3.29 guide data for a matching Marauder → Chieftain → Righteous Fire build, or import another reviewed Path of Exile 1 guide. It includes campaign steps, later variant references, and one early Atlas strategy; the coverage panel shows what remains unreviewed.</p>
                 </div>
                 <div className="route-tree-data-controls">
-                  <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 route</button>
+                  <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={() => routeKnowledgePackFileInputRef.current?.click()}>Import route data</button>
                   {routeKnowledgePack && (
                     <div className="route-tree-data-status" role="status">
-                      <span>{routeKnowledgePack.name} · PoE {routeKnowledgePack.contentVersion} · {routeKnowledgePack.progressionPlans.length} progression path{routeKnowledgePack.progressionPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.acquisitionRoutes.length} acquisition route{routeKnowledgePack.acquisitionRoutes.length === 1 ? "" : "s"} · {routeKnowledgePack.craftPlans.length} craft plan{routeKnowledgePack.craftPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.mechanicPlans.length} mechanic playbook{routeKnowledgePack.mechanicPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.sources.length} source{routeKnowledgePack.sources.length === 1 ? "" : "s"}</span>
+                      <span>{routeKnowledgePack.name} · PoE {routeKnowledgePack.contentVersion} · {routeKnowledgePack.progressionPlans.length} progression path{routeKnowledgePack.progressionPlans.length === 1 ? "" : "s"} · {routePackTotals?.checkpoints ?? 0} checkpoint{routePackTotals?.checkpoints === 1 ? "" : "s"} · {routePackTotals?.coverage ?? 0} coverage claim{routePackTotals?.coverage === 1 ? "" : "s"} · {routePackTotals?.atlasStrategies ?? 0} Atlas strateg{routePackTotals?.atlasStrategies === 1 ? "y" : "ies"} · {routeKnowledgePack.acquisitionRoutes.length} acquisition route{routeKnowledgePack.acquisitionRoutes.length === 1 ? "" : "s"} · {routeKnowledgePack.craftPlans.length} craft plan{routeKnowledgePack.craftPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.mechanicPlans.length} mechanic playbook{routeKnowledgePack.mechanicPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.sources.length} source{routeKnowledgePack.sources.length === 1 ? "" : "s"}</span>
                       <button className="text-link" type="button" onClick={() => setRouteKnowledgePack(null)}>Clear</button>
                     </div>
                   )}
                 </div>
                 <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-                <p className="route-tree-data-note">The bundled Pohx guide contains two cited checkpoints through the Righteous Fire transition; it does not include Atlas trees, farming, crafting, or Uber readiness. It matches the imported class, ascendancy, and main skill. All other recommendations still need reviewed data, and the source links remain available in each step.</p>
+                <p className="route-tree-data-note">The bundled Pohx data has campaign steps, six source-only variant checkpoints, and one partial early Atlas strategy. It does not encode full passive trees, item-specific farms, crafting, boss readiness, or a loot filter. It matches the imported class, ascendancy, and main skill; every claim links to its declared source.</p>
               </section>
             </section>
           </>
