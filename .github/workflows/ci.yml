@@ -18,6 +18,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch pull request base for documentation checks
+        if: github.event_name == 'pull_request'
+        shell: pwsh
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git fetch --no-tags --depth=1 origin $env:PR_BASE_SHA
       - uses: pnpm/action-setup@v4
         with:
           version: 11.25.0
@@ -25,6 +31,11 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - name: Keep code and release documentation in sync
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/check-pr-documentation.cjs
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
       - run: pnpm build

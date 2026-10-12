@@ -4,6 +4,14 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+## 0.2.5 Preview
+
+- Rework the desktop app around the progression route with task-grouped navigation, responsive layouts, keyboard navigation, clearer first-run and missing-data states, and improved dialog focus behavior.
+- Document the local TypeUI-informed design system and the selected route-workspace direction; add Storybook examples for reusable interface components.
+- Expand Playwright coverage across responsive navigation, route and import workflows, and a FilterBlade handoff that preserves the source filter.
+- Add a built-in, source-cited PoE 1 Righteous Fire campaign-to-RF reference route with exact class/build matching; keep its two checkpoints and patch scope explicit.
+- Refresh the unsigned Windows preview and its README download/checksum links, and add pull-request checks that keep user-facing change notes and release metadata synchronized.
+
 ## 0.2.3 Preview
 
 - Add player-authored, league-scoped JSON stash snapshots to the local Account page while GGG OAuth is unavailable; include a downloadable schema template and per-league replace/clear actions.

@@ -12,7 +12,7 @@
 
 ## Phase 2 — Progression route foundation
 
-**Status: in progress.** Turn the goal into a single route workspace rather than a collection of disconnected tools.
+**Status: partially delivered.** The application now opens on a redesigned progression-route workspace, with route status and evidence, task-grouped navigation, responsive layouts, and direct access to supporting tools. A complete, patch-versioned route still depends on more reviewed game data and the remaining route modules below.
 
 - Preserve every named PoB passive spec, its tree version, and numeric node IDs.
 - Compare imported target specs against the ACTIVE PoB tree only when both tree versions match; show added/removed node IDs and withhold differences across missing or mismatched versions.
@@ -25,7 +25,7 @@
 - **Partially delivered:** Convert an explicitly ACTIVE PoB into an editable local current-character record after league selection. It carries the imported gear/skills/passive specs through a linked build manifest, but it does not prove the live character matches that PoB; GGG OAuth sync remains a separate gated source.
 - Define an ordered typed route with stable step IDs, goal links, prerequisites, evidence, confidence, and a game-data version.
 - Generate only steps supported by imported state or curated versioned data; show “needs data” for everything else.
-- Add a route view to the desktop navigation showing the next steps by progression stage and a “Why this step?” explanation.
+- **Delivered:** Add a route view to the desktop navigation showing the next steps by progression stage and a “Why this step?” explanation. The first-run route distinguishes imported build facts, local character/stash/Atlas evidence, curated route-pack facts, and unknowns.
 - Keep the character snapshot, league snapshot, and one or more build manifests separate.
 - Export route JSON alongside existing priority-plan JSON/CSV.
 
@@ -100,3 +100,9 @@ Latest local verification on 2026-10-11: `pnpm test` passed 111 tests across 15 
 The Playwright 1.63.0 workflow launches Electron with an isolated profile to verify the desktop window, preload bridge, and package version; exercises league-first PoB XML import and local current-character creation; imports a partial stash snapshot and checks exact gear coverage; previews and stores league-scoped Atlas progress; verifies player-assigned PoB tree levels, route checkpoints, and a synthetic exact-match mechanic playbook; and inspects a second target PoB plus synthetic tree topology with an eleven-node traversal shown as two review checkpoints. GitHub Actions runs these browser checks in a dedicated Windows job, uploads screenshots after success, and saves Playwright diagnostics after failure. UI flows report no browser errors or unexpected network requests. Test fixtures contain no game advice.
 
 The [0.2.4 unsigned Windows preview](https://github.com/botelhodylan/ssf-companion/releases/tag/preview-v0.2.4) is public. Its 101,388,104-byte portable executable passed the Windows release job's product/version checks and Authenticode `NotSigned` check; its published SHA-256 is `342944742ca7f11f38cbc128e6afa4fa2c3239dfb5bebb0fefe4b01d842ac577`. Main CI with the dedicated Playwright job passed in [run 37405216281](https://github.com/botelhodylan/ssf-companion/actions/runs/37405216281); unsigned packaging and publication passed in [run 37405392279](https://github.com/botelhodylan/ssf-companion/actions/runs/37405392279). `source-map-js` is now 1.2.2; `pnpm audit` still reports the patched `sprintf-js` 1.1.3 build-tool dependency because its advisory has no released fixed version. OAuth, reviewed farm/craft/mechanic data, the complete route, direct FilterBlade customizer-module integration, and GGG filter-engine validation remain outstanding. Signing remains disabled for now; future previews must continue to verify as unsigned.
+
+## Current repository checkpoint · 2026-10-12
+
+The `0.2.5` preview packages the current route-first UX, local TypeUI-informed design system, Storybook component documentation, and bounded PoE 1 progression work. The latest local checks passed: `pnpm test` (112 unit/security/release checks), `pnpm build`, `pnpm build-storybook`, and `pnpm test:e2e` (21 workflows). The Storybook Chromium smoke check covered dialog focus, sync-unavailable states, and priority-table interactions at 1440 × 960. GitHub Actions passed both CI and Storybook build on commit [`52a5ec3`](https://github.com/botelhodylan/ssf-companion/commit/52a5ec337389cc25487195e74177e6e30a9e346e): [CI](https://github.com/botelhodylan/ssf-companion/actions/runs/38256983038), [Storybook visual review](https://github.com/botelhodylan/ssf-companion/actions/runs/38256983115). The UX reviews remain distinct: the final route-flow Nielsen score is 31/40 and the source-based two-reviewer score is 34/40; neither is 40/40. Keyboard-only task completion, actual 200% OS zoom, screen-reader behavior, and PoE 1 SSF player sessions remain open evidence gaps. The built-in Pohx route remains limited to its sourced 3.29 Chieftain campaign transition.
+
+The current OAuth decision is based on GGG's developer documentation rechecked 2026-10-12: registration requests are handled by email, considered low priority, and low-effort or LLM-generated requests are rejected. This project has not sent a human-authored request or received an approved public client. Account sync remains gated; local PoB and snapshot workflows remain available.

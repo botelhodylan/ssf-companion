@@ -24,6 +24,14 @@
 5. Implement against the confirmed UX brief and active TypeUI system. Use Impeccable critique/audit/refinement for the requested scope and TypeUI fundamentals for principle and accessibility checks.
 6. Verify the changed journey and affected viewport(s), then run relevant project checks when the task calls for them. Do not claim browser or hook validation without observing it.
 
+## GitHub and release synchronization
+
+- Treat `main` as the published source of truth. Start work from an up-to-date `main`, use a task branch, push that branch, and deliver completed repository changes through a pull request. Do not commit directly to or force-push `main`.
+- Before opening a pull request, update `CHANGELOG.md` under Unreleased for player-visible behavior, game-data, or workflow changes. Update `README.md` whenever setup, capabilities, privacy behavior, limitations, or downloads change; update the relevant product, design, and technical docs when their recorded facts change. Keep these edits in the same pull request as the implementation.
+- Check the pull request template and satisfy CI, desktop Playwright, and Storybook checks before merging. Keep branches current with `main` when required checks request it. Merge the pull request, then verify `main` contains the merge commit.
+- For an explicitly requested preview release or a user-facing milestone that is ready to distribute, update `package.json`, the versioned changelog section, README executable and checksum links, and `.github/workflows/release-preview.yml` notes together in that pull request. Tag only the merged `main` commit with the exact `preview-v<version>` tag. Verify the GitHub release contains the portable executable and matching SHA-256 file before describing it as available.
+- Do not claim a push, merge, CI result, or release until it has been confirmed on GitHub. Keep PRs and releases scoped to the completed work; do not merge unrelated dependency changes as part of a feature delivery.
+
 ## Local tool trust
 
 - Optional Codex hooks and design-tool configuration are developer-local and not required to build, test, or package the app.
