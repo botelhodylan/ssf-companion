@@ -30,7 +30,68 @@
       "checkedOn": "2026-10-12"
     }
   ],
-  "acquisitionRoutes": [],
+  "acquisitionRoutes": [
+    {
+      "id": "cloak-of-flame-faustus-gamble",
+      "match": { "itemNames": ["Cloak of Flame"] },
+      "stage": "atlas",
+      "method": "vendor",
+      "title": "Optional Faustus body-armour gamble on a level 18–19 alt",
+      "steps": [
+        "If Faustus's item-base gamble is available in the selected 3.29 league, Pohx's SSF FAQ suggests using an optional level 18–19 alt to gamble body-armour bases.",
+        "The FAQ marks its gold estimate as uncertain and gives no odds. Treat this as an optional gamble, not a predictable cost or guaranteed Cloak of Flame; stop if it would consume gold needed for current progression."
+      ],
+      "sourceIds": ["pohx-rf-faq", "pohx-rf-chief-guide"]
+    },
+    {
+      "id": "cloak-of-flame-card-ancient-orb",
+      "match": { "itemNames": ["Cloak of Flame"] },
+      "stage": "atlas",
+      "method": "divination_card",
+      "title": "Conditional body-armour card set and Ancient Orb route",
+      "steps": [
+        "Only consider this if you already have a complete divination-card set that rewards a body armour and Ancient Orbs available. Pohx's FAQ suggests redeeming the set on an optional level 18–19 alt, then using Ancient Orbs in attempts to obtain Cloak of Flame.",
+        "The FAQ does not name a specific card, card-farming map, orb count, or odds. Confirm the card's reward in the selected patch before farming; do not assume a generic body-armour set or a successful result."
+      ],
+      "sourceIds": ["pohx-rf-faq", "pohx-rf-chief-guide"]
+    },
+    {
+      "id": "cloak-of-flame-nameless-seer-maps",
+      "match": { "itemNames": ["Cloak of Flame"] },
+      "stage": "atlas",
+      "method": "atlas",
+      "title": "Map farming with a Nameless Seer chance",
+      "steps": [
+        "Pohx's SSF FAQ lists blasting maps and getting lucky with a Nameless Seer as an option for Cloak of Flame.",
+        "This is a random unique-item opportunity, not a Cloak-specific drop source. The FAQ does not name a map, Atlas tree, rate, or expected number of runs."
+      ],
+      "sourceIds": ["pohx-rf-faq", "pohx-rf-chief-guide"]
+    },
+    {
+      "id": "cloak-of-flame-betrayal-uniques",
+      "match": { "itemNames": ["Cloak of Flame"] },
+      "stage": "atlas",
+      "method": "league_mechanic",
+      "title": "Alternative Betrayal route for multiple unique drops",
+      "steps": [
+        "Pohx's SSF FAQ lists Betrayal farming as a way to produce multiple unique drops while pursuing Cloak of Flame.",
+        "This is a generic, luck-dependent unique farm, not a Cloak-specific reward. The FAQ does not provide a Betrayal board setup, Atlas allocation, odds, or target-drop guarantee."
+      ],
+      "sourceIds": ["pohx-rf-faq", "pohx-rf-chief-guide"]
+    },
+    {
+      "id": "cloak-of-flame-genesis-tree",
+      "match": { "itemNames": ["Cloak of Flame"] },
+      "stage": "atlas",
+      "method": "league_mechanic",
+      "title": "Optional 3.29 Genesis Tree Intelligence armour focus",
+      "steps": [
+        "Pohx's current 3.29 SSF FAQ lists focusing the Genesis Tree on Intelligence body armour as another Cloak of Flame pursuit option.",
+        "The FAQ does not include the exact tree nodes, reward odds, or a Cloak-specific outcome. Check the selected league's current Genesis Tree before investing and treat this as a conditional source reference."
+      ],
+      "sourceIds": ["pohx-rf-faq", "pohx-rf-chief-guide"]
+    }
+  ],
   "craftPlans": [],
   "mechanicPlans": [],
   "progressionPlans": [
