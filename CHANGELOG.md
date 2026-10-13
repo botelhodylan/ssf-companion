@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Compare an allowlisted metric from the saved ACTIVE PoB calculation snapshot against an exact-build profile's cited threshold; keep absent calculations or metrics unassessed and avoid presenting one gate as overall readiness.
 - Add a ranked, goal-level route diagnosis. Show each open build goal once and group its cited route steps. Put goals with ready routes before goals needing data (which can still have a route to review), then goals without guide coverage; use the stored 1–5 goal priority within each group. Keep a cited route reviewable when stash ownership is unknown while showing the unresolved input; the ordering does not compare farming efficiency.
 - Suppress cited farming recommendations when an exact gear acquisition is already covered by a complete stash snapshot or aligned in the saved ACTIVE PoB; keep sourced crafts for acquired bases and unrelated open goals available.
 - Add the Path of Chores Luminary 3.29 guide as a partial source-backed progression example. Match it to Scion/Luminary builds with Flame Link enabled in the active skill set, add the guide's level-41 Sceptre-gamble checkpoint, and expose exact SSF routes for Nycta's Lantern and Enmity's Embrace.

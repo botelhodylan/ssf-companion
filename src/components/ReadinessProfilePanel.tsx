@@ -42,7 +42,7 @@ export function ReadinessProfilePanel({ assessments, packVersion, sources, onOpe
         <span className="route-readiness-version">PoE {packVersion}</span>
       </div>
       <p className="route-readiness-intro">
-        Compare each guide claim with facts in the saved ACTIVE build. Conditions the import cannot show stay marked for in-game review.
+        Compare source-backed guide checks with available facts in the saved ACTIVE build. Missing imports or PoB calculations stay unassessed; in-game-only conditions remain for player review.
       </p>
       <div className="route-readiness-profiles">
         {assessments.map((profile) => {

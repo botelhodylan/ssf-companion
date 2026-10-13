@@ -63,7 +63,7 @@ export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
 
 export function formatPobMetric(value: number, definition: PobMetricDefinition): string {
   const formatted = new Intl.NumberFormat("en", {
-    maximumFractionDigits: definition.unit === "dps" ? 1 : 0,
+    maximumFractionDigits: definition.unit === "dps" ? 1 : definition.unit === "percent" ? 2 : 0,
   }).format(value);
   return definition.unit === "percent" ? `${formatted}%` : formatted;
 }

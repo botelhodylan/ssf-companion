@@ -220,6 +220,41 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
   });
 
+  it("accepts allowlisted PoB metric thresholds and rejects unknown metrics or invalid bounds", () => {
+    const metricPack = (metric: string, minimum: number) => ({
+      ...VALID_PACK,
+      progressionPlans: [{
+        id: "winter-orb-plan",
+        name: "Winter Orb plan",
+        match: { className: "Witch", mainSkillName: "Winter Orb" },
+        checkpoints: [{ id: "level-90", level: 90, title: "Checkpoint", objective: "Fixture.", steps: ["Review."], sourceIds: ["wiki"] }],
+        readinessProfiles: [{
+          id: "t16-profile",
+          title: "T16 profile",
+          activity: "t16_farming",
+          claimType: "guide_requirements",
+          summary: "Synthetic profile fixture.",
+          sourceIds: ["wiki"],
+          checks: [{ id: "metric", type: "pob_metric_at_least", metric, minimum, label: "Metric threshold", sourceIds: ["wiki"] }],
+        }],
+      }],
+    });
+
+    const accepted = parsePoe1RouteKnowledgePack(serialize(metricPack("life", 5200)));
+    expect(accepted.progressionPlans[0].readinessProfiles?.[0].checks).toMatchObject([{
+      type: "pob_metric_at_least",
+      metric: "life",
+      minimum: 5200,
+    }]);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistance", 150)))).not.toThrow();
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("chaosResistance", -60)))).not.toThrow();
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("liveCharacterLife", 5200)))).toThrow(/metric is not a supported PoB metric/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("life", -1)))).toThrow(/minimum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistance", 1001)))).toThrow(/minimum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("blockChance", 101)))).toThrow(/minimum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("life", 5200.5)))).toThrow(/minimum is outside its supported range/);
+  });
+
   it("matches the bundled Luminary route only when Flame Link is in the active skill set", () => {
     const source = readFileSync(new URL("../../data/packs/path-of-chores-luminary-3.29.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(source);

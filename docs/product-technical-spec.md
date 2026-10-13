@@ -35,7 +35,7 @@ SSF Companion helps a Solo Self-Found player answer: **“What should I do next 
 6. Select a progression stage and inspect the generated priority list.
 7. Open “Why am I seeing this?” for each recommendation and export JSON/CSV priority data or a Markdown FilterBlade review guide.
 
-When a saved ACTIVE setup and a selected target setup both have PoB calculation snapshots, the route compares their reported metrics and shows arithmetic changes. These values describe saved PoB configurations, not live character state or build readiness.
+When a saved ACTIVE setup and a selected target setup both have PoB calculation snapshots, the route compares their reported metrics and shows arithmetic changes. These values describe saved PoB configurations, not live character state or build readiness. An exact-build activity profile may compare an individual reported metric with its own cited threshold; that comparison alone does not assess activity readiness or comfort.
 
 ### B. Prepare optional PoE account sync
 
@@ -163,7 +163,7 @@ Players may also paste the English summary from PoE 1's `/atlaspassives` chat co
 
 Each snapshot can be absent. The planner must still work from a PoB alone, but must label its result “build target only” and must not claim to know the player's missing gear, stash, current passive allocations, or Atlas allocations.
 
-The Electron main process can pass imported PoB XML over stdin to the pinned Path of Building Community headless wrapper. The adapter runs locally, bounds input/output/process time, and returns only named numeric summary metrics. Its engine is optional in the current Windows preview, so a missing or unsupported engine does not block build import. The UI compares calculated values from saved PoB setups without turning them into an upgrade score or activity-readiness result. Upstream licensing/runtime packaging must be completed before bundling the engine into a public download.
+The Electron main process can pass imported PoB XML over stdin to the pinned Path of Building Community headless wrapper. The adapter runs locally, bounds input/output/process time, and returns only named numeric summary metrics. Its engine is optional in the current Windows preview, so a missing or unsupported engine does not block build import. The UI compares calculated values from saved PoB setups without turning them into an upgrade score. An exact-build profile can compare one metric against a cited profile threshold; the result is a narrow check and cannot stand in for the profile's other requirements. Missing snapshots or metrics remain unassessed. Upstream licensing/runtime packaging must be completed before bundling the engine into a public download.
 
 ### Route step contract
 

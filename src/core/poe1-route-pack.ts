@@ -1,5 +1,6 @@
 import { poe1Provider } from "./game-provider";
 import { parseAtlasTreeShareUrl } from "./atlas-tree-import";
+import { POB_CALCULATED_METRICS, POB_METRIC_DEFINITIONS, type PobCalculatedMetric } from "./pob-calculation";
 import type { BuildManifest, ItemGoal, ProgressionStage } from "./types";
 
 export interface Poe1RoutePackSource {
@@ -173,6 +174,7 @@ export type Poe1ReadinessCheck = {
   | { readonly type: "character_level_at_least"; readonly minimum: number }
   | { readonly type: "main_skill_support_count_at_least"; readonly minimum: number }
   | { readonly type: "main_skill_support_quality_at_least"; readonly minimum: number }
+  | { readonly type: "pob_metric_at_least"; readonly metric: PobCalculatedMetric; readonly minimum: number }
   | { readonly type: "player_check" }
 );
 
@@ -642,18 +644,35 @@ function parseReadinessProfiles(
         "character_level_at_least",
         "main_skill_support_count_at_least",
         "main_skill_support_quality_at_least",
+        "pob_metric_at_least",
         "player_check",
       ].includes(check.type)) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].type is not supported.`);
       }
       const type = check.type as Poe1ReadinessCheck["type"];
       const minimum = type === "player_check" ? undefined : check.minimum;
-      const minimumAllowed = type === "main_skill_support_quality_at_least" ? 0 : 1;
+      const metric = type === "pob_metric_at_least" ? check.metric : undefined;
+      if (type === "pob_metric_at_least" && (typeof metric !== "string" || !POB_CALCULATED_METRICS.includes(metric as PobCalculatedMetric))) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].metric is not a supported PoB metric.`);
+      }
+      const metricDefinition = type === "pob_metric_at_least"
+        ? POB_METRIC_DEFINITIONS.find((definition) => definition.key === metric)
+        : undefined;
+      const minimumAllowed = type === "main_skill_support_quality_at_least" ? 0
+        : type === "pob_metric_at_least" ? metricDefinition?.key.endsWith("Resistance") ? -1000 : 0
+          : 1;
       const maximum = type === "character_level_at_least" ? 100
         : type === "main_skill_support_count_at_least" ? 10
           : type === "main_skill_support_quality_at_least" ? 100
-            : undefined;
-      if (minimum !== undefined && (!Number.isInteger(minimum) || Number(minimum) < minimumAllowed || Number(minimum) > Number(maximum))) {
+            : type === "pob_metric_at_least" ? metricDefinition?.unit === "percent"
+              ? metricDefinition.key.endsWith("Resistance") ? 1000 : 100
+              : 1_000_000_000_000
+              : undefined;
+      const metricPrecision = metricDefinition?.unit === "dps" ? 1 : metricDefinition?.unit === "percent" ? 2 : 0;
+      const validMinimum = type === "pob_metric_at_least"
+        ? typeof minimum === "number" && Number.isFinite(minimum) && Number(minimum.toFixed(metricPrecision)) === minimum
+        : Number.isInteger(minimum);
+      if (minimum !== undefined && (!validMinimum || Number(minimum) < minimumAllowed || Number(minimum) > Number(maximum))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is outside its supported range.`);
       }
       if (type !== "player_check" && minimum === undefined) {
@@ -666,6 +685,7 @@ function parseReadinessProfiles(
         sourceIds: sourceIds(check.sourceIds, `${label}[${index}].checks[${checkIndex}].sourceIds`, knownSources),
       };
       if (type === "player_check") return { ...common, type };
+      if (type === "pob_metric_at_least") return { ...common, type, metric: metric as PobCalculatedMetric, minimum: Number(minimum) };
       return { ...common, type, minimum: Number(minimum) } as Poe1ReadinessCheck;
     });
     return {

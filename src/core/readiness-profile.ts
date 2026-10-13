@@ -1,5 +1,6 @@
 import type { BuildManifest, BuildSkillGroup, BuildGemFact } from "./types";
 import type { Poe1ReadinessCheck, Poe1ReadinessProfile } from "./poe1-route-pack";
+import { formatPobMetric, POB_METRIC_DEFINITIONS } from "./pob-calculation";
 
 export type ReadinessCheckStatus = "matches" | "below" | "not_assessed" | "player_check";
 
@@ -34,6 +35,31 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       ...check,
       status: build.level >= check.minimum ? "matches" : "below",
       observedText: `ACTIVE build level ${build.level} · guide checkpoint ${check.minimum}`,
+    };
+  }
+
+  if (check.type === "pob_metric_at_least") {
+    const snapshot = build.calculationSnapshot;
+    if (!snapshot) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: "No saved ACTIVE PoB calculation snapshot is available; this metric was not assessed.",
+      };
+    }
+    const definition = POB_METRIC_DEFINITIONS.find((candidate) => candidate.key === check.metric);
+    const value = snapshot.metrics[check.metric];
+    if (!definition || typeof value !== "number" || !Number.isFinite(value)) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `Saved ACTIVE PoB v${snapshot.engineVersion} snapshot does not report this metric; it was not assessed.`,
+      };
+    }
+    return {
+      ...check,
+      status: value >= check.minimum ? "matches" : "below",
+      observedText: `Saved ACTIVE PoB v${snapshot.engineVersion}: ${definition.label} ${formatPobMetric(value, definition)} · guide threshold ${formatPobMetric(check.minimum, definition)}`,
     };
   }
 

@@ -47,9 +47,10 @@ Each check has a unique `id`, `label`, `sourceIds`, optional `rationale`, and on
 - `character_level_at_least` compares `minimum` with the level field in the ACTIVE build snapshot.
 - `main_skill_support_count_at_least` compares `minimum` with the support gems in the ACTIVE build's main skill group.
 - `main_skill_support_quality_at_least` compares `minimum` with imported quality values for that main skill group's support gems. Missing quality stays unassessed.
+- `pob_metric_at_least` compares `minimum` with one allowlisted metric in the saved ACTIVE PoB calculation snapshot. The exact-build profile supplies the cited, profile-specific threshold; the snapshot engine version and observed value are shown. A missing snapshot or metric stays unassessed.
 - `player_check` records a source-backed condition the import cannot observe, such as a boss milestone or an in-game spectre setup.
 
-The route displays the guide claim and the ACTIVE snapshot result side by side. These checks do not read live character state, determine whether a boss was killed, or combine into a universal readiness score. Missing inputs stay unassessed, and `player_check` remains a player action. Profile and check sources must refer to declared `sources` entries. The bundled [Thy SRS Guardian profile](../data/packs/thy-srs-guardian-3.29.json) is a narrow 3.29 example: it distinguishes the guide's level-90/five-link 2-Voidstone checkpoint from its stated 4-Voidstone setup conditions.
+The route displays the guide claim and the ACTIVE snapshot result side by side. These checks do not read live character state, determine whether a boss was killed, or combine into a universal readiness score. A PoB metric comparison covers only that cited threshold; it does not establish overall activity comfort or readiness. Missing inputs stay unassessed, and `player_check` remains a player action. Profile and check sources must refer to declared `sources` entries. The bundled [Thy SRS Guardian profile](../data/packs/thy-srs-guardian-3.29.json) is a narrow 3.29 example: it distinguishes the guide's level-90/five-link 2-Voidstone checkpoint from its stated 4-Voidstone setup conditions.
 
 ### Atlas strategy plans
 
