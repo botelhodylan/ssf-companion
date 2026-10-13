@@ -1,11 +1,11 @@
 import { poe1Provider } from "./game-provider";
 import { countStashMatches, type StashCoverage } from "./stash-snapshot";
 import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeDataset } from "./passive-tree-data";
-import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan } from "./poe1-route-pack";
+import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan, type Poe1RouteKnowledgeReference } from "./poe1-route-pack";
 import type { BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.12.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.13.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -160,6 +160,8 @@ export interface ProgressionRouteStep {
   readonly passiveTree?: PassiveTreeComparison;
   /** Exact route facts supplied by a local, version-pinned PoE 1 knowledge pack. */
   readonly knowledgePlan?: Poe1RouteKnowledgePlan;
+  /** Stable pack entry identity for readiness checks that link to this step. */
+  readonly routeKnowledgeRef?: Poe1RouteKnowledgeReference;
 }
 
 export interface RouteProgressionSnapshot {
@@ -562,6 +564,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
       ],
       requiredData,
       ...(knowledgePlan ? { knowledgePlan } : {}),
+      ...(craftPlan ? { routeKnowledgeRef: { type: "craft_plan" as const, id: craftPlan.id } } : {}),
       goalId: goal.id,
       target,
       ...(targetQuantity !== undefined ? { targetQuantity } : {}),
@@ -623,6 +626,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
         goalId: goal.id,
         target: goalLabel(goal),
         knowledgePlan,
+        routeKnowledgeRef: { type: "acquisition_route", id: route.id },
       };
     }),
   );
@@ -1219,6 +1223,7 @@ function buildProgressionCheckpointSteps(input: {
         requiredData,
         target: plan.name,
         progressionCheckpoint: { ...checkpoint, planName: plan.name, isNextCheckpoint, origin: "route_pack" as const },
+        routeKnowledgeRef: { type: "progression_checkpoint" as const, progressionPlanId: plan.id, id: checkpoint.id },
       };
     });
   });
@@ -1276,6 +1281,7 @@ function buildAtlasStrategySteps(input: {
         requiredData,
         target: strategy.title,
         knowledgePlan,
+        routeKnowledgeRef: { type: "atlas_strategy" as const, progressionPlanId: plan.id, id: strategy.id },
       };
     }));
 }

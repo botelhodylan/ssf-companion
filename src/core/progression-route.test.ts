@@ -442,6 +442,7 @@ describe("buildProgressionRoute", () => {
     expect(route.dataVersion.curatedData).toBe("route-pack-test@3.28.0");
     expect(craft).toMatchObject({
       status: "ready",
+      routeKnowledgeRef: { type: "craft_plan", id: "mask-craft-plan" },
       knowledgePlan: {
         heading: "Life and resistance helmet",
         stage: "early_mapping",
@@ -461,6 +462,7 @@ describe("buildProgressionRoute", () => {
     expect(farm).toMatchObject({
       status: "ready",
       title: "Target divination card: Collect the card set",
+      routeKnowledgeRef: { type: "acquisition_route", id: "taming-card-route" },
       knowledgePlan: {
         heading: "Collect the card set",
         packContentVersion: "3.28.0",
@@ -628,6 +630,10 @@ describe("buildProgressionRoute", () => {
     const checkpoints = route.steps.filter((step) => step.kind === "progression_checkpoint");
 
     expect(checkpoints.map((step) => step.progressionCheckpoint?.origin)).toEqual(["route_pack", "route_pack"]);
+    expect(checkpoints.map((step) => step.routeKnowledgeRef)).toEqual([
+      { type: "progression_checkpoint", progressionPlanId: "winter-orb-elementalist", id: "campaign-transition" },
+      { type: "progression_checkpoint", progressionPlanId: "winter-orb-elementalist", id: "atlas-entry" },
+    ]);
   });
 
   it("withholds equally matched route variants until one path is selected", () => {

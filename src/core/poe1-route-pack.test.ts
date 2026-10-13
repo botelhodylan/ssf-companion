@@ -234,6 +234,65 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
   });
 
+  it("accepts readiness links only to declared farm, craft, checkpoint, and Atlas entries", () => {
+    const profile = {
+      id: "t16-readiness",
+      title: "T16 readiness",
+      activity: "t16_farming",
+      claimType: "guide_requirements",
+      summary: "Synthetic route-link fixture.",
+      sourceIds: ["wiki"],
+      checks: [{
+        id: "life-check",
+        type: "main_skill_support_count_at_least",
+        minimum: 5,
+        label: "Review the life requirement",
+        sourceIds: ["wiki"],
+        routeReferences: [
+          { type: "acquisition_route", id: "taming-card-route" },
+          { type: "craft_plan", id: "mask-craft" },
+          { type: "progression_checkpoint", progressionPlanId: "minion-plan", id: "level-90" },
+          { type: "atlas_strategy", progressionPlanId: "minion-plan", id: "atlas-choice" },
+        ],
+      }],
+    };
+    const input = {
+      ...VALID_PACK,
+      progressionPlans: [{
+        id: "minion-plan",
+        name: "Minion plan",
+        match: { className: "Templar", mainSkillName: "Summon Raging Spirit" },
+        checkpoints: [{ id: "level-90", level: 90, title: "Level 90", objective: "Synthetic checkpoint.", steps: ["Review the synthetic checkpoint."], sourceIds: ["wiki"] }],
+        atlasStrategies: [{
+          id: "atlas-choice",
+          title: "Synthetic Atlas route",
+          stage: "atlas",
+          appliesWhen: "Synthetic fixture only.",
+          objective: "Synthetic fixture only.",
+          farmFocus: ["Synthetic focus."],
+          prerequisites: [],
+          milestones: [{ atlasPoints: 10, steps: ["Review synthetic milestone."] }],
+          cautions: [],
+          stopCondition: "Stop after reviewing the fixture.",
+          sourceIds: ["wiki"],
+        }],
+        readinessProfiles: [profile],
+      }],
+    };
+
+    const pack = parsePoe1RouteKnowledgePack(serialize(input));
+    expect(pack.progressionPlans[0]?.readinessProfiles?.[0]?.checks[0]?.routeReferences).toEqual(profile.checks[0]?.routeReferences);
+
+    const invalidInput = structuredClone(input);
+    const invalidProfile = invalidInput.progressionPlans[0]!.readinessProfiles![0]!;
+    invalidProfile.checks[0]!.routeReferences![0] = { type: "acquisition_route", id: "missing-route" };
+    expect(() => parsePoe1RouteKnowledgePack(serialize(invalidInput))).toThrow(/references an acquisition route that is not declared/);
+
+    const playerCheckInput = structuredClone(input);
+    playerCheckInput.progressionPlans[0]!.readinessProfiles![0]!.checks[0]!.type = "player_check";
+    expect(() => parsePoe1RouteKnowledgePack(serialize(playerCheckInput))).toThrow(/only supported on checks with an assessed threshold/);
+  });
+
   it("loads the SRS guide's cited T16.5 and Nightmare map search string as copyable source text", () => {
     const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(source);

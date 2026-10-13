@@ -1,0 +1,79 @@
+import { expect, test } from "@playwright/test";
+
+const activeBuild = `<?xml version="1.0"?>
+<PathOfBuilding>
+  <Build name="Readiness route-link fixture" className="Witch" level="70"/>
+  <Skills/><Items/><Tree/>
+</PathOfBuilding>`;
+
+const routePack = {
+  schemaVersion: 1,
+  game: "poe1",
+  id: "readiness-route-link-fixture",
+  name: "Readiness route-link fixture",
+  contentVersion: "3.29",
+  sources: [{ id: "guide", title: "Synthetic readiness guide", url: "https://example.org/readiness", checkedOn: "2026-10-13" }],
+  acquisitionRoutes: [],
+  craftPlans: [],
+  mechanicPlans: [],
+  progressionPlans: [{
+    id: "witch-route",
+    name: "Synthetic Witch progression route",
+    match: { className: "Witch" },
+    checkpoints: [{
+      id: "level-80",
+      level: 80,
+      title: "Synthetic level 80 checkpoint",
+      objective: "Fixture only; not game advice.",
+      steps: ["Review this synthetic checkpoint."],
+      sourceIds: ["guide"],
+    }],
+    readinessProfiles: [{
+      id: "yellow-map-readiness",
+      title: "Yellow-map readiness",
+      activity: "yellow_maps",
+      claimType: "guide_requirements",
+      summary: "Synthetic route-link fixture; not PoE advice.",
+      sourceIds: ["guide"],
+      checks: [{
+        id: "level-80-check",
+        type: "character_level_at_least",
+        minimum: 80,
+        label: "Level 80 build snapshot",
+        sourceIds: ["guide"],
+        routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "witch-route", id: "level-80" }],
+      }],
+    }],
+  }],
+};
+
+test("opens an exact linked progression step from a below activity check", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+
+  await page.goto("/");
+  await page.locator("#build-import").fill(activeBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+
+  await page.getByTestId("route-pack-input").setInputFiles({
+    name: "readiness-route-link-fixture.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(routePack)),
+  });
+
+  const readiness = page.getByRole("region", { name: "Guide checkpoints and requirements" });
+  await expect(readiness).toContainText("Below guide check");
+  await expect(readiness).toContainText("ACTIVE build level 70 · guide checkpoint 80");
+  await expect(readiness.getByRole("button", { name: "Open route step: Level 80: Synthetic level 80 checkpoint" })).toBeVisible();
+
+  await page.setViewportSize({ width: 900, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await readiness.getByRole("button", { name: "Open route step: Level 80: Synthetic level 80 checkpoint" }).click();
+  await expect(page.locator(".route-step-card.is-selected")).toContainText("Synthetic level 80 checkpoint");
+  await expect(page.locator(".route-selection-announcement")).toHaveText("Linked route step opened from an activity check.");
+  expect(pageErrors).toEqual([]);
+});

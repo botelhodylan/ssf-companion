@@ -65,6 +65,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(panel).toContainText("4-Voidstone boss setup");
   await expect(panel).toContainText("Matches guide check");
   await expect(panel).toContainText("Below guide check");
+  await expect(panel).toContainText("No source-backed route step is linked to this gap in the loaded pack yet.");
   await expect(panel).toContainText("Check in game");
   await expect(panel).toContainText("ACTIVE build: 5 main-skill supports");
   await expect(panel).toContainText("4/5 main-skill supports at 20% quality or higher");

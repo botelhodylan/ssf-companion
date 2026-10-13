@@ -2089,7 +2089,15 @@ export default function App() {
                 assessments={route.readinessProfiles}
                 packVersion={routeKnowledgePack.contentVersion}
                 sources={routeKnowledgePack.sources}
+                routeSteps={route.steps}
                 onOpenSource={(url) => void openTrustedLink(url)}
+                onOpenRouteStep={(stepId) => {
+                  const step = route.steps.find((candidate) => candidate.id === stepId);
+                  if (!step) return;
+                  setSelectedRouteStepId(step.id);
+                  setRouteSelectionAnnouncement("Linked route step opened from an activity check.");
+                  document.getElementById(`route-step-${step.id}`)?.focus();
+                }}
               />
             )}
 
