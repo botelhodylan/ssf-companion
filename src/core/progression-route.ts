@@ -2,10 +2,10 @@ import { poe1Provider } from "./game-provider";
 import { countStashMatches, type StashCoverage } from "./stash-snapshot";
 import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeDataset } from "./passive-tree-data";
 import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan, type Poe1RouteKnowledgeReference } from "./poe1-route-pack";
-import type { BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
+import type { BuildGemFact, BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.15.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.16.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -93,6 +93,13 @@ export interface SkillTransitionComparison {
   readonly targetSupportGems: readonly string[];
   readonly addedSupportGems: readonly string[];
   readonly removedSupportGems: readonly string[];
+  readonly gemStatDifferences: readonly SkillGemStatDifference[];
+}
+
+export interface SkillGemStatDifference {
+  readonly name: string;
+  readonly level?: { readonly active: number; readonly target: number };
+  readonly quality?: { readonly active: number; readonly target: number };
 }
 
 export interface ProgressionCheckpointDetail extends Omit<Poe1ProgressionCheckpoint, "sourceIds"> {
@@ -152,7 +159,7 @@ export interface ProgressionRouteStep {
   readonly ownedQuantity?: number;
   /** Bounded imported item facts compared between saved ACTIVE and target PoB sets only. */
   readonly equipmentComparison?: EquipmentSlotComparison;
-  /** Main skill/support names compared between saved ACTIVE and target PoB groups. */
+  /** Main skill/support names and exactly comparable gem facts from saved ACTIVE and target PoBs. */
   readonly skillTransition?: SkillTransitionComparison;
   /** One sourced, build-matched level checkpoint from a local route pack. */
   readonly progressionCheckpoint?: ProgressionCheckpointDetail;
@@ -1023,9 +1030,15 @@ function buildSkillTransitionSteps(input: {
   const targetSupportKeys = new Set(targetSupports.map(normalizeGemName));
   const addedSupportGems = targetSupports.filter((gem) => !activeSupportKeys.has(normalizeGemName(gem)));
   const removedSupportGems = activeSupports.filter((gem) => !targetSupportKeys.has(normalizeGemName(gem)));
+  const gemStatDifferences = compareMainSkillGemStats(activeGroup, targetGroup, activeMainSkill, targetMainSkill);
   const supportListsDiffer = addedSupportGems.length > 0 || removedSupportGems.length > 0;
-  if (!mainSkillChanged && !supportListsDiffer) return [];
-  const needsGemAcquisitionData = mainSkillChanged || addedSupportGems.length > 0;
+  if (!mainSkillChanged && !supportListsDiffer && !gemStatDifferences.length) return [];
+  const needsGemProgressionData = mainSkillChanged
+    || addedSupportGems.length > 0
+    || gemStatDifferences.some((difference) =>
+      (difference.level && difference.level.target > difference.level.active)
+      || (difference.quality && difference.quality.target > difference.quality.active),
+    );
 
   const comparison: SkillTransitionComparison = {
     mainSkillChanged,
@@ -1035,6 +1048,7 @@ function buildSkillTransitionSteps(input: {
     targetSupportGems: targetSupports,
     addedSupportGems,
     removedSupportGems,
+    gemStatDifferences,
   };
   const activeSkillLabel = activeMainSkill ?? "Main skill not parsed";
   const targetSkillLabel = targetMainSkill ?? "Main skill not parsed";
@@ -1045,18 +1059,21 @@ function buildSkillTransitionSteps(input: {
       description: "The ACTIVE PoB is a saved setup, not a live character sync. Confirm the current socket links, colors, and gem levels before following a transition plan.",
     },
   ];
-  if (needsGemAcquisitionData) {
+  if (needsGemProgressionData) {
     requirements.push({
       category: "curated",
       key: "poe1_gem_unlock_and_progression",
-      description: "Versioned PoE 1 quest/vendor rewards and gem availability are needed before the planner can name when or where to acquire new skill gems.",
+      description: "Reviewed PoE 1 gem unlock, leveling, and quality progression data is needed before the planner can give SSF steps for new gems or higher target gem levels/quality.",
     });
   }
   const status = routeStatus(requirements);
-  const acquisitionNote = needsGemAcquisitionData
-    ? "New-gem acquisition timing needs reviewed PoE 1 progression data."
+  const acquisitionNote = needsGemProgressionData
+    ? "Gem unlock or higher-level/quality progression needs reviewed PoE 1 data before the planner can give SSF steps."
     : "This comparison does not determine gem acquisition requirements.";
-  const action = `The ACTIVE PoB main group uses ${activeSkillLabel}${activeSupports.length ? ` with ${activeSupports.join(", ")}` : ""}; the target PoB uses ${targetSkillLabel}${targetSupports.length ? ` with ${targetSupports.join(", ")}` : ""}. This is a saved-setup difference, not proof of the character's live sockets or gem readiness. Confirm links, colors, and gem levels before switching. ${acquisitionNote}`;
+  const gemDifferenceNote = gemStatDifferences.length
+    ? ` ${gemStatDifferences.length} matching main/support gem${gemStatDifferences.length === 1 ? " has" : "s have"} a saved level or quality difference.`
+    : "";
+  const action = `The ACTIVE PoB main group uses ${activeSkillLabel}${activeSupports.length ? ` with ${activeSupports.join(", ")}` : ""}; the target PoB uses ${targetSkillLabel}${targetSupports.length ? ` with ${targetSupports.join(", ")}` : ""}.${gemDifferenceNote} This compares saved setups, not the character's live sockets or gem readiness, and does not rate which setup is better. Confirm links, colors, and gem levels before switching. ${acquisitionNote}`;
 
   return [{
     id: `skill-transition:${currentBuild.id}:${build.id}`,
@@ -1089,7 +1106,49 @@ function buildSkillTransitionSteps(input: {
 }
 
 function mainSkillGroup(build: BuildManifest): BuildSkillGroup | undefined {
-  return build.skills?.groups.find((group) => group.isMainSkillGroup);
+  return build.skills?.groups.find((group) => group.isMainSkillGroup)
+    ?? build.skillSets?.find((set) => set.isActive)?.groups.find((group) => group.isMainSkillGroup);
+}
+
+function compareMainSkillGemStats(
+  activeGroup: BuildSkillGroup,
+  targetGroup: BuildSkillGroup,
+  activeMainSkill: string | undefined,
+  targetMainSkill: string | undefined,
+): SkillGemStatDifference[] {
+  const indexedGems = (group: BuildSkillGroup, mainSkill: string | undefined) => {
+    const mainSkillKey = mainSkill ? normalizeGemName(mainSkill) : "";
+    const byKey = new Map<string, BuildGemFact[]>();
+    for (const gem of group.gems) {
+      if (!gem.name) continue;
+      const isMainSkill = gem.role === "other" && mainSkillKey.length > 0
+        && normalizeGemName(gem.name) === mainSkillKey;
+      if (gem.role !== "support" && !isMainSkill) continue;
+      const key = `${gem.role}:${normalizeGemName(gem.name)}`;
+      byKey.set(key, [...(byKey.get(key) ?? []), gem]);
+    }
+    return byKey;
+  };
+  const activeGems = indexedGems(activeGroup, activeMainSkill);
+  const targetGems = indexedGems(targetGroup, targetMainSkill);
+
+  return [...targetGems].flatMap(([key, targetMatches]): SkillGemStatDifference[] => {
+    const activeMatches = activeGems.get(key);
+    if (activeMatches?.length !== 1 || targetMatches.length !== 1) return [];
+    const active = activeMatches[0]!;
+    const target = targetMatches[0]!;
+    if ((active.gemId && target.gemId && active.gemId !== target.gemId)
+      || (active.skillId && target.skillId && active.skillId !== target.skillId)) return [];
+
+    const level = active.level !== undefined && target.level !== undefined && active.level !== target.level
+      ? { active: active.level, target: target.level }
+      : undefined;
+    const quality = active.quality !== undefined && target.quality !== undefined && active.quality !== target.quality
+      ? { active: active.quality, target: target.quality }
+      : undefined;
+    if (!level && !quality) return [];
+    return [{ name: target.name!, ...(level ? { level } : {}), ...(quality ? { quality } : {}) }];
+  });
 }
 
 function supportGemNames(group: BuildSkillGroup): string[] {

@@ -23,6 +23,8 @@ This follow-up closes one gap between activity checks and the progression route.
 
 The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is a saved setup for comparison and is not a live game read. The route may also use a player-provided level and stage, local league stash and Atlas snapshots, and a local patch-versioned route pack. Each input retains the provenance and limitations already defined by the route engine.
 
+For a changed main skill or support set, the route compares the saved ACTIVE and target groups. When exactly named main/support gems have parsed level or quality values in both records, it lists only fields whose values differ. Missing values are not treated as equal. A higher target gem level or quality adds a reviewed gem-progression data requirement; the route does not invent gem reward timings or SSF leveling steps. This is a saved-PoB comparison, not a live socket check or a judgment that the target setup is better.
+
 ## Journey
 
 1. The player selects a target build and optionally supplies current character, stash, Atlas, and route-guide context.

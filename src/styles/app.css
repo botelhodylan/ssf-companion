@@ -1163,6 +1163,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .skill-transition-grid > div > small { display: block; margin-top: 5px; color: var(--muted); font-size: var(--type-label); }
 .skill-transition-diff > div { padding: 8px 10px; }
 .skill-transition-diff p { margin: 5px 0 0; color: var(--text); font-size: var(--type-label); line-height: 1.45; overflow-wrap: anywhere; }
+.skill-transition-gem-differences { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+.skill-transition-gem-differences > b { color: var(--text); font-size: var(--type-label); font-weight: 700; }
+.skill-transition-gem-differences ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.skill-transition-gem-differences li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; color: var(--muted); font-size: var(--type-label); line-height: 1.45; overflow-wrap: anywhere; }
+.skill-transition-gem-differences li strong { color: var(--text); }
+.skill-transition-gem-differences li span { min-width: 0; }
 .route-evidence { padding-top: 9px; border-top: 1px solid var(--border); }
 .route-evidence > span { color: var(--gold); font-size: var(--type-label); font-weight: 600; text-transform: capitalize; }
 .route-evidence p, .route-data-gap p { margin: 5px 0 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }

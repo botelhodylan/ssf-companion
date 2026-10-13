@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Compare parsed level and quality differences for matching main-skill and support gems between saved ACTIVE and target PoBs; treat incomplete fields as unknown and require reviewed PoE 1 progression data before suggesting SSF steps for higher target gem levels or quality.
 - Expose up to 32 sanitized PoB Full DPS rows in version 2 calculation snapshots, keep overlapping rows separate in a collapsed per-setup breakdown, and allow exact source-backed activity checks to compare one named row using an explicit per-instance or PoB-count-adjusted basis. Preserve version 1 snapshots and leave missing, ambiguous, legacy, or truncated-away rows unassessed.
 - Preserve repeated unique/base copies in imported target gear goals, compare the full required quantity with stash and saved ACTIVE setups, and show per-copy craft material totals for multi-copy targets.
 - Link below source-backed activity checks to exact route-pack farm, craft, level-checkpoint, or Atlas steps. Validate each link at import, open resolved steps directly from the readiness panel, and identify when a source-backed gap has no linked action in the loaded pack.

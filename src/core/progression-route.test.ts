@@ -1336,7 +1336,203 @@ describe("buildProgressionRoute", () => {
       expect.objectContaining({ key: "confirmed_current_skill_setup", category: "personal" }),
       expect.objectContaining({ key: "poe1_gem_unlock_and_progression", category: "curated" }),
     ]));
-    expect(step?.action).toContain("not proof of the character's live sockets");
+    expect(step?.action).toContain("not the character's live sockets");
+  });
+
+  it("compares parsed main-skill and support-gem level and quality differences without treating them as upgrades", () => {
+    const activeBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-gem-stats",
+      role: "ACTIVE",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: ["Added Lightning Damage Support"],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: ["Added Lightning Damage Support"],
+          gems: [
+            { name: "Spark", role: "other", level: 19, quality: 0 },
+            { name: "Added Lightning Damage Support", role: "support", level: 19, quality: 0 },
+          ],
+        }],
+      },
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-gem-stats",
+      role: "NEXT",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: ["Added Lightning Damage Support"],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: ["Added Lightning Damage Support"],
+          gems: [
+            { name: "Spark", role: "other", level: 20, quality: 20 },
+            { name: "Added Lightning Damage Support", role: "support", level: 20, quality: 20 },
+          ],
+        }],
+      },
+    };
+
+    const step = buildProgressionRoute({ build: targetBuild, currentBuild: activeBuild, progression: PROGRESSION })
+      .steps.find((candidate) => candidate.kind === "skill_transition");
+
+    expect(step).toMatchObject({
+      status: "needs_personal_and_curated_data",
+      skillTransition: {
+        mainSkillChanged: false,
+        gemStatDifferences: [
+          { name: "Spark", level: { active: 19, target: 20 }, quality: { active: 0, target: 20 } },
+          { name: "Added Lightning Damage Support", level: { active: 19, target: 20 }, quality: { active: 0, target: 20 } },
+        ],
+      },
+    });
+    expect(step?.requiredData).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: "confirmed_current_skill_setup", category: "personal" }),
+      expect.objectContaining({ key: "poe1_gem_unlock_and_progression", category: "curated" }),
+    ]));
+    expect(step?.action).toContain("2 matching main/support gems have a saved level or quality difference");
+    expect(step?.action).toContain("does not rate which setup is better");
+  });
+
+  it("uses the active named PoB skill set when a compact skill summary is unavailable", () => {
+    const activeBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-named-skill-set",
+      role: "ACTIVE",
+      skillSets: [{
+        id: 1,
+        name: "Mapping",
+        isActive: true,
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: [],
+          gems: [{ name: "Spark", role: "other", level: 19, quality: 0 }],
+        }],
+      }],
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-named-skill-set",
+      role: "NEXT",
+      skillSets: [{
+        id: 1,
+        name: "Mapping",
+        isActive: true,
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: [],
+          gems: [{ name: "Spark", role: "other", level: 20, quality: 20 }],
+        }],
+      }],
+    };
+
+    const step = buildProgressionRoute({ build: targetBuild, currentBuild: activeBuild, progression: PROGRESSION })
+      .steps.find((candidate) => candidate.kind === "skill_transition");
+
+    expect(step?.skillTransition?.gemStatDifferences).toEqual([
+      { name: "Spark", level: { active: 19, target: 20 }, quality: { active: 0, target: 20 } },
+    ]);
+  });
+
+  it("does not infer matching gem stats when a saved PoB omits one side's values", () => {
+    const activeBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-incomplete-gem-stats",
+      role: "ACTIVE",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: [],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: [],
+          gems: [{ name: "Spark", role: "other" }],
+        }],
+      },
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-incomplete-gem-stats",
+      role: "NEXT",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: [],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: [],
+          gems: [{ name: "Spark", role: "other", level: 20, quality: 20 }],
+        }],
+      },
+    };
+
+    const route = buildProgressionRoute({ build: targetBuild, currentBuild: activeBuild, progression: PROGRESSION });
+
+    expect(route.steps.some((step) => step.kind === "skill_transition")).toBe(false);
+  });
+
+  it("does not pair duplicate same-name gem facts when comparing levels or quality", () => {
+    const activeBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-duplicate-gem-facts",
+      role: "ACTIVE",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: ["Added Lightning Damage Support"],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: ["Added Lightning Damage Support"],
+          gems: [
+            { name: "Spark", role: "other", level: 20, quality: 20 },
+            { name: "Added Lightning Damage Support", role: "support", level: 18, quality: 0 },
+            { name: "Added Lightning Damage Support", role: "support", level: 19, quality: 0 },
+          ],
+        }],
+      },
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-duplicate-gem-facts",
+      role: "NEXT",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: ["Added Lightning Damage Support"],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: ["Added Lightning Damage Support"],
+          gems: [
+            { name: "Spark", role: "other", level: 20, quality: 20 },
+            { name: "Added Lightning Damage Support", role: "support", level: 20, quality: 20 },
+          ],
+        }],
+      },
+    };
+
+    const route = buildProgressionRoute({ build: targetBuild, currentBuild: activeBuild, progression: PROGRESSION });
+
+    expect(route.steps.some((step) => step.kind === "skill_transition")).toBe(false);
   });
 
   it("ignores casing and ordering when ACTIVE and target main skill groups contain the same gems", () => {

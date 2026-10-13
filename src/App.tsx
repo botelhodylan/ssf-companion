@@ -2401,7 +2401,25 @@ export default function App() {
                             <p>{selectedRouteStep.skillTransition.removedSupportGems.join(", ") || "None"}</p>
                           </div>
                         </div>
-                        <p className="equipment-comparison-note">This compares gem names in saved PoB groups. It cannot confirm live socket links, colors, gem levels, or gem availability.</p>
+                        {selectedRouteStep.skillTransition.gemStatDifferences.length > 0 && (
+                          <div className="skill-transition-gem-differences">
+                            <b>Saved gem level and quality differences</b>
+                            <ul>
+                              {selectedRouteStep.skillTransition.gemStatDifferences.map((difference) => (
+                                <li key={difference.name}>
+                                  <strong>{difference.name}</strong>
+                                  <span>
+                                    {[
+                                      difference.level && `Level: ACTIVE ${difference.level.active}, target ${difference.level.target}`,
+                                      difference.quality && `Quality: ACTIVE ${difference.quality.active}%, target ${difference.quality.target}%`,
+                                    ].filter(Boolean).join(" · ")}
+                                  </span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        <p className="equipment-comparison-note">Gem differences list only exact names with different values imported in both saved PoBs. Missing values are not treated as matches. This does not confirm live sockets, colors, gem levels, or gem availability, and it does not rate which setup is better.</p>
                       </div>
                     )}
                     {selectedRouteStep.progressionCheckpoint && (
