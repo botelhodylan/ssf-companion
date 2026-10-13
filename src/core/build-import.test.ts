@@ -154,6 +154,52 @@ describe("normalizeBuildInput", () => {
     expect(result.manifest?.source).not.toHaveProperty("rawCode");
   });
 
+  it("preserves the number and slots of repeated target uniques", async () => {
+    const doubleRingXml = POB_XML
+      .replace(
+        '<ItemSet id="1" title="Old gear">',
+        '<Item id="4">Rarity: UNIQUE\nThe Taming\nPrismatic Ring</Item>\n    <ItemSet id="1" title="Old gear">',
+      )
+      .replace(
+        '<Slot name="Ring 1" itemId="3"/>',
+        '<Slot name="Ring 1" itemId="3"/>\n      <Slot name="Ring 2" itemId="4"/>',
+      );
+    const result = await normalizeBuildInput(doubleRingXml);
+    const ringGoals = result.manifest?.itemGoals.filter((goal) => goal.match.itemNames?.includes("The Taming")) ?? [];
+
+    expect(ringGoals).toHaveLength(1);
+    expect(ringGoals[0]).toMatchObject({
+      targetQuantity: 2,
+      why: expect.stringContaining("Ring 1 and Ring 2"),
+    });
+    expect(ringGoals[0]?.why).toContain("2 copies");
+  });
+
+  it("preserves repeated target bases as a multi-copy crafting goal", async () => {
+    const doubleBaseXml = POB_XML
+      .replace(
+        '<Item id="3">Rarity: UNIQUE\nThe Taming\nPrismatic Ring</Item>',
+        '<Item id="3">Rarity: RARE\nFirst Band\nBone Ring\n--------\nItem Level: 82\n+60 to maximum Life</Item>',
+      )
+      .replace(
+        '<ItemSet id="1" title="Old gear">',
+        '<Item id="4">Rarity: RARE\nSecond Band\nBone Ring\n--------\nItem Level: 83\n+65 to maximum Life</Item>\n    <ItemSet id="1" title="Old gear">',
+      )
+      .replace(
+        '<Slot name="Ring 1" itemId="3"/>',
+        '<Slot name="Ring 1" itemId="3"/>\n      <Slot name="Ring 2" itemId="4"/>',
+      );
+    const result = await normalizeBuildInput(doubleBaseXml);
+    const baseGoals = result.manifest?.itemGoals.filter((goal) => goal.match.baseTypes?.includes("Bone Ring")) ?? [];
+
+    expect(baseGoals).toHaveLength(1);
+    expect(baseGoals[0]).toMatchObject({
+      kind: "crafting",
+      targetQuantity: 2,
+      why: expect.stringContaining("Ring 1 and Ring 2"),
+    });
+  });
+
   it("parses a normal item's base without treating the base as a rare or unique name", async () => {
     const normalItemXml = POB_XML.replace(
       /<Item id="2">[\s\S]*?<\/Item>/,

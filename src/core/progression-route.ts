@@ -5,7 +5,7 @@ import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressi
 import type { BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.13.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.14.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -344,13 +344,23 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     const hasExactTarget = hasExactItemTarget(goal);
     const ownedQuantity = stash && hasExactTarget ? countGoalMatches(goal, stash) : undefined;
     const targetQuantity = normalizedTargetQuantity(goal);
-    const complete = ownedQuantity !== undefined && ownedQuantity >= targetQuantity;
+    const completeInStash = ownedQuantity !== undefined && ownedQuantity >= targetQuantity;
     const activeMatches = activeBuildConfidence !== "low" && hasExactTarget
       ? matchingEquippedItemsForGoal(goal, currentBuild?.equippedItems ?? [])
       : [];
     const alignedInActiveSetup = activeMatches.length >= targetQuantity;
+    const completeFromSetupAndStash = !completeInStash
+      && !alignedInActiveSetup
+      && activeMatches.length > 0
+      && ownedQuantity !== undefined
+      && activeMatches.length + ownedQuantity >= targetQuantity;
+    const complete = completeInStash || completeFromSetupAndStash;
+    const remainingQuantity = Math.max(0, targetQuantity - activeMatches.length - (ownedQuantity ?? 0));
     const activeMatchSlots = [...new Set(activeMatches.map((item) => item.slotName).filter(Boolean))];
     const activeMatchesTargetName = activeMatches.some((item) => equippedItemMatchesGoalName(goal, item));
+    const activePartialMatchNote = activeMatches.length > 0 && !alignedInActiveSetup
+      ? `The saved ACTIVE PoB records ${activeMatches.length} of ${targetQuantity} matching equipped copies${activeMatchSlots.length ? ` in ${activeMatchSlots.join(", ")}` : ""}; this saved setup is not a live gear check. `
+      : "";
     const requiredData: RouteDataRequirement[] = [];
     if (!stash && !alignedInActiveSetup) {
       requiredData.push({
@@ -383,11 +393,11 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     const evidence = [
       routeEvidence,
       buildEvidence(`Goal ${goal.id}: ${goal.why ?? `${goal.kind} ${target}`} (priority ${goal.priority}).`, goal),
-      ...(alignedInActiveSetup && currentBuild ? [{
+      ...(activeMatches.length > 0 && currentBuild ? [{
         source: "build_manifest" as const,
         version: `build-manifest-schema-${currentBuild.schemaVersion}`,
         reference: currentBuild.id,
-        detail: `The ACTIVE PoB records ${activeMatches.length} equipped ${activeMatches.length === 1 ? "item" : "items"} matching this goal in ${activeMatchSlots.join(", ") || "an equipped slot"}.`,
+        detail: `The ACTIVE PoB records ${activeMatches.length} of ${targetQuantity} target copies in ${activeMatchSlots.join(", ") || "an equipped slot"}. This is saved setup data, not a live gear check.`,
       }] : []),
       progressionEvidence,
       ...(stashEvidence ? [stashEvidence] : []),
@@ -399,8 +409,10 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
       : requiredData.length
         ? routeStatus(requiredData)
         : "ready";
-    const action = complete
-      ? `The league stash snapshot already records ${ownedQuantity} ${target}; this target does not need another acquisition step.`
+    const action = completeInStash
+      ? `The supplied league stash snapshot records ${ownedQuantity} ${target}, meeting the ${targetQuantity}-copy target.`
+      : completeFromSetupAndStash
+        ? `The saved ACTIVE PoB records ${activeMatches.length} matching equipped ${activeMatches.length === 1 ? "copy" : "copies"} and the league stash records ${ownedQuantity}; together they cover the ${targetQuantity}-copy target. The saved ACTIVE PoB is not a live gear check.`
       : alignedInActiveSetup
         ? !activeMatchesTargetName
           ? `The ACTIVE PoB uses this target base in ${activeMatchSlots.join(", ") || "an equipped slot"}. Compare its modifiers with the target before crafting.`
@@ -409,11 +421,11 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
         ? `Resolve ${target} to specific PoE 1 item identities, then compare those items with the league stash; this tag alone does not prove an exact gear gap.`
         : stash?.coverage === "partial"
           ? ownedQuantity === undefined
-            ? "The partial stash snapshot does not list " + target + ". Check the remaining tabs or import a complete snapshot before treating it as missing."
-            : "The partial stash snapshot lists " + ownedQuantity + " " + target + ". Check the remaining tabs or import a complete snapshot before treating the remaining amount as missing."
+            ? `${activePartialMatchNote}The partial stash snapshot does not list ${target}. Check the remaining tabs or import a complete snapshot before treating it as missing.`
+            : `${activePartialMatchNote}The partial stash snapshot lists ${ownedQuantity} ${target}. Check the remaining tabs or import a complete snapshot before treating the remaining amount as missing.`
       : stash
-        ? `Acquire ${Math.max(0, targetQuantity - (ownedQuantity ?? 0))} more ${target} for this build goal.`
-        : `Check the selected league stash for ${target}; its availability is unknown until a stash snapshot is supplied.`;
+        ? `${activePartialMatchNote}Acquire ${remainingQuantity} more ${target} for this build goal${targetQuantity > 1 ? ` (${activeMatches.length} in the saved ACTIVE setup and ${ownedQuantity ?? 0} in stash; ${targetQuantity} needed)` : ""}.`
+        : `${activePartialMatchNote}Check the selected league stash for ${Math.max(0, targetQuantity - activeMatches.length)} ${target} ${targetQuantity - activeMatches.length === 1 ? "copy" : "copies"}; stash availability is unknown until a snapshot is supplied.`;
     return {
       id: `gear-gap:${goal.id}`,
       kind: "gear_gap",
@@ -432,7 +444,9 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
       action,
       confidence: requiredData.some((requirement) => requirement.category === "curated")
         ? "low"
-        : complete
+        : completeFromSetupAndStash
+        ? minimumConfidence(reliableBuildConfidence, progressionConfidence, activeBuildConfidence, stashConfidence)
+        : completeInStash
         ? minimumConfidence(reliableBuildConfidence, progressionConfidence, stashConfidence)
         : alignedInActiveSetup
           ? minimumConfidence(reliableBuildConfidence, activeBuildConfidence)
@@ -469,6 +483,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     const target = goalLabel(goal);
     const ownedQuantity = stash ? countGoalMatches(goal, stash) : undefined;
     const targetQuantity = normalizeExplicitQuantity(goal.targetQuantity);
+    const targetCopyCount = targetQuantity ?? 1;
     const craftPlan = craftPlanForGoal(goal, routeKnowledgePack);
     const requiredData: RouteDataRequirement[] = craftPlan ? [] : [{
       category: "curated",
@@ -500,7 +515,8 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
       const ownedMaterial = stash
         ? countStashMatches(stash, { names: [material.name] })
         : undefined;
-      if (stash?.coverage === "partial" && (ownedMaterial === undefined || ownedMaterial < material.quantity)) {
+      const totalRequired = material.quantity * targetCopyCount;
+      if (stash?.coverage === "partial" && (ownedMaterial === undefined || ownedMaterial < totalRequired)) {
         if (!requiredData.some((requirement) => requirement.key === "complete_league_stash_snapshot")) {
           requiredData.push({
             category: "personal",
@@ -532,21 +548,33 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
         : " The complete supplied snapshot records " + (ownedQuantity ?? 0) + " matching item(s)."
       : " Stash availability is not known.";
     const coveredMaterialTypes = materials?.filter((material) =>
-      material.ownedQuantity !== undefined && material.ownedQuantity >= material.quantity,
+      material.ownedQuantity !== undefined && material.ownedQuantity >= material.quantity * targetCopyCount,
     ).length ?? 0;
+    const targetCopyNote = targetCopyCount > 1
+      ? ` Repeat this one-copy plan for each of the ${targetCopyCount} target items.`
+      : "";
+    const materialCoverageNote = targetCopyCount > 1
+      ? ` material types at the total counts needed for ${targetCopyCount} target items.`
+      : " material types at the required counts.";
+    const partialMaterialCoverageNote = targetCopyCount > 1
+      ? ` material types at the total counts needed for ${targetCopyCount} target items; other tabs may contain unlisted inputs.`
+      : " material types at the required counts; other tabs may contain unlisted inputs.";
     const craftAction = craftPlan
       ? "Use " + craftPlan.baseType +
         (craftPlan.requiredItemLevel ? " at item level " + craftPlan.requiredItemLevel + " or higher" : "") +
-        ". Follow the imported " + (routeKnowledgePack?.contentVersion ?? "route-pack") +
+        "." + targetCopyNote + " Follow the imported " + (routeKnowledgePack?.contentVersion ?? "route-pack") +
         " sequence and stop condition; inspect the cited sources before crafting." +
         (stash
           ? stash.coverage === "partial"
             ? " The partial snapshot lists " + coveredMaterialTypes + "/" + (materials?.length ?? 0) +
-              " material types at the required counts; other tabs may contain unlisted inputs."
+              partialMaterialCoverageNote
             : " The complete snapshot has " + coveredMaterialTypes + "/" + (materials?.length ?? 0) +
-              " material types at the required counts."
+              materialCoverageNote
           : " Material availability is unknown until stash data is added.")
-      : "Keep this declared base or input associated with the build. Do not assume an affix recipe, roll count, or expected result until a source-backed PoE 1 craft plan is imported." + stashText;
+      : (targetCopyCount > 1
+        ? `Keep this declared target of ${targetCopyCount} copies of ${target} associated with the build. `
+        : "Keep this declared base or input associated with the build. ") +
+          "Do not assume an affix recipe, roll count, or expected result until a source-backed PoE 1 craft plan is imported." + stashText;
     return {
       id: `crafting:${goal.id}`,
       kind: "crafting_plan",
@@ -574,6 +602,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
 
   const acquisitionSteps: Omit<ProgressionRouteStep, "order">[] = gearGoals.flatMap((goal) =>
     acquisitionRoutesForGoal(goal, routeKnowledgePack).map((route) => {
+      const targetQuantity = normalizedTargetQuantity(goal);
       const mechanicPlan = mechanicPlanById(route.mechanicPlanId, routeKnowledgePack);
       const requiredData: RouteDataRequirement[] = progression.stage === "unknown" ? [{
         category: "personal",
@@ -608,7 +637,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
         kind: "farming_atlas" as const,
         status: requiredData.length ? "needs_personal_data" as const : "ready" as const,
         title: `Target ${route.method.replaceAll("_", " ")}: ${route.title}`,
-        action: `Use this ${route.method.replaceAll("_", " ")} route for ${goalLabel(goal)}. The method and steps come from a local ${routeKnowledgePack?.contentVersion} pack; review the source before planning around it.${mechanicPlan ? ` Follow the ${mechanicPlan.name} playbook and its decision rules.` : ""}`,
+        action: `Use this ${route.method.replaceAll("_", " ")} route for ${goalLabel(goal)}${targetQuantity > 1 ? ` (${targetQuantity} target copies)` : ""}. The method and steps come from a local ${routeKnowledgePack?.contentVersion} pack; review the source before planning around it.${mechanicPlan ? ` Follow the ${mechanicPlan.name} playbook and its decision rules.` : ""}`,
         confidence: "low" as const,
         dataVersion,
         evidence: [
@@ -625,6 +654,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
         requiredData,
         goalId: goal.id,
         target: goalLabel(goal),
+        ...(targetQuantity > 1 ? { targetQuantity } : {}),
         knowledgePlan,
         routeKnowledgeRef: { type: "acquisition_route", id: route.id },
       };

@@ -921,6 +921,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-diagnosis-gap-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 9px; min-width: 0; }
 .route-diagnosis-gap-rank { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; color: var(--dim); font: var(--code); font-variant-numeric: tabular-nums; }
 .route-diagnosis-gap-heading > strong { color: var(--text); font-size: var(--type-body); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.route-diagnosis-copy-count { color: var(--muted); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
 .route-diagnosis-goal-priority { color: var(--dim); font-size: var(--type-label); font-variant-numeric: tabular-nums; }
 .route-diagnosis-gap-state { width: fit-content; padding: 2px 6px; border: 1px solid var(--gold); border-radius: var(--radius-sm); color: var(--gold-bright); background: var(--gold-wash); font-size: var(--type-label); font-weight: 650; line-height: 1.35; }
 .route-diagnosis-gap-state-needs_data { border-color: var(--info); color: var(--info); background: var(--info-wash); }
@@ -1154,6 +1155,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-knowledge-plan { padding: 12px; border: 1px solid var(--border); border-radius: 4px; background: var(--surface-raised); }
 .route-knowledge-plan > span { color: var(--text); font-size: var(--type-label); }
 .route-knowledge-plan p { margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }
+.route-quantity-note { margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }
 .route-knowledge-plan b, .route-knowledge-plan > div > b { color: var(--text); font-size: var(--type-label); }
 .route-knowledge-plan ul, .route-knowledge-plan ol { display: flex; flex-direction: column; gap: 5px; margin: 5px 0 0; padding-left: 18px; color: var(--muted); font-size: var(--type-supporting); line-height: 1.48; }
 .route-quantitative-evidence { display: grid; gap: 8px; margin: 4px 0; }

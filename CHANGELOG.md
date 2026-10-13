@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Preserve repeated unique/base copies in imported target gear goals, compare the full required quantity with stash and saved ACTIVE setups, and show per-copy craft material totals for multi-copy targets.
 - Link below source-backed activity checks to exact route-pack farm, craft, level-checkpoint, or Atlas steps. Validate each link at import, open resolved steps directly from the readiness panel, and identify when a source-backed gap has no linked action in the loaded pack.
 - Add source-linked, copyable search snippets to exact-build activity profiles and include the Thy SRS guide's T16.5/Nightmare map search string without evaluating its regex matches; keep guide-loading controls readable at the 900px minimum window width.
 - Compare an allowlisted metric from the saved ACTIVE PoB calculation snapshot against an exact-build profile's cited threshold; keep absent calculations or metrics unassessed and avoid presenting one gate as overall readiness.
