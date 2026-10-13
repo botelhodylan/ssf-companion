@@ -24,6 +24,14 @@ const profiles: readonly Poe1ReadinessProfile[] = [{
     { id: "life", type: "pob_metric_at_least", metric: "life", minimum: 5200, label: "Saved PoB life threshold", rationale: "Synthetic threshold for visual review only.", sourceIds: ["guide"] },
     { id: "manual", type: "player_check", label: "Review a player-controlled setup", rationale: "Synthetic manual check.", sourceIds: ["guide"] },
   ],
+  searchSnippets: [{
+    id: "synthetic-map-search",
+    label: "Synthetic map search string",
+    surface: "in_game_search",
+    content: "!example|pattern",
+    instructions: "Synthetic text for visual review only; it is not a PoE regex.",
+    sourceIds: ["guide"],
+  }],
 }];
 
 const activeBuild: BuildManifest = {

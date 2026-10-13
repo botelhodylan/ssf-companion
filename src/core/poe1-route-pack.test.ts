@@ -206,6 +206,14 @@ describe("PoE 1 route knowledge packs", () => {
             { id: "six-link", type: "main_skill_support_count_at_least", minimum: 5, label: "Six-link", sourceIds: ["wiki"] },
             { id: "spectres", type: "player_check", label: "Review spectres", sourceIds: ["wiki"] },
           ],
+          searchSnippets: [{
+            id: "map-roll",
+            label: "Map search string",
+            surface: "in_game_search",
+            content: "!example|pattern",
+            instructions: "Paste into the in-game map search.",
+            sourceIds: ["wiki"],
+          }],
         }],
       }],
     }));
@@ -217,7 +225,73 @@ describe("PoE 1 route knowledge packs", () => {
         { type: "main_skill_support_count_at_least", minimum: 5 },
         { type: "player_check" },
       ],
+      searchSnippets: [{
+        id: "map-roll",
+        surface: "in_game_search",
+        content: "!example|pattern",
+        sourceIds: ["wiki"],
+      }],
     }]);
+  });
+
+  it("loads the SRS guide's cited T16.5 and Nightmare map search string as copyable source text", () => {
+    const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+
+    const plan = pack.progressionPlans[0];
+    expect(plan).toBeDefined();
+    if (!plan) throw new Error("Expected the bundled SRS guide to include its progression plan.");
+    expect(plan.readinessProfiles).toBeDefined();
+    if (!plan.readinessProfiles) throw new Error("Expected the bundled SRS guide plan to include activity profiles.");
+    const profile = plan.readinessProfiles.find((item) => item.id === "t16-5-nightmare-map-search");
+    expect(profile).toBeDefined();
+    if (!profile) throw new Error("Expected the bundled SRS guide to include its Nightmare map profile.");
+    expect(profile).toMatchObject({
+      id: "t16-5-nightmare-map-search",
+      activity: "nightmare_maps",
+      searchSnippets: [{
+        id: "t16-5-nightmare-map-regex",
+        label: "T16.5 / Nightmare map search string",
+        surface: "in_game_search",
+        content: '!tanc|ce c|efl|fe a|r at|ur$|efe|vola|r li|tiles$|acl|non|gen|get" "y: r" !tified',
+        sourceIds: ["thy-srs-guardian"],
+      }],
+    });
+  });
+
+  it.each([
+    ["unknown source", { id: "orphan", label: "Orphaned string", surface: "in_game_search", content: "text", sourceIds: ["missing"] }],
+    ["unsupported surface", { id: "bad-surface", label: "Unsupported string", surface: "shell_command", content: "text", sourceIds: ["wiki"] }],
+    ["duplicate ids", { id: "map-roll", label: "Duplicate string", surface: "in_game_search", content: "text", sourceIds: ["wiki"] }],
+  ])("rejects guide search snippets with %s", (_reason, snippet) => {
+    const invalidSnippet = snippet as Record<string, unknown>;
+    const pack = {
+      id: "test",
+      game: "poe1",
+      patch: "3.29",
+      contentVersion: "1",
+      sources: [{ id: "wiki", title: "Wiki", url: "https://example.com" }],
+      progressionPlans: [{
+        id: "plan",
+        title: "Plan",
+        appliesWhen: { ascendancy: "Guardian" },
+        readinessProfiles: [{
+          id: "profile",
+          title: "Profile",
+          activity: "nightmare_maps",
+          claimType: "guide_requirements",
+          summary: "Summary",
+          sourceIds: ["wiki"],
+          checks: [{ id: "check", type: "player_check", label: "Check", sourceIds: ["wiki"] }],
+          searchSnippets: snippet.id === "map-roll" ? [
+            { id: "map-roll", label: "Existing", surface: "in_game_search", content: "existing", sourceIds: ["wiki"] },
+            invalidSnippet,
+          ] : [invalidSnippet],
+        }],
+      }],
+    };
+
+    expect(() => parsePoe1RouteKnowledgePack(JSON.stringify(pack))).toThrow();
   });
 
   it("accepts allowlisted PoB metric thresholds and rejects unknown metrics or invalid bounds", () => {
