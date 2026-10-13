@@ -18,6 +18,7 @@
 6. If evidence is absent or a reviewed guide does not match, show the unknown and available next action instead of inventing advice.
 7. Keep human-readable evidence and requirements visible; tuck opaque machine references into a disclosure labeled "Technical reference."
 8. Keep a player's completion check-in visually and semantically separate from the evidence-derived route status. Preserve the step and source-data versions in local history, and label the note as unverified by the game.
+9. When comparing saved ACTIVE and target PoB equipment, label each side by its import role and show modifier-like lines only when both bounded item records are complete. Compare text after whitespace and case normalization, preserve the original line, and label the result as an observation. Never map these lines to affix tiers, build value, live character gear, or an upgrade without reviewed patch-specific rules.
 
 ## First route
 

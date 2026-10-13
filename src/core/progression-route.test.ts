@@ -995,6 +995,11 @@ describe("buildProgressionRoute", () => {
         relation: "changed",
         activeItem: { itemLevel: 76, modifierLines: ["+74 to maximum Life", "+36% to Lightning Resistance"] },
         targetItem: { itemLevel: 82, modifierLines: ["+92 to maximum Life", "+41% to Lightning Resistance"] },
+        modifierLineComparison: {
+          status: "compared",
+          targetOnly: ["+92 to maximum Life", "+41% to Lightning Resistance"],
+          activeOnly: ["+74 to maximum Life", "+36% to Lightning Resistance"],
+        },
       },
     });
     expect(comparison?.action).toContain("no affix-tier or build-value calculation proves the target is better");

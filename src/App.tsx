@@ -61,6 +61,7 @@ import { AtlasTreesPage } from "./components/AtlasTreesPage";
 import { ExplanationPanel } from "./components/ExplanationPanel";
 import { RouteExamplePreview } from "./components/RouteExamplePreview";
 import { RouteDiagnosisSummary, ROUTE_DIAGNOSIS_STATUS_LABELS } from "./components/RouteDiagnosisSummary";
+import { EquipmentModifierLineDiff } from "./components/EquipmentModifierLineDiff";
 import { BuildGoalReview } from "./components/BuildGoalReview";
 import { ProgressionPlanSelection } from "./components/ProgressionPlanSelection";
 import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
@@ -2246,6 +2247,7 @@ export default function App() {
                             {selectedRouteStep.equipmentComparison.targetItem && <EquipmentItemFacts facts={selectedRouteStep.equipmentComparison.targetItem} />}
                           </div>
                         </div>
+                        <EquipmentModifierLineDiff comparison={selectedRouteStep.equipmentComparison.modifierLineComparison} />
                         <p className="equipment-comparison-note">PoB item levels, quality, sockets, display properties, flags, and modifier-like lines are included when available. They are not normalized to affix tiers or evaluated for this build, and the route does not read live character gear; it cannot claim that one item is an upgrade.</p>
                       </div>
                     )}

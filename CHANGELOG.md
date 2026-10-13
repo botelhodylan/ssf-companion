@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Compare modifier-like item detail lines from saved ACTIVE and target PoB equipment by slot when both imported records are complete; show text differences without claiming affix identity or upgrade value.
 - Add local per-build controls to include or set aside imported and player-pinned goals, set their route/loot priority from 1 to 5, and restore source defaults. Feed pinned goals into the route and keep imported build manifests unchanged.
 - Allow equally specific guide variants and ask the player to choose one per target build and route-pack version; withhold unselected path checkpoints, Atlas strategies, and coverage, keep exact item-goal routes independent, and reset the choice when pack content changes.
 - Clarify route goal rankings with the named goal and priority, show confidence and available guide provenance for data-needed focus steps, and keep the route-details announcement distinct from the diagnosis update.
