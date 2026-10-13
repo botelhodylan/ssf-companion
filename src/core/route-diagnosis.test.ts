@@ -53,6 +53,34 @@ function citedStep(overrides: Partial<ProgressionRouteStep> = {}): ProgressionRo
   });
 }
 
+function activityCheckpoint(
+  id: string,
+  order: number,
+  status: ProgressionRouteStep["status"] = "ready",
+  requiredData: ProgressionRouteStep["requiredData"] = [],
+): ProgressionRouteStep {
+  return makeStep({
+    id,
+    order,
+    kind: "progression_checkpoint",
+    status,
+    requiredData,
+    evidence: [{ source: "route_knowledge_pack", version: "guide@3.29.0", title: "Build guide", detail: "Guide checkpoint." }],
+    routeKnowledgeRef: { type: "progression_checkpoint", progressionPlanId: "guide-plan", id },
+    progressionCheckpoint: {
+      id,
+      level: 80,
+      title: id,
+      objective: "Follow the guide checkpoint.",
+      steps: ["Review the exact guide steps."],
+      sourceIds: ["guide"],
+      planName: "Target build guide",
+      isNextCheckpoint: false,
+      origin: "route_pack",
+    },
+  });
+}
+
 const goal = (id: string, priority: ItemGoal["priority"]): ItemGoal => ({
   id,
   kind: "equip",
@@ -93,7 +121,104 @@ describe("build-aware route diagnosis", () => {
       status: "actionable",
       focusStep: { id: "activity-action" },
       reason: expect.stringContaining("Five-link main skill is below its guide check"),
+      rankedActivityGaps: [{ id: "six-link", status: "actionable", routeOptions: [{ id: "activity-action" }] }],
     });
+  });
+
+  it("ranks only confirmed ACTIVE activity gaps by route availability and preserves guide order within each group", () => {
+    const profile: ReadinessProfileAssessment = {
+      id: "ranked-profile",
+      title: "Red maps",
+      activity: "red_maps",
+      claimType: "guide_requirements",
+      summary: "Guide-backed target.",
+      sourceIds: ["guide"],
+      comparedWith: "active_build_snapshot",
+      checks: [
+        {
+          id: "blocked-check",
+          type: "pob_metric_at_least",
+          metric: "life",
+          minimum: 5000,
+          label: "Life input check",
+          sourceIds: ["guide"],
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "guide-plan", id: "blocked-route" }],
+          status: "below",
+        },
+        {
+          id: "uncovered-check",
+          type: "pob_metric_at_least",
+          metric: "armour",
+          minimum: 10000,
+          label: "Uncovered armor check",
+          sourceIds: ["guide"],
+          status: "below",
+        },
+        {
+          id: "first-ready-check",
+          type: "pob_metric_at_least",
+          metric: "life",
+          minimum: 6000,
+          label: "First ready check",
+          sourceIds: ["guide"],
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "guide-plan", id: "first-ready-route" }],
+          status: "below",
+          targetComparison: { role: "NEXT", buildName: "Target", status: "matches" },
+        },
+        {
+          id: "second-ready-check",
+          type: "pob_metric_at_least",
+          metric: "armour",
+          minimum: 12000,
+          label: "Second ready check",
+          sourceIds: ["guide"],
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "guide-plan", id: "second-ready-route" }],
+          status: "below",
+          targetComparison: { role: "NEXT", buildName: "Target", status: "not_assessed" },
+        },
+        {
+          id: "unknown-check",
+          type: "pob_metric_at_least",
+          metric: "evasion",
+          minimum: 10000,
+          label: "Unknown check",
+          sourceIds: ["guide"],
+          status: "not_assessed",
+        },
+        {
+          id: "manual-check",
+          type: "player_check",
+          label: "Manual map check",
+          sourceIds: ["guide"],
+          status: "player_check",
+        },
+      ],
+    };
+    const steps = [
+      activityCheckpoint("blocked-route", 1, "needs_personal_data", [
+        { category: "personal", key: "character", description: "Import current character data." },
+      ]),
+      activityCheckpoint("second-ready-route", 2),
+      activityCheckpoint("first-ready-route", 3),
+    ];
+
+    const result = diagnoseProgressionRoute(makeRoute(steps, [profile]), [], profile.id);
+
+    expect(result.rankedActivityGaps.map(({ id, status }) => [id, status])).toEqual([
+      ["first-ready-check", "actionable"],
+      ["second-ready-check", "actionable"],
+      ["blocked-check", "needs_data"],
+      ["uncovered-check", "uncovered"],
+    ]);
+    expect(result.focusStep?.id).toBe("first-ready-route");
+    expect(result.rankedActivityGaps[0]?.check.targetComparison?.status).toBe("matches");
+    expect(result.rankedActivityGaps[1]?.check.targetComparison?.status).toBe("not_assessed");
+    expect(result.rankedActivityGaps[2]).toMatchObject({
+      routeOptions: [{ id: "blocked-route" }],
+      missingRequirements: [{ key: "character" }],
+    });
+    expect(result.rankedActivityGaps.map(({ id }) => id)).not.toContain("unknown-check");
+    expect(result.rankedActivityGaps.map(({ id }) => id)).not.toContain("manual-check");
   });
 
   it("does not substitute a general route action when the selected activity gap has no linked action", () => {
@@ -120,6 +245,7 @@ describe("build-aware route diagnosis", () => {
 
     expect(result.status).toBe("uncovered");
     expect(result.focusStep).toBeUndefined();
+    expect(result.rankedActivityGaps).toMatchObject([{ id: "defense", status: "uncovered" }]);
     expect(result.reason).toContain("Uber target");
     expect(result.reason).toContain("no available, linked SSF action");
   });

@@ -25,8 +25,8 @@ export type ReadinessProfileAssessment = Omit<Poe1ReadinessProfile, "checks"> & 
   readonly checks: readonly ReadinessCheckAssessment[];
 };
 
-type ReadinessLinkedRouteStep = Pick<ProgressionRouteStep, "id" | "title" | "routeKnowledgeRef" | "kind" | "status" | "goalId">;
 type NonActiveBuild = BuildManifest & { readonly role: Exclude<BuildRole, "ACTIVE"> };
+type ReadinessLinkedRouteStep = Pick<ProgressionRouteStep, "id" | "title" | "routeKnowledgeRef" | "kind" | "status" | "goalId">;
 
 function isNonActiveBuild(build: BuildManifest | undefined): build is NonActiveBuild {
   return build !== undefined && build.role !== "ACTIVE";
@@ -40,10 +40,10 @@ function sameRouteReference(left: Poe1RouteKnowledgeReference, right: Poe1RouteK
 }
 
 /** Resolve only the exact knowledge-pack actions declared by a readiness check. */
-export function relatedRouteStepsForCheck(
+export function relatedRouteStepsForCheck<T extends ReadinessLinkedRouteStep>(
   check: Pick<Poe1ReadinessCheck, "routeReferences">,
-  routeSteps: readonly ReadinessLinkedRouteStep[],
-): readonly ReadinessLinkedRouteStep[] {
+  routeSteps: readonly T[],
+): readonly T[] {
   const coveredGearGoalIds = new Set(routeSteps.flatMap((step) =>
     step.kind === "gear_gap" && (step.status === "complete" || step.status === "already_aligned") && step.goalId
       ? [step.goalId]

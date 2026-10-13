@@ -33,6 +33,7 @@ const actionable: RouteDiagnosis = {
   status: "actionable",
   focusStep: sampleStepWithGuideEvidence,
   rankedGaps: [],
+  rankedActivityGaps: [],
   missingRequirements: [],
   reason: "Ranked by the highest-priority build goal with a cited route action in the loaded guide.",
 };
@@ -98,6 +99,65 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
   },
 ];
 
+const activityLifeRouteStep = {
+  ...sampleStepWithGuideEvidence,
+  id: "activity-life-route",
+  title: "Review the guide-linked life route",
+  action: "Review this source-linked route for the below Life guide check.",
+};
+
+const rankedActivityGaps: RouteDiagnosis["rankedActivityGaps"] = [
+  {
+    id: "activity-life",
+    check: {
+      id: "life",
+      type: "pob_metric_at_least",
+      metric: "life",
+      minimum: 6000,
+      label: "Life reference",
+      sourceIds: ["guide"],
+      status: "below",
+      observedText: "Saved ACTIVE PoB v2: Life 5,400 · guide threshold 6,000",
+      targetComparison: {
+        role: "NEXT",
+        buildName: "Red-map setup",
+        status: "matches",
+        observedText: "Saved NEXT PoB v2: Life 6,200 · guide threshold 6,000",
+      },
+    },
+    status: "actionable",
+    routeOptions: [
+      activityLifeRouteStep,
+      { ...sampleStepWithGuideEvidence, id: "activity-life-route-alt", title: "Review another linked route" },
+    ],
+    missingRequirements: [],
+    reason: "An exact guide-linked route is ready to review; alternatives are not efficiency-ranked.",
+  },
+  {
+    id: "activity-supports",
+    check: {
+      id: "supports",
+      type: "main_skill_support_count_at_least",
+      minimum: 5,
+      label: "Five-link main skill",
+      sourceIds: ["guide"],
+      status: "below",
+      observedText: "ACTIVE build: 4 main-skill supports · guide lists 5",
+    },
+    status: "needs_data",
+    routeOptions: [{
+      ...sampleStep,
+      id: "activity-support-input",
+      title: "Review the five-link main-skill setup",
+      action: "Import the current gem setup before treating this guide-linked route as supported.",
+      status: "needs_personal_data",
+      requiredData: [{ category: "personal", key: "gem-levels", description: "Import the current gem setup to confirm the route." }],
+    }],
+    missingRequirements: [{ category: "personal", key: "gem-levels", description: "Import the current gem setup to confirm the route." }],
+    reason: "The linked route needs current input before it can be treated as a supported action.",
+  },
+];
+
 export const ActionReady: Story = {
   args: { diagnosis: actionable },
 };
@@ -108,12 +168,24 @@ export const RankedBuildGoals: Story = {
   },
 };
 
+export const RankedActivityGaps: Story = {
+  args: {
+    diagnosis: {
+      ...actionable,
+      focusStep: activityLifeRouteStep,
+      reason: "Selected activity “Red maps”: Life reference is below its guide check and ranks first among the confirmed gaps with a ready route.",
+      rankedActivityGaps,
+    },
+  },
+};
+
 export const NeedsCurrentStage: Story = {
   args: {
     diagnosis: {
       status: "needs_data",
       focusStep: sampleStepWithGuideEvidence,
       rankedGaps: [],
+      rankedActivityGaps: [],
       missingRequirements: [{
         category: "personal",
         key: "current_progression_stage",
@@ -130,6 +202,7 @@ export const NoCitedAction: Story = {
       status: "uncovered",
       focusStep: sampleStep,
       rankedGaps: [],
+      rankedActivityGaps: [],
       missingRequirements: [],
       reason: "This target appears in the build, but the loaded route data has no cited acquisition or craft action for it yet.",
     },
@@ -141,6 +214,7 @@ export const NoOpenSteps: Story = {
     diagnosis: {
       status: "caught_up",
       rankedGaps: [],
+      rankedActivityGaps: [],
       missingRequirements: [],
       reason: "No open progression steps remain based on the supplied data. This is not an in-game completion check.",
     },
@@ -152,6 +226,7 @@ export const EmptyRoute: Story = {
     diagnosis: {
       status: "empty",
       rankedGaps: [],
+      rankedActivityGaps: [],
       missingRequirements: [],
       reason: "No progression route steps are available for this build yet.",
     },

@@ -36,6 +36,19 @@ const GAP_STATUS_LABEL = {
   uncovered: "No cited route",
 } as const;
 
+const ACTIVITY_GAP_STATUS_LABEL = {
+  actionable: "Cited route ready",
+  needs_data: "Route needs input",
+  uncovered: "No cited route",
+} as const;
+
+const READINESS_STATUS_LABEL = {
+  matches: "Meets guide check",
+  below: "Below guide check",
+  not_assessed: "Not assessed",
+  player_check: "Check in game",
+} as const;
+
 const INITIAL_GAP_COUNT = 3;
 
 function RankedGoalRow({
@@ -102,6 +115,80 @@ function RankedGoalRow({
   );
 }
 
+function RankedActivityGapRow({
+  gap,
+  rank,
+  focusedStepId,
+  onOpenStep,
+}: {
+  gap: RouteDiagnosis["rankedActivityGaps"][number];
+  rank: number;
+  focusedStepId?: string;
+  onOpenStep: (stepId: string) => void;
+}) {
+  const routeOptions = gap.routeOptions.filter((step) => step.id !== focusedStepId);
+  const firstMissing = gap.missingRequirements[0];
+  const target = gap.check.targetComparison;
+
+  return (
+    <li className={`route-diagnosis-gap route-diagnosis-gap-${gap.status} route-diagnosis-activity-gap`}>
+      <div className="route-diagnosis-gap-copy">
+        <div className="route-diagnosis-gap-heading">
+          <span className="route-diagnosis-gap-rank" aria-label={`Rank ${rank}`}>{rank}</span>
+          <strong>{gap.check.label}</strong>
+          <span className={`route-diagnosis-gap-state route-diagnosis-gap-state-${gap.status}`}>
+            {ACTIVITY_GAP_STATUS_LABEL[gap.status]}
+          </span>
+        </div>
+        <p className="route-diagnosis-activity-result">
+          <strong>Saved ACTIVE result:</strong> Below guide check
+          {gap.check.observedText ? <span>{` · ${gap.check.observedText}`}</span> : null}
+        </p>
+        {target && (
+          <p className="route-diagnosis-activity-result">
+            <strong>{`${target.role} target “${target.buildName}”: `}</strong>
+            {READINESS_STATUS_LABEL[target.status]}
+            {target.observedText ? <span>{` · ${target.observedText}`}</span> : null}
+          </p>
+        )}
+        <p className="route-diagnosis-gap-reason">{gap.reason}</p>
+        {gap.routeOptions.length > 1 && (
+          <p className="route-diagnosis-gap-options">
+            {gap.routeOptions.length} exact guide-linked route options are listed; the order does not compare efficiency.
+          </p>
+        )}
+        {firstMissing && (
+          <p className="route-diagnosis-gap-missing">
+            <strong>Still needed</strong>
+            <span>{firstMissing.description}</span>
+            {gap.missingRequirements.length > 1 && (
+              <span>+{gap.missingRequirements.length - 1} more inputs</span>
+            )}
+          </p>
+        )}
+      </div>
+      {routeOptions.length > 0 && (
+        <div className="route-diagnosis-activity-actions">
+          {routeOptions.map((step) => (
+            <button
+              className="button button-quiet route-diagnosis-gap-open"
+              type="button"
+              key={step.id}
+              aria-label={`Open route step: ${step.title}`}
+              onClick={() => onOpenStep(step.id)}
+            >
+              Open route step <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          ))}
+          {gap.routeOptions.some((step) => step.id === focusedStepId) && (
+            <span className="route-diagnosis-gap-options">Main route step is open above.</span>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
 export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisSummaryProps) {
   const focusStep = diagnosis.focusStep;
   const guideEvidence = focusStep?.evidence.find((evidence) => evidence.source === "route_knowledge_pack");
@@ -111,6 +198,8 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
     : undefined;
   const visibleGaps = diagnosis.rankedGaps.slice(0, INITIAL_GAP_COUNT);
   const additionalGaps = diagnosis.rankedGaps.slice(INITIAL_GAP_COUNT);
+  const visibleActivityGaps = diagnosis.rankedActivityGaps.slice(0, INITIAL_GAP_COUNT);
+  const additionalActivityGaps = diagnosis.rankedActivityGaps.slice(INITIAL_GAP_COUNT);
 
   return (
     <section
@@ -155,6 +244,41 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
           </button>
         )}
       </div>
+      {diagnosis.rankedActivityGaps.length > 0 && (
+        <div className="route-diagnosis-ranked" aria-labelledby="route-diagnosis-activity-heading">
+          <div className="route-diagnosis-ranked-heading">
+            <h3 id="route-diagnosis-activity-heading">Ranked activity gaps</h3>
+            <p>Confirmed below checks from the saved ACTIVE build come first when an exact cited route is ready, then when it needs input, then when the guide has no route. Target results are shown separately and do not affect this order.</p>
+          </div>
+          <ol className="route-diagnosis-gap-list">
+            {visibleActivityGaps.map((gap, index) => (
+              <RankedActivityGapRow
+                key={gap.id}
+                gap={gap}
+                rank={index + 1}
+                focusedStepId={focusStep?.id}
+                onOpenStep={onOpenStep}
+              />
+            ))}
+          </ol>
+          {additionalActivityGaps.length > 0 && (
+            <details className="route-diagnosis-more-gaps">
+              <summary>Show {additionalActivityGaps.length} more activity {additionalActivityGaps.length === 1 ? "gap" : "gaps"}</summary>
+              <ol className="route-diagnosis-gap-list" start={INITIAL_GAP_COUNT + 1}>
+                {additionalActivityGaps.map((gap, index) => (
+                  <RankedActivityGapRow
+                    key={gap.id}
+                    gap={gap}
+                    rank={INITIAL_GAP_COUNT + index + 1}
+                    focusedStepId={focusStep?.id}
+                    onOpenStep={onOpenStep}
+                  />
+                ))}
+              </ol>
+            </details>
+          )}
+        </div>
+      )}
       {diagnosis.rankedGaps.length > 0 && (
         <div className="route-diagnosis-ranked" aria-labelledby="route-diagnosis-ranked-heading">
           <div className="route-diagnosis-ranked-heading">

@@ -1,6 +1,6 @@
 import type { ItemGoal } from "./types";
 import type { ProgressionRoute, ProgressionRouteStep, RouteDataRequirement } from "./progression-route";
-import { relatedRouteStepsForCheck } from "./readiness-profile";
+import { relatedRouteStepsForCheck, type ReadinessCheckAssessment } from "./readiness-profile";
 
 export type RouteDiagnosisStatus = "actionable" | "needs_data" | "uncovered" | "caught_up" | "empty";
 
@@ -19,11 +19,23 @@ export interface RankedRouteGap {
   readonly reason: string;
 }
 
+export interface RankedActivityGap {
+  readonly id: string;
+  readonly check: ReadinessCheckAssessment & { readonly status: "below" };
+  readonly status: RankedRouteGapStatus;
+  /** Exact route-pack steps linked by the selected check; alternatives are not efficiency-ranked. */
+  readonly routeOptions: readonly ProgressionRouteStep[];
+  readonly missingRequirements: readonly RouteDataRequirement[];
+  readonly reason: string;
+}
+
 export interface RouteDiagnosis {
   readonly status: RouteDiagnosisStatus;
   readonly focusStep?: ProgressionRouteStep;
   /** Open, goal-level comparisons ordered by route availability and explicit goal priority. */
   readonly rankedGaps: readonly RankedRouteGap[];
+  /** Only selected-profile checks confirmed below by the saved ACTIVE setup, ordered by route availability. */
+  readonly rankedActivityGaps: readonly RankedActivityGap[];
   readonly missingRequirements: readonly RouteDataRequirement[];
   readonly reason: string;
 }
@@ -70,6 +82,44 @@ export function diagnoseProgressionRoute(
 
   const citedActions = route.steps.filter(isCitedAction);
   const selectedActivityProfile = route.readinessProfiles.find((profile) => profile.id === selectedActivityProfileId);
+  const isCitedActivityAction = (step: ProgressionRouteStep) =>
+    isCitedAction(step)
+    || (step.status === "ready"
+      && routePackEvidence(step)
+      && !isSupersededAcquisition(step)
+      && step.kind === "progression_checkpoint"
+      && step.progressionCheckpoint?.origin === "route_pack");
+  const activityStatusOrder: Record<RankedRouteGapStatus, number> = { actionable: 0, needs_data: 1, uncovered: 2 };
+  const rankedActivityGaps = selectedActivityProfile
+    ? selectedActivityProfile.checks.flatMap((check, order) => {
+      if (check.status !== "below") return [];
+      const belowCheck = check as RankedActivityGap["check"];
+      const linkedSteps = relatedRouteStepsForCheck(belowCheck, route.steps);
+      const readyOptions = linkedSteps.filter(isCitedActivityAction).sort((left, right) =>
+        left.order - right.order || left.id.localeCompare(right.id),
+      );
+      const blockedOptions = linkedSteps.filter((step) =>
+        step.requiredData.length > 0 || step.status.startsWith("needs_"),
+      ).sort((left, right) => left.order - right.order || left.id.localeCompare(right.id));
+      const status: RankedRouteGapStatus = readyOptions.length > 0
+        ? "actionable"
+        : blockedOptions.length > 0
+          ? "needs_data"
+          : "uncovered";
+      const routeOptions = status === "actionable" ? readyOptions : status === "needs_data" ? blockedOptions : [];
+      const missingRequirements = [...new Map(
+        routeOptions.flatMap((step) => step.requiredData)
+          .map((requirement) => [`${requirement.category}:${requirement.key}`, requirement] as const),
+      ).values()];
+      const reason = status === "actionable"
+        ? `${readyOptions.length} exact guide-linked route ${readyOptions.length === 1 ? "step is" : "steps are"} ready to review; alternatives are not efficiency-ranked.`
+        : status === "needs_data"
+          ? "The guide links this confirmed gap to a route, but that route needs input before it can be treated as a supported action."
+          : "The loaded guide has no open, cited route action for this below check yet.";
+      return [{ order, gap: { id: belowCheck.id, check: belowCheck, status, routeOptions, missingRequirements, reason } satisfies RankedActivityGap }];
+    }).sort((left, right) => activityStatusOrder[left.gap.status] - activityStatusOrder[right.gap.status] || left.order - right.order)
+      .map(({ gap }) => gap)
+    : [];
   const selectedTargetMatchNote = selectedActivityProfile
     && selectedActivityProfile.comparedWith === "active_build_snapshot"
     && selectedActivityProfile.checks.length > 0
@@ -146,41 +196,37 @@ export function diagnoseProgressionRoute(
   });
   if (selectedActivityProfile) {
     const belowChecks = selectedActivityProfile.checks.filter((check) => check.status === "below");
-    const linkedActivitySteps = belowChecks.flatMap((check) =>
-      relatedRouteStepsForCheck(check, route.steps).map((step) => ({ check, step })),
-    );
-    const linkedAction = linkedActivitySteps.find(({ step }) => citedActions.some((action) => action.id === step.id));
+    const nextActivityGap = rankedActivityGaps[0];
 
-    if (linkedAction) {
-      const focusStep = route.steps.find((step) => step.id === linkedAction.step.id)!;
+    if (nextActivityGap?.status === "actionable") {
+      const focusStep = nextActivityGap.routeOptions[0]!;
       return {
         status: "actionable",
         focusStep,
         rankedGaps,
+        rankedActivityGaps,
         missingRequirements: [],
-        reason: `Selected activity “${selectedActivityProfile.title}”: ${linkedAction.check.label} is below its guide check. This exact source-linked SSF route is available to review.`,
+        reason: `Selected activity “${selectedActivityProfile.title}”: ${nextActivityGap.check.label} is below its guide check and ranks first among the confirmed gaps with a ready route.`,
       };
     }
 
     if (belowChecks.length > 0) {
-      const blockedLinkedStep = linkedActivitySteps.find(({ step }) => {
-        const fullStep = route.steps.find((candidate) => candidate.id === step.id);
-        return fullStep !== undefined && (fullStep.requiredData.length > 0 || fullStep.status.startsWith("needs_"));
-      });
-      if (blockedLinkedStep) {
-        const focusStep = route.steps.find((step) => step.id === blockedLinkedStep.step.id)!;
+      if (nextActivityGap?.status === "needs_data") {
+        const focusStep = nextActivityGap.routeOptions[0]!;
         return {
           status: "needs_data",
           focusStep,
           rankedGaps,
-          missingRequirements: focusStep.requiredData,
-          reason: `Selected activity “${selectedActivityProfile.title}”: ${blockedLinkedStep.check.label} is below its guide check, but the linked route needs input before it can be treated as a supported action.`,
+          rankedActivityGaps,
+          missingRequirements: nextActivityGap.missingRequirements,
+          reason: `Selected activity “${selectedActivityProfile.title}”: ${nextActivityGap.check.label} is below its guide check, but the linked route needs input before it can be treated as a supported action.`,
         };
       }
-      const firstGap = belowChecks[0]!;
+      const firstGap = nextActivityGap?.check ?? belowChecks[0]!;
       return {
         status: "uncovered",
         rankedGaps,
+        rankedActivityGaps,
         missingRequirements: [],
         reason: `Selected activity “${selectedActivityProfile.title}”: ${firstGap.label} is below its guide check, but the loaded pack has no available, linked SSF action for this gap yet.`,
       };
@@ -192,6 +238,7 @@ export function diagnoseProgressionRoute(
       return {
         status: "needs_data",
         rankedGaps,
+        rankedActivityGaps,
         missingRequirements: [],
         reason: needsPlayerCheck
           ? `Selected activity “${selectedActivityProfile.title}” still has a guide condition to check in game. Review the marked player checks before treating this target as ready.`
@@ -232,6 +279,7 @@ export function diagnoseProgressionRoute(
       status: "actionable",
       focusStep: focusAction,
       rankedGaps,
+      rankedActivityGaps,
       missingRequirements: [],
       reason: `${selectedTargetMatchNote}${reason}`,
     };
@@ -242,6 +290,7 @@ export function diagnoseProgressionRoute(
     return {
       status: "empty",
       rankedGaps,
+      rankedActivityGaps,
       missingRequirements: [],
       reason: `${selectedTargetMatchNote}No progression route steps are available for this build yet.`,
     };
@@ -256,6 +305,7 @@ export function diagnoseProgressionRoute(
     return {
       status: "caught_up",
       rankedGaps,
+      rankedActivityGaps,
       missingRequirements: [],
       reason: `${selectedTargetMatchNote}No open progression steps remain based on the supplied data. This is not an in-game completion check.`,
     };
@@ -273,6 +323,7 @@ export function diagnoseProgressionRoute(
       status: "needs_data",
       focusStep,
       rankedGaps,
+      rankedActivityGaps,
       missingRequirements: focusStep.requiredData,
       reason: `${selectedTargetMatchNote}This step needs the following input before it can be treated as a supported action.`,
     };
@@ -282,6 +333,7 @@ export function diagnoseProgressionRoute(
     status: "uncovered",
     focusStep,
     rankedGaps,
+    rankedActivityGaps,
     missingRequirements: [],
     reason: `${selectedTargetMatchNote}${focusStep.goalId
       ? `This target appears in the build, but the loaded route data has no cited acquisition or craft action for ${focusStep.target ?? focusStep.title} yet.`

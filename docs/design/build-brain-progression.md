@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, and the first local patch-scoped modifier-reference resolver are implemented. The resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, and the ranked selected-activity gap summary are implemented. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -108,6 +108,21 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **Interpretation:** The resolver does not fetch data, assign build value, call a candidate an upgrade, or produce a craft route. Only reviewed records with approved local-use provenance can be returned as matched. Similar wording is not a match. Synthetic test fixtures exercise the contract; no unreviewed third-party game data is bundled.
 - **Acceptance:** Exact templates resolve only in the matching patch and item context; ambiguous candidates remain multiple; unmatched lines remain raw; item-level/value restrictions and missing context are explicit; invalid source references and unsupported template syntax are rejected; item class is retained from the imported PoB.
 - **Implementation status:** Resolver and parser coverage implemented. Connecting a rights-cleared patch snapshot to the route and exposing candidate details remain follow-up work.
+
+### Evaluation finding — selected-activity gaps need a clear order
+
+- **P2, H6 recognition / task success:** The selected activity changes the main route focus to one linked below-check action, while the full check list stays in guide-authored order. When several checks are below, players must scan the profile to find which gaps have a ready route and which lack a correction. This slows the core task of choosing an SSF action.
+- **Evidence:** `diagnoseProgressionRoute` selects one exact linked action; `ReadinessProfilePanel` lists every check but does not rank them. Existing checks already distinguish ACTIVE, target, below, missing, and player-confirmed states.
+- **What works:** Exact route references, ACTIVE-versus-target comparison, evidence links, and explicit uncovered states are already present; keep these contracts.
+- **Decision:** Rank only verified-below ACTIVE checks by route availability: ready cited route, linked route needing input, then no available cited action. Preserve guide check order within each group. Keep target PoB results visible but informational. Do not compare raw threshold distances across unlike units or present the order as build-impact or farming-efficiency scoring.
+
+### Current implementation slice — rank selected-activity gaps
+
+- **User need:** After choosing an activity, quickly identify each confirmed below-check and whether a reviewed SSF response exists.
+- **Scope:** Add a ranked activity-gap list to the route diagnosis summary. Each row carries the guide check, ACTIVE result, optional target result, exact open route options, missing route input, and evidence-coverage state.
+- **Ranking:** Ready exact cited actions first, linked actions that need data second, uncovered checks third; preserve the source guide's check order within each state. Not-assessed and player checks remain visible in the complete profile and are not recast as confirmed gaps.
+- **Acceptance:** Multiple below checks sort consistently; the same ready linked route still becomes the route focus; target comparison never changes rank or current-state diagnosis; route alternatives are not scored for efficiency; missing/uncovered states remain explicit; the list fits the existing route summary and 900px window.
+- **Implementation status:** Implemented in route diagnosis, the ranked activity summary, Storybook, unit coverage, and the readiness-route end-to-end flow. It remains an action-availability order; future work must add sourced impact/comfort reasoning before implying one gap matters more than another.
 
 ### Core journey
 
