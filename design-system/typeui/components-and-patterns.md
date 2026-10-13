@@ -29,6 +29,7 @@
 - Give every criterion a text result: **Matches guide check**, **Below guide check**, **Not assessed**, or **Check in game**. Use semantic color as a secondary cue.
 - Keep manual requirements visible beside machine-comparable checks. Do not collapse the checks into a readiness score or a claim that the character is comfortable for all content.
 - Keep the source link and check date adjacent to the profile. Use the established info color for provenance and existing green/amber/neutral states for result labels.
+- If a check has a source-reviewed guidance role, show its text label beside the ACTIVE result and explain that roles set the within-profile order. Keep role and route-availability state distinct; neither is an aggregate readiness score.
 
 ## First route
 

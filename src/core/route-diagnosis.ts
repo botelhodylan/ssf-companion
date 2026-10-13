@@ -1,6 +1,7 @@
 import type { ItemGoal } from "./types";
 import type { ProgressionRoute, ProgressionRouteStep, RouteDataRequirement } from "./progression-route";
 import { relatedRouteStepsForCheck, type ReadinessCheckAssessment } from "./readiness-profile";
+import type { Poe1ReadinessGuidanceRole } from "./poe1-route-pack";
 
 export type RouteDiagnosisStatus = "actionable" | "needs_data" | "uncovered" | "caught_up" | "empty";
 
@@ -34,7 +35,7 @@ export interface RouteDiagnosis {
   readonly focusStep?: ProgressionRouteStep;
   /** Open, goal-level comparisons ordered by route availability and explicit goal priority. */
   readonly rankedGaps: readonly RankedRouteGap[];
-  /** Only selected-profile checks confirmed below by the saved ACTIVE setup, ordered by route availability. */
+  /** Selected-profile gaps confirmed below by the saved ACTIVE setup, ordered by reviewed role then route availability. */
   readonly rankedActivityGaps: readonly RankedActivityGap[];
   readonly missingRequirements: readonly RouteDataRequirement[];
   readonly reason: string;
@@ -90,6 +91,12 @@ export function diagnoseProgressionRoute(
       && step.kind === "progression_checkpoint"
       && step.progressionCheckpoint?.origin === "route_pack");
   const activityStatusOrder: Record<RankedRouteGapStatus, number> = { actionable: 0, needs_data: 1, uncovered: 2 };
+  const guidanceRoleOrder: Record<Poe1ReadinessGuidanceRole, number> = {
+    target_gate: 0,
+    build_requirement: 1,
+    comfort_support: 2,
+    reference: 3,
+  };
   const rankedActivityGaps = selectedActivityProfile
     ? selectedActivityProfile.checks.flatMap((check, order) => {
       if (check.status !== "below") return [];
@@ -117,7 +124,16 @@ export function diagnoseProgressionRoute(
           ? "The guide links this confirmed gap to a route, but that route needs input before it can be treated as a supported action."
           : "The loaded guide has no open, cited route action for this below check yet.";
       return [{ order, gap: { id: belowCheck.id, check: belowCheck, status, routeOptions, missingRequirements, reason } satisfies RankedActivityGap }];
-    }).sort((left, right) => activityStatusOrder[left.gap.status] - activityStatusOrder[right.gap.status] || left.order - right.order)
+    }).sort((left, right) => {
+      const leftRole = left.gap.check.guidanceRole;
+      const rightRole = right.gap.check.guidanceRole;
+      if (leftRole !== undefined || rightRole !== undefined) {
+        const roleOrder = (leftRole === undefined ? 4 : guidanceRoleOrder[leftRole])
+          - (rightRole === undefined ? 4 : guidanceRoleOrder[rightRole]);
+        if (roleOrder !== 0) return roleOrder;
+      }
+      return activityStatusOrder[left.gap.status] - activityStatusOrder[right.gap.status] || left.order - right.order;
+    })
       .map(({ gap }) => gap)
     : [];
   const selectedTargetMatchNote = selectedActivityProfile
@@ -196,33 +212,45 @@ export function diagnoseProgressionRoute(
   });
   if (selectedActivityProfile) {
     const belowChecks = selectedActivityProfile.checks.filter((check) => check.status === "below");
-    const nextActivityGap = rankedActivityGaps[0];
+    const nextActionableActivityGap = rankedActivityGaps.find((gap) => gap.status === "actionable");
+    const nextNeedsDataActivityGap = rankedActivityGaps.find((gap) => gap.status === "needs_data");
+    const highestRankedActivityGap = rankedActivityGaps[0];
 
-    if (nextActivityGap?.status === "actionable") {
-      const focusStep = nextActivityGap.routeOptions[0]!;
+    if (nextActionableActivityGap) {
+      const focusStep = nextActionableActivityGap.routeOptions[0]!;
+      const hasHigherRankedUncoveredGap = highestRankedActivityGap !== nextActionableActivityGap
+        && highestRankedActivityGap !== undefined
+        && highestRankedActivityGap.check.guidanceRole !== undefined
+        && (highestRankedActivityGap.status !== "actionable"
+          || (nextActionableActivityGap.check.guidanceRole !== undefined
+            && guidanceRoleOrder[highestRankedActivityGap.check.guidanceRole]
+              < guidanceRoleOrder[nextActionableActivityGap.check.guidanceRole]));
+      const reason = hasHigherRankedUncoveredGap
+        ? `${highestRankedActivityGap.check.label} is the highest guide-role gap, but has no ready cited route. Opening ${nextActionableActivityGap.check.label}, the highest-ranked gap with a ready route.`
+        : `Selected activity “${selectedActivityProfile.title}”: ${nextActionableActivityGap.check.label} is below its guide check and ranks first among confirmed gaps with a ready route.`;
       return {
         status: "actionable",
         focusStep,
         rankedGaps,
         rankedActivityGaps,
         missingRequirements: [],
-        reason: `Selected activity “${selectedActivityProfile.title}”: ${nextActivityGap.check.label} is below its guide check and ranks first among the confirmed gaps with a ready route.`,
+        reason,
       };
     }
 
     if (belowChecks.length > 0) {
-      if (nextActivityGap?.status === "needs_data") {
-        const focusStep = nextActivityGap.routeOptions[0]!;
+      if (nextNeedsDataActivityGap) {
+        const focusStep = nextNeedsDataActivityGap.routeOptions[0]!;
         return {
           status: "needs_data",
           focusStep,
           rankedGaps,
           rankedActivityGaps,
-          missingRequirements: nextActivityGap.missingRequirements,
-          reason: `Selected activity “${selectedActivityProfile.title}”: ${nextActivityGap.check.label} is below its guide check, but the linked route needs input before it can be treated as a supported action.`,
+          missingRequirements: nextNeedsDataActivityGap.missingRequirements,
+          reason: `Selected activity “${selectedActivityProfile.title}”: ${nextNeedsDataActivityGap.check.label} is below its guide check, but the linked route needs input before it can be treated as a supported action.`,
         };
       }
-      const firstGap = nextActivityGap?.check ?? belowChecks[0]!;
+      const firstGap = highestRankedActivityGap?.check ?? belowChecks[0]!;
       return {
         status: "uncovered",
         rankedGaps,

@@ -88,6 +88,7 @@
               "minimum": 90,
               "label": "Level 90 build snapshot",
               "rationale": "The guide lists this checkpoint at level 90.",
+              "guidanceRole": "target_gate",
               "sourceIds": ["thy-srs-guardian"]
             },
             {
@@ -96,6 +97,7 @@
               "minimum": 4,
               "label": "Five-link main skill",
               "rationale": "The guide's checkpoint pairs this level with a five-link.",
+              "guidanceRole": "target_gate",
               "sourceIds": ["thy-srs-guardian"]
             },
             {
@@ -103,6 +105,7 @@
               "type": "player_check",
               "label": "Confirm two Voidstones earned",
               "rationale": "Boss completion is not included in the imported build snapshot.",
+              "guidanceRole": "target_gate",
               "sourceIds": ["thy-srs-guardian"]
             }
           ]
@@ -121,6 +124,7 @@
               "minimum": 5,
               "label": "Six-link main skill",
               "rationale": "The guide lists a six-link for this setup.",
+              "guidanceRole": "build_requirement",
               "sourceIds": ["thy-srs-guardian"],
               "routeReferences": [
                 {
@@ -136,6 +140,7 @@
               "minimum": 20,
               "label": "Main-skill supports at 20% quality",
               "rationale": "The guide calls for 20%-quality support gems. This check compares only quality values present in the ACTIVE PoB's main-skill group.",
+              "guidanceRole": "build_requirement",
               "sourceIds": ["thy-srs-guardian"]
             },
             {
@@ -143,6 +148,7 @@
               "type": "player_check",
               "label": "Review the guide's spectre setup",
               "rationale": "The guide asks for decent spectres; this PoB import does not establish which spectre bodies are actually available in game.",
+              "guidanceRole": "build_requirement",
               "sourceIds": ["thy-srs-guardian"]
             }
           ]
@@ -160,6 +166,7 @@
               "type": "player_check",
               "label": "Review rolled map modifiers with the guide's search string",
               "rationale": "The search string is source-authored text; SSF Companion does not interpret a map roll or decide whether it is safe for the current character.",
+              "guidanceRole": "reference",
               "sourceIds": ["thy-srs-guardian"]
             }
           ],

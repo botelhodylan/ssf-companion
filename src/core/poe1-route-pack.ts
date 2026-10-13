@@ -206,10 +206,29 @@ export interface Poe1GuideSearchSnippet {
   readonly sourceIds: readonly string[];
 }
 
+/** Source-reviewed role for ranking below-checks within one selected activity profile. */
+export const POE1_READINESS_GUIDANCE_ROLES = [
+  "target_gate",
+  "build_requirement",
+  "comfort_support",
+  "reference",
+] as const;
+
+export type Poe1ReadinessGuidanceRole = typeof POE1_READINESS_GUIDANCE_ROLES[number];
+
+export const POE1_READINESS_GUIDANCE_ROLE_LABELS: Readonly<Record<Poe1ReadinessGuidanceRole, string>> = {
+  target_gate: "Target gate",
+  build_requirement: "Build requirement",
+  comfort_support: "Comfort support",
+  reference: "Reference",
+};
+
 export type Poe1ReadinessCheck = {
   readonly id: string;
   readonly label: string;
   readonly rationale?: string;
+  /** Source-reviewed significance; used only to order gaps inside this guide profile. */
+  readonly guidanceRole?: Poe1ReadinessGuidanceRole;
   readonly sourceIds: readonly string[];
   /** Optional exact route-pack entries to open when this check is below its requirement. */
   readonly routeReferences?: readonly Poe1ReadinessRouteReference[];
@@ -756,6 +775,10 @@ function parseReadinessProfiles(
         throw new Error(`${label}[${index}].checks[${checkIndex}].type is not supported.`);
       }
       const type = check.type as Poe1ReadinessCheck["type"];
+      if (check.guidanceRole !== undefined
+        && (typeof check.guidanceRole !== "string" || !POE1_READINESS_GUIDANCE_ROLES.includes(check.guidanceRole as Poe1ReadinessGuidanceRole))) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].guidanceRole is not supported.`);
+      }
       const minimum = type === "player_check" ? undefined : check.minimum;
       const metric = type === "pob_metric_at_least" ? check.metric : undefined;
       if (type === "pob_metric_at_least" && (typeof metric !== "string" || !POB_CALCULATED_METRICS.includes(metric as PobCalculatedMetric))) {
@@ -809,6 +832,7 @@ function parseReadinessProfiles(
         id: checkId,
         label: boundedText(check.label, `${label}[${index}].checks[${checkIndex}].label`, 200),
         ...(check.rationale === undefined ? {} : { rationale: boundedText(check.rationale, `${label}[${index}].checks[${checkIndex}].rationale`, 1_000) }),
+        ...(check.guidanceRole === undefined ? {} : { guidanceRole: check.guidanceRole as Poe1ReadinessGuidanceRole }),
         sourceIds: sourceIds(check.sourceIds, `${label}[${index}].checks[${checkIndex}].sourceIds`, knownSources),
         ...(routeReferences.length ? { routeReferences } : {}),
       };

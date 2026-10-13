@@ -275,6 +275,7 @@
               "minimum": 7000,
               "label": "7,000+ Life guide reference",
               "rationale": "Pohx lists 7k+ Life in the Chieftain defensive profile. This is one source reference, not a standalone T16 readiness threshold.",
+              "guidanceRole": "reference",
               "sourceIds": ["pohx-rf-faq"]
             },
             {
@@ -282,6 +283,7 @@
               "type": "player_check",
               "label": "Review the other Chieftain defense layers",
               "rationale": "Beyond the separately shown Life reference, Pohx lists 1k+ Life Regeneration, 90% maximum elemental resistances, capped block and spell block with recovery, 5+ Endurance Charges, freeze and ignite immunity, shock resistance, 30% reduced critical damage taken, physical damage-over-time mitigation from Cloak of Flame, and Flesh and Stone. SSF Companion does not assess these layers from the saved PoB.",
+              "guidanceRole": "comfort_support",
               "sourceIds": ["pohx-rf-faq"]
             },
             {
@@ -289,6 +291,7 @@
               "type": "player_check",
               "label": "Review rolled map modifiers against the RF cautions",
               "rationale": "Pohx warns against No Regeneration, reduced recovery in yellow/red maps, and reduced maximum elemental resistance; reduced aura effect is also listed as a mod to avoid. Elemental Weakness depends on having enough overcapped resistance.",
+              "guidanceRole": "comfort_support",
               "sourceIds": ["pohx-rf-faq"]
             }
           ]
@@ -308,6 +311,7 @@
               "minimum": 120,
               "label": "120% uncapped Fire Resistance",
               "rationale": "Compare PoB's total resistance before the cap; capped Fire Resistance alone cannot show this requirement.",
+              "guidanceRole": "target_gate",
               "sourceIds": ["pohx-rf-faq"],
               "routeReferences": [
                 {
@@ -322,6 +326,7 @@
               "type": "player_check",
               "label": "Confirm the uncapped Fire Resistance regeneration mastery",
               "rationale": "The FAQ calls for the Fire Mastery that regenerates 1 Life per 1 uncapped Fire Resistance. This app does not yet verify that allocated passive in the saved PoB tree or in game.",
+              "guidanceRole": "target_gate",
               "sourceIds": ["pohx-rf-faq"]
             },
             {
@@ -329,6 +334,7 @@
               "type": "player_check",
               "label": "Review RF sustain in the matching level-17 setup before switching",
               "rationale": "Pohx directs players to check PoB for more information. Meeting the listed resistance and mastery conditions is not an app-verified guarantee of comfortable play.",
+              "guidanceRole": "target_gate",
               "sourceIds": ["pohx-rf-faq"]
             }
           ]

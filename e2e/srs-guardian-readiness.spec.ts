@@ -126,7 +126,10 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await activityTarget.selectOption("four-voidstone-setup");
   await expect(panel.locator(".route-readiness-profile")).toHaveCount(1);
   await expect(panel.locator(".route-readiness-profile").first()).toContainText("4-Voidstone boss setup");
-  await expect(page.locator(".route-diagnosis-summary")).toContainText("Selected activity “4-Voidstone boss setup”: Six-link main skill is below its guide check, but the linked route needs input");
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  await expect(diagnosis).toContainText("Source-reviewed guide roles set significance");
+  await expect(diagnosis.locator(".route-diagnosis-activity-gap").first()).toContainText("Build requirement");
+  await expect(diagnosis).toContainText("Selected activity “4-Voidstone boss setup”: Six-link main skill is below its guide check, but the linked route needs input");
   await page.locator(".route-page").evaluate((element) => element.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("activity-target-diagnosis-1440x1000.png") });
   const savedActivityTargets = await page.evaluate(() => JSON.parse(localStorage.getItem("ssf-companion:route-activity-targets:v1") ?? "[]") as { profileId: string }[]);
@@ -139,7 +142,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await activityTarget.selectOption("four-voidstone-setup");
 
   await page.setViewportSize({ width: 900, height: 800 });
-  await activityTarget.scrollIntoViewIfNeeded();
+  await diagnosis.locator(".route-diagnosis-ranked").scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("activity-target-diagnosis-900x800.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await expect(mechanics).toContainText("The late energy-shield package has gear conditions");

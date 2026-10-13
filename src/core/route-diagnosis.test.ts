@@ -221,6 +221,60 @@ describe("build-aware route diagnosis", () => {
     expect(result.rankedActivityGaps.map(({ id }) => id)).not.toContain("manual-check");
   });
 
+  it("ranks guide-reviewed roles before route availability and still opens the highest actionable gap", () => {
+    const profile: ReadinessProfileAssessment = {
+      id: "role-ranked-profile",
+      title: "Boss setup",
+      activity: "pinnacle_boss",
+      claimType: "guide_requirements",
+      summary: "Source-reviewed role fixture.",
+      sourceIds: ["guide"],
+      comparedWith: "active_build_snapshot",
+      checks: [
+        { id: "comfort", type: "player_check", label: "Comfort check", sourceIds: ["guide"], guidanceRole: "comfort_support", status: "below" },
+        { id: "gate", type: "player_check", label: "Target gate", sourceIds: ["guide"], guidanceRole: "target_gate", status: "below" },
+        {
+          id: "build-needs-data",
+          type: "player_check",
+          label: "Build requirement needing input",
+          sourceIds: ["guide"],
+          guidanceRole: "build_requirement",
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "guide-plan", id: "blocked-route" }],
+          status: "below",
+        },
+        {
+          id: "build-ready",
+          type: "player_check",
+          label: "Build requirement with route",
+          sourceIds: ["guide"],
+          guidanceRole: "build_requirement",
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "guide-plan", id: "ready-route" }],
+          status: "below",
+        },
+        { id: "unclassified", type: "player_check", label: "Unclassified check", sourceIds: ["guide"], status: "below" },
+      ],
+    };
+    const steps = [
+      activityCheckpoint("blocked-route", 1, "needs_personal_data", [
+        { category: "personal", key: "character", description: "Import current character data." },
+      ]),
+      activityCheckpoint("ready-route", 2),
+    ];
+
+    const result = diagnoseProgressionRoute(makeRoute(steps, [profile]), [], profile.id);
+
+    expect(result.rankedActivityGaps.map(({ id }) => id)).toEqual([
+      "gate",
+      "build-ready",
+      "build-needs-data",
+      "comfort",
+      "unclassified",
+    ]);
+    expect(result.status).toBe("actionable");
+    expect(result.focusStep?.id).toBe("ready-route");
+    expect(result.reason).toContain("Target gate is the highest guide-role gap, but has no ready cited route");
+  });
+
   it("does not substitute a general route action when the selected activity gap has no linked action", () => {
     const profile: ReadinessProfileAssessment = {
       id: "uncovered-profile",
