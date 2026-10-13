@@ -11,6 +11,9 @@ Write in a calm, practical voice. Name the action or state first, then say what 
 - Describe confidence as completeness of supporting evidence, not probability of success; keep “Needs reviewed guide” and “Needs details + guide” consistent across route badges and explanations.
 - Make errors recoverable: state what failed, keep the user's input, and offer the next step.
 - Use “unknown” for absent personal data and “not reviewed/not matched” for game-data limits.
+- Label source observations as “creator-reported checkpoint” and author recommendations as “guide-stated requirements.”
+- Describe imported build comparisons as facts shown in the saved ACTIVE PoB. Say “check in game” for boss progress or setup details the import cannot observe.
+- Say “matches this guide check” or “below this guide check.” Avoid universal readiness scores when the profile covers only one guide and a few imported fields.
 
 ## Trust rules
 

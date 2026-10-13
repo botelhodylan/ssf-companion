@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ProgressionRouteStep } from "./progression-route";
+import { POE1_ROUTE_RULES_VERSION, type ProgressionRouteStep } from "./progression-route";
 import {
   latestRouteProgressEvent,
   MAX_ROUTE_PROGRESS_EVENTS,
@@ -19,7 +19,7 @@ const step: ProgressionRouteStep = {
   action: "Check the selected league stash for a Prismatic Ring.",
   confidence: "medium",
   dataVersion: {
-    routeRules: "poe1-route-v1.11.0",
+    routeRules: POE1_ROUTE_RULES_VERSION,
     buildManifestSchema: 1,
     progressionSnapshot: "local-character-1-atlas",
     stashSnapshot: null,
@@ -42,7 +42,7 @@ function snapshot(overrides: Partial<RouteProgressEventSnapshot> = {}): RoutePro
     characterName: "Example Ranger",
     buildName: "Winter Orb",
     game: "poe1",
-    routeRulesVersion: "poe1-route-v1.11.0",
+    routeRulesVersion: POE1_ROUTE_RULES_VERSION,
     step,
     ...overrides,
   };

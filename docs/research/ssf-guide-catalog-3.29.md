@@ -14,6 +14,12 @@
 
 The authoritative patch anchor for the scan is [GGG's 3.29.0 patch notes](https://www.pathofexile.com/forum/view-thread/3985332). Creator pages and community guides explain how a build was played; official patch notes determine whether a mechanic or rule changed in the named patch. The catalog does not assume that every guide page has been updated for every 3.29 hotfix.
 
+## First structured activity profile
+
+The public Thyworm SRS Guardian page is now represented in [`data/packs/thy-srs-guardian-3.29.json`](../../data/packs/thy-srs-guardian-3.29.json). The pack keeps the guide's level-90/five-link 2-Voidstone checkpoint distinct from its stated 4-Voidstone conditions (20%-quality support gems, a six-link, and decent spectres). The app compares level and main-skill support fields from an imported ACTIVE PoB, while Voidstone progress and the in-game spectre selection remain player checks. These checks describe this guide's path; they do not establish general comfort, defensive readiness, sustain, or a boss outcome.
+
+The guide page showed 119 favorites when reviewed, but that popularity signal is not included as build-quality evidence or an in-app ranking. The pack stores brief structured claims and a source link rather than guide prose, video media, or the creator's PoB payload.
+
 ## Build-brain findings
 
 1. **Content milestones are not level thresholds.** One guide labels two- and four-Voidstone setups by their gear and gem gates; another reports those milestones at different character levels and uses a separate later variant for Ubers. Keep character level, build configuration, content access, and comfort evidence as separate inputs.

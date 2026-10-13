@@ -37,6 +37,7 @@ function makeRoute(steps: readonly ProgressionRouteStep[]): ProgressionRoute {
     currentStage: "atlas",
     targetStage: "endgame",
     dataVersion: DATA_VERSION,
+    readinessProfiles: [],
     steps,
   };
 }

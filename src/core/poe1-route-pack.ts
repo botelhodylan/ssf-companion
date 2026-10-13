@@ -125,7 +125,43 @@ export interface Poe1ProgressionPlan {
   readonly coverage: readonly Poe1ProgressionCoverageClaim[];
   /** Build-specific, stage-scoped Atlas/farming strategy; distinct from a level checkpoint. */
   readonly atlasStrategies: readonly Poe1AtlasStrategyPlan[];
+  /** Activity-specific source claims and the facts that can be compared with an ACTIVE build snapshot. */
+  readonly readinessProfiles?: readonly Poe1ReadinessProfile[];
 }
+
+export type Poe1ReadinessActivity =
+  | "yellow_maps"
+  | "red_maps"
+  | "t16_farming"
+  | "pinnacle_boss"
+  | "uber_boss"
+  | "valdo_maps"
+  | "nightmare_maps"
+  | "farm_strategy"
+  | "other";
+
+export interface Poe1ReadinessProfile {
+  readonly id: string;
+  readonly title: string;
+  readonly activity: Poe1ReadinessActivity;
+  /** A creator checkpoint is an observed route milestone; requirements are guide-authored recommendations. */
+  readonly claimType: "creator_checkpoint" | "guide_requirements";
+  readonly summary: string;
+  readonly sourceIds: readonly string[];
+  readonly checks: readonly Poe1ReadinessCheck[];
+}
+
+export type Poe1ReadinessCheck = {
+  readonly id: string;
+  readonly label: string;
+  readonly rationale?: string;
+  readonly sourceIds: readonly string[];
+} & (
+  | { readonly type: "character_level_at_least"; readonly minimum: number }
+  | { readonly type: "main_skill_support_count_at_least"; readonly minimum: number }
+  | { readonly type: "main_skill_support_quality_at_least"; readonly minimum: number }
+  | { readonly type: "player_check" }
+);
 
 export const POE1_ROUTE_COVERAGE_DOMAINS = [
   "leveling",
@@ -250,6 +286,9 @@ const MAX_TEXT = 4_000;
 const MAX_YIELD_SAMPLES = 20;
 const MAX_QUANTITATIVE_VALUE = 1_000_000_000;
 const VALID_ROUTE_COVERAGE_DOMAINS = new Set<string>(POE1_ROUTE_COVERAGE_DOMAINS);
+const VALID_READINESS_ACTIVITIES = new Set<Poe1ReadinessActivity>([
+  "yellow_maps", "red_maps", "t16_farming", "pinnacle_boss", "uber_boss", "valdo_maps", "nightmare_maps", "farm_strategy", "other",
+]);
 
 type UnknownRecord = Record<string, unknown>;
 
@@ -516,6 +555,7 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     });
     const coverage = parseProgressionCoverage(input.coverage, knownSources, `progressionPlans[${index}].coverage`);
     const atlasStrategies = parseAtlasStrategyPlans(input.atlasStrategies, knownSources, `progressionPlans[${index}].atlasStrategies`);
+    const readinessProfiles = parseReadinessProfiles(input.readinessProfiles, knownSources, `progressionPlans[${index}].readinessProfiles`);
     return {
       id,
       name: boundedText(input.name, `progressionPlans[${index}].name`, 160),
@@ -523,6 +563,81 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
       checkpoints,
       coverage,
       atlasStrategies,
+      ...(input.readinessProfiles === undefined ? {} : { readinessProfiles }),
+    };
+  });
+}
+
+function parseReadinessProfiles(
+  value: unknown,
+  knownSources: ReadonlySet<string>,
+  label: string,
+): readonly Poe1ReadinessProfile[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 50) throw new Error(`${label} must be a list with at most 50 entries.`);
+  const profileIds = new Set<string>();
+  return value.map((rawProfile, index): Poe1ReadinessProfile => {
+    const profile = record(rawProfile, `${label}[${index}]`);
+    const profileId = boundedText(profile.id, `${label}[${index}].id`, 80);
+    if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(profileId) || profileIds.has(profileId)) {
+      throw new Error(`${label}[${index}].id is invalid or duplicated.`);
+    }
+    profileIds.add(profileId);
+    if (typeof profile.activity !== "string" || !VALID_READINESS_ACTIVITIES.has(profile.activity as Poe1ReadinessActivity)) {
+      throw new Error(`${label}[${index}].activity is not a supported activity.`);
+    }
+    if (profile.claimType !== "creator_checkpoint" && profile.claimType !== "guide_requirements") {
+      throw new Error(`${label}[${index}].claimType must be creator_checkpoint or guide_requirements.`);
+    }
+    if (!Array.isArray(profile.checks) || profile.checks.length === 0 || profile.checks.length > 20) {
+      throw new Error(`${label}[${index}].checks must contain between 1 and 20 entries.`);
+    }
+    const checkIds = new Set<string>();
+    const checks = profile.checks.map((rawCheck, checkIndex): Poe1ReadinessCheck => {
+      const check = record(rawCheck, `${label}[${index}].checks[${checkIndex}]`);
+      const checkId = boundedText(check.id, `${label}[${index}].checks[${checkIndex}].id`, 80);
+      if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(checkId) || checkIds.has(checkId)) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].id is invalid or duplicated.`);
+      }
+      checkIds.add(checkId);
+      if (typeof check.type !== "string" || ![
+        "character_level_at_least",
+        "main_skill_support_count_at_least",
+        "main_skill_support_quality_at_least",
+        "player_check",
+      ].includes(check.type)) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].type is not supported.`);
+      }
+      const type = check.type as Poe1ReadinessCheck["type"];
+      const minimum = type === "player_check" ? undefined : check.minimum;
+      const minimumAllowed = type === "main_skill_support_quality_at_least" ? 0 : 1;
+      const maximum = type === "character_level_at_least" ? 100
+        : type === "main_skill_support_count_at_least" ? 10
+          : type === "main_skill_support_quality_at_least" ? 100
+            : undefined;
+      if (minimum !== undefined && (!Number.isInteger(minimum) || Number(minimum) < minimumAllowed || Number(minimum) > Number(maximum))) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is outside its supported range.`);
+      }
+      if (type !== "player_check" && minimum === undefined) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is required.`);
+      }
+      const common = {
+        id: checkId,
+        label: boundedText(check.label, `${label}[${index}].checks[${checkIndex}].label`, 200),
+        ...(check.rationale === undefined ? {} : { rationale: boundedText(check.rationale, `${label}[${index}].checks[${checkIndex}].rationale`, 1_000) }),
+        sourceIds: sourceIds(check.sourceIds, `${label}[${index}].checks[${checkIndex}].sourceIds`, knownSources),
+      };
+      if (type === "player_check") return { ...common, type };
+      return { ...common, type, minimum: Number(minimum) } as Poe1ReadinessCheck;
+    });
+    return {
+      id: profileId,
+      title: boundedText(profile.title, `${label}[${index}].title`, 200),
+      activity: profile.activity as Poe1ReadinessActivity,
+      claimType: profile.claimType,
+      summary: boundedText(profile.summary, `${label}[${index}].summary`, 1_000),
+      sourceIds: sourceIds(profile.sourceIds, `${label}[${index}].sourceIds`, knownSources),
+      checks,
     };
   });
 }

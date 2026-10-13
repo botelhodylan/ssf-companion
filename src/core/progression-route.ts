@@ -3,8 +3,9 @@ import { countStashMatches, type StashCoverage } from "./stash-snapshot";
 import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeDataset } from "./passive-tree-data";
 import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan } from "./poe1-route-pack";
 import type { BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
+import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.11.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.12.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -221,6 +222,7 @@ export interface ProgressionRoute {
   readonly currentStage: ProgressionStage | "unknown";
   readonly targetStage: ProgressionStage;
   readonly dataVersion: ProgressionRouteDataVersion;
+  readonly readinessProfiles: readonly ReadinessProfileAssessment[];
   readonly steps: readonly ProgressionRouteStep[];
 }
 
@@ -719,6 +721,10 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     currentStage: progression.stage,
     targetStage: build.progressionStage,
     dataVersion,
+    readinessProfiles: evaluateReadinessProfiles(
+      matchedProgressionPlans.flatMap((plan) => plan.readinessProfiles ?? []),
+      currentBuild,
+    ),
     steps,
   };
 }
