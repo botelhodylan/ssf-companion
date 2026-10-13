@@ -66,6 +66,15 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **Acceptance:** A non-main-only change creates a review step; the inspector shows exact ACTIVE and target groups, including source enabled-state facts; reordered or relabeled identical groups do not create false differences; unknown skill purpose and missing progression guidance remain explicit; the detail fits at the 900px minimum width.
 - **Implementation status:** Implemented. Unit tests cover non-main-only changes, unknown gem classification, new-name data requirements, and label/order-only equality; the Electron workflow checks desktop and 900px inspector layout.
 
+### Current implementation slice — bounded item-roll comparison
+
+- **Gap observed:** Complete ACTIVE and target item text can expose two different raw lines for the same stat pattern, leaving players to match the values manually. An exact-string-only view makes a changed roll look like an unrelated removal and addition.
+- **User need:** See which imported item lines have the same wording but different numeric values, without the app pretending it knows an affix tier or whether the target is better.
+- **Scope:** Match exact normalized lines first. Pair a remaining numeric-line pattern only when the wording, signs, units, and number count match and there is exactly one candidate on each side. Preserve original text and leave repeated/ambiguous lines in the existing side-only lists.
+- **Interpretation:** This is a comparison of saved PoB item text. It does not confirm current character gear, parse affix IDs, evaluate build value, or produce a farm/craft recommendation.
+- **Acceptance:** Unique roll changes appear together under explicit ACTIVE/target labels; duplicate patterns, sign/unit differences, partial item text, and unmatched wording stay unresolved or in the raw side-only lists; the result never labels an item an upgrade.
+- **Implementation status:** Implemented with deterministic matching and a paired row that stacks at the minimum window width. This is a generic observation step, not broad build-mechanics understanding.
+
 ### Current implementation slice — guide-authored build mechanics
 
 - **User need:** Players need the reason a guide's setup works, not just a list of required items or a level gate.

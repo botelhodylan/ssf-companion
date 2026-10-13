@@ -1264,12 +1264,16 @@ describe("buildProgressionRoute", () => {
         targetItem: { itemLevel: 82, modifierLines: ["+92 to maximum Life", "+41% to Lightning Resistance"] },
         modifierLineComparison: {
           status: "compared",
-          targetOnly: ["+92 to maximum Life", "+41% to Lightning Resistance"],
-          activeOnly: ["+74 to maximum Life", "+36% to Lightning Resistance"],
+          targetOnly: [],
+          activeOnly: [],
+          sameWordingValueChanges: [
+            { activeLine: "+74 to maximum Life", targetLine: "+92 to maximum Life" },
+            { activeLine: "+36% to Lightning Resistance", targetLine: "+41% to Lightning Resistance" },
+          ],
         },
       },
     });
-    expect(comparison?.action).toContain("no affix-tier or build-value calculation proves the target is better");
+    expect(comparison?.action).toContain("no affix-tier or build-value calculation proves either item is better");
     expect(comparison?.requiredData).toContainEqual(expect.objectContaining({
       category: "curated",
       key: "poe1_item_modifier_and_build_value_rules",
@@ -1280,12 +1284,24 @@ describe("buildProgressionRoute", () => {
       currentBuild,
       progression: PROGRESSION,
     });
+    const rollOnlyDifference = buildProgressionRoute({
+      build: {
+        ...targetBuild,
+        equippedItems: [{ ...activeItem, itemId: "target-ring", modifierLines: ["+92 to maximum Life", "+41% to Lightning Resistance"] }],
+      },
+      currentBuild,
+      progression: PROGRESSION,
+    });
     const incompleteDetails = buildProgressionRoute({
       build: { ...targetBuild, equippedItems: [{ ...activeItem, detailTextComplete: false }] },
       currentBuild,
       progression: PROGRESSION,
     });
     expect(sameDetails.steps.some((step) => step.kind === "equipment_comparison")).toBe(false);
+    expect(rollOnlyDifference.steps.find((step) => step.kind === "equipment_comparison")?.equipmentComparison?.modifierLineComparison?.sameWordingValueChanges).toEqual([
+      { activeLine: "+74 to maximum Life", targetLine: "+92 to maximum Life" },
+      { activeLine: "+36% to Lightning Resistance", targetLine: "+41% to Lightning Resistance" },
+    ]);
     expect(incompleteDetails.steps.find((step) => step.kind === "equipment_comparison")?.equipmentComparison?.relation).toBe("unresolved");
   });
 
