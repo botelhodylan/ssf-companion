@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Suppress cited farming recommendations when an exact gear acquisition is already covered by a complete stash snapshot or aligned in the saved ACTIVE PoB; keep sourced crafts for acquired bases and unrelated open goals available.
 - Add the Path of Chores Luminary 3.29 guide as a partial source-backed progression example. Match it to Scion/Luminary builds with Flame Link enabled in the active skill set, add the guide's level-41 Sceptre-gamble checkpoint, and expose exact SSF routes for Nycta's Lantern and Enmity's Embrace.
 - Add source-reported acquisition chances to route data and calculate a player-budgeted cumulative estimate from equivalent attempts. Keep the cited per-attempt rate and assumptions distinct from craft calculations and sample-backed farm yields.
 - Extend progression selectors to require active imported skill names, and add `gambling` as an explicit acquisition method for guide-reported Sceptre gambles.
