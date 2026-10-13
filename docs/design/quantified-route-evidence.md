@@ -6,17 +6,17 @@
 
 ## Problem
 
-Route packs may eventually contain useful numbers, but a farm sample, a calculated craft probability, and a simulation are different kinds of evidence. Showing them with the same label or visual treatment could make a sample look like a universal drop rate or make a model look like a guaranteed outcome.
+Farm samples, calculated craft probabilities, and simulations are different kinds of evidence. Keep their method and scope clear while letting the player use the supplied estimate to make a decision.
 
 ## Decisions
 
 - Keep numeric evidence inside the selected route step so the player can read it with the relevant objective and prerequisites.
 - Show **observed farm samples**, **calculated craft estimates**, and **simulation results** as distinct evidence types.
 - Farm samples show outcome, total/mean and unit, sample size, league/mode/patch, strategy, collection method, conditions, observation date when supplied, and cited source links.
-- Calculated craft estimates show target outcome, attempt definition, model probability, engine/version, assumptions, patch, and sources.
-- Craft simulations show successes/trials and an approximate Wilson 95% interval. The interval describes sampling uncertainty, not rule-model correctness or a guaranteed in-game result.
-- State the limit beside the number: samples are not predicted drop rates; calculations and simulations are not guarantees; missing SSF/trade mode remains visibly unknown.
-- Use source links as explicit player actions. Never imply that the app fetched, computed, or verified an imported value.
+- Calculated craft estimates show target outcome, attempt definition, per-attempt probability, engine/version, assumptions, patch, and sources.
+- Craft simulations show successes/trials and derive an observed per-attempt estimate. The inspector transforms an approximate Wilson 95% interval into a range for the player's attempt budget.
+- Let the player enter an attempt budget, with a prefill only when a complete local stash snapshot supports it. State the equivalent-independent-attempt assumption once.
+- Use source links as explicit player actions. The app computes the cumulative chance from supplied evidence; it does not fetch, validate, or derive the per-attempt model from game data.
 - Keep the section optional so existing route packs without quantitative fields remain readable and compatible.
 
 ## Visual and accessibility rules

@@ -1068,9 +1068,17 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-quantitative-card { display: grid; gap: 7px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
 .route-quantitative-card > h4 { margin: 0; color: var(--text); font-size: var(--type-body); line-height: 1.4; overflow-wrap: anywhere; }
 .route-quantitative-card p { overflow-wrap: anywhere; }
-.route-quantitative-kind { width: fit-content; padding: 3px 7px; border: 1px solid var(--border-bright); border-radius: 999px; color: var(--info); font-size: var(--type-label); font-weight: 700; }
+.route-quantitative-kind { width: fit-content; padding: 3px 7px; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); color: var(--info); font-size: var(--type-label); font-weight: 700; }
 .route-quantitative-card b, .route-quantitative-sources > b { color: var(--text); font-size: var(--type-label); }
 .route-quantitative-note { color: var(--dim) !important; }
+.route-attempt-calculator { display: grid; grid-template-columns: minmax(0, 1fr) minmax(92px, 144px); align-items: center; gap: 6px 12px; }
+.route-attempt-calculator > label { color: var(--text); font-size: var(--type-label); font-weight: 600; }
+.route-attempt-calculator > input { width: 100%; min-height: 34px; padding: 5px 8px; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); color: var(--text); background: var(--rail); font: inherit; font-variant-numeric: tabular-nums; }
+.route-attempt-calculator > input:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+.route-attempt-calculator > p { grid-column: 1 / -1; margin: 0; }
+.route-attempt-result { display: grid; gap: 3px; padding-top: 5px; border-top: 1px solid var(--border); font-variant-numeric: tabular-nums; }
+.route-attempt-result p { margin: 0; }
+.route-attempt-error { color: var(--error-text) !important; }
 .route-quantitative-sources { display: grid; gap: 4px; }
 .route-quantitative-sources > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .route-quantitative-sources .route-evidence-link { min-height: 32px; text-align: left; }

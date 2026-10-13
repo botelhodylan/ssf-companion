@@ -22,6 +22,7 @@ const meta = {
       assumptions: ["Synthetic assumption; not a Path of Exile rule."],
       sourceIds: ["synthetic-craft"],
     },
+    ownedAttemptBudget: 10,
     farmYieldSamples: [{
       id: "sample-1",
       outcome: "Fixture-only farm outcome",
@@ -54,11 +55,12 @@ export const CalculatedModelFixture: Story = {
       method: "calculated",
       targetOutcome: "Synthetic target outcome; not a Path of Exile result.",
       attemptDefinition: "One synthetic model attempt from a fixture base.",
-      probability: 0.025,
+      probability: 1 / 11,
       engine: "Synthetic model",
       engineVersion: "fixture-1",
       assumptions: ["Synthetic assumption; not a Path of Exile rule."],
       sourceIds: ["synthetic-craft"],
     },
+    ownedAttemptBudget: 3,
   },
 };

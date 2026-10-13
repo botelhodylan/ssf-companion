@@ -533,6 +533,12 @@ export default function App() {
   const previousRouteDiagnosisKeyRef = useRef("");
   const selectedRouteStep = visibleProgressionRoute?.steps.find((step) => step.id === selectedRouteStepId)
     ?? visibleProgressionRoute?.steps[0];
+  const selectedCraftMaterials = selectedRouteStep?.knowledgePlan?.materials;
+  const craftOwnedAttemptBudget = selectedLeagueStash?.coverage === "complete"
+    && selectedCraftMaterials?.length
+    && selectedCraftMaterials.every((material) => material.ownedQuantity !== undefined)
+    ? Math.min(...selectedCraftMaterials.map((material) => Math.floor((material.ownedQuantity ?? 0) / material.quantity)))
+    : undefined;
   const quantitativeEvidenceSources = useMemo(() => {
     if (!selectedRouteStep?.knowledgePlan) return [];
     const referencedSourceIds = new Set([
@@ -2322,8 +2328,10 @@ export default function App() {
                         {selectedRouteStep.knowledgePlan.farmFocus?.length ? <p><b>Farm focus:</b> {selectedRouteStep.knowledgePlan.farmFocus.join(", ")}</p> : null}
                         {selectedRouteStep.knowledgePlan.baseType && <p><b>Craft base:</b> {selectedRouteStep.knowledgePlan.baseType}{selectedRouteStep.knowledgePlan.requiredItemLevel ? ` · item level ${selectedRouteStep.knowledgePlan.requiredItemLevel}+` : ""}</p>}
                         <RouteQuantitativeEvidence
+                          key={`${selectedRouteStep.id}-quantitative-evidence`}
                           farmYieldSamples={selectedRouteStep.knowledgePlan.farmYieldSamples}
                           craftEstimate={selectedRouteStep.knowledgePlan.craftEstimate}
+                          ownedAttemptBudget={craftOwnedAttemptBudget}
                           packContentVersion={selectedRouteStep.knowledgePlan.packContentVersion}
                           sources={quantitativeEvidenceSources}
                           onOpenSource={(url) => { void openTrustedLink(url); }}
@@ -2534,7 +2542,7 @@ export default function App() {
                   )}
                 </div>
                 <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-                <p className="route-tree-data-note">The bundled Pohx data has campaign steps, six source-only variant checkpoints, two partial early Atlas strategies, a conditional Elder/Shaper base farm, and five goal-matched Cloak of Flame options. These sources do not guarantee drops or variant-specific craft results. The pack does not cover every item goal, full passive trees, boss readiness, or a loot filter. It matches the imported class, ascendancy, and main skill; every claim links to its declared source.</p>
+                <p className="route-tree-data-note">The bundled Pohx data has campaign steps, six source-only variant checkpoints, two partial early Atlas strategies, a conditional Elder/Shaper base farm, and five goal-matched Cloak of Flame options. It does not cover every item goal, full passive trees, boss readiness, or a loot filter. It matches the imported class, ascendancy, and main skill; each route links to its declared source.</p>
               </section>
             </section>
           </>

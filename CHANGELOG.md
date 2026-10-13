@@ -4,7 +4,8 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
-- Preserve cited farming sample results with league mode, patch, strategy, collection method, conditions, and sample size; show calculated craft chances separately from simulation results with an approximate Wilson interval. Label both as evidence rather than guarantees.
+- Let players compare the chance of at least one craft success across a chosen number of equivalent attempts. Simulation ranges carry through as an approximate 95% interval, and a complete local stash snapshot can prefill the available attempt budget. Keep source, engine, patch, and assumptions beside the estimate.
+- Shorten quantitative-evidence copy: show the farm sample context or craft estimate directly without repeating generic guarantee warnings.
 - Compare modifier-like item detail lines from saved ACTIVE and target PoB equipment by slot when both imported records are complete; show text differences without claiming affix identity or upgrade value.
 - Add local per-build controls to include or set aside imported and player-pinned goals, set their route/loot priority from 1 to 5, and restore source defaults. Feed pinned goals into the route and keep imported build manifests unchanged.
 - Allow equally specific guide variants and ask the player to choose one per target build and route-pack version; withhold unselected path checkpoints, Atlas strategies, and coverage, keep exact item-goal routes independent, and reset the choice when pack content changes.

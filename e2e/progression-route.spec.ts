@@ -255,7 +255,7 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await expect(inspector).toContainText("Synthetic fixture outcome; not game data.");
   await expect(inspector).toContainText("40 fixture maps");
   await expect(inspector).toContainText("Mode unknown");
-  await expect(inspector).toContainText("not a predicted drop rate or a guarantee");
+  await expect(inspector).toContainText("Observed under the strategy and conditions listed above.");
   await expect(inspector.getByRole("button", { name: "Synthetic route source" })).toBeVisible();
   await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(2);
   await inspector.locator(".route-quantitative-evidence").scrollIntoViewIfNeeded();
@@ -265,13 +265,19 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await expect(craftStep).toBeVisible();
   await craftStep.click();
   await expect(inspector).toContainText("Simulation result");
-  await expect(inspector).toContainText("Simulation result: 7 successes in 100 attempts (7% observed)");
-  await expect(inspector).toContainText("Approx. 95% Wilson interval");
+  await expect(inspector).toContainText("7 successes in 100 attempts");
+  await expect(inspector).toContainText("approx. 95% range");
   await expect(inspector).toContainText("Synthetic simulator · fixture-1");
-  await expect(inspector).toContainText("not a guaranteed in-game outcome");
+  await expect(inspector).toContainText("The multi-attempt estimate assumes each attempt starts from the same item state.");
   await expect(inspector.getByRole("button", { name: "Synthetic playbook source" })).toBeVisible();
+  const attemptBudget = inspector.getByRole("spinbutton", { name: "Attempts in your scenario" });
+  await attemptBudget.fill("3");
+  await expect(inspector).toContainText("Estimated chance in 3 attempts: 19.56%");
+  await expect(inspector).toContainText("approx. 95% range");
   await inspector.locator(".route-quantitative-evidence").scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("craft-simulation-quantitative-evidence.png") });
+  await attemptBudget.fill("1.5");
+  await expect(inspector.getByRole("alert")).toHaveText("Enter a non-negative whole number.");
   expect(browserErrors).toEqual([]);
 
   await page.getByRole("button", { name: "Dismiss notification" }).click();
