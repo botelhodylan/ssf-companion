@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "game": "poe1",
+  "id": "poe1-gem-routes-3.29",
+  "name": "PoE 1 gem acquisition reference",
+  "contentVersion": "3.29",
+  "sources": [
+    {
+      "id": "spark-vendor-rewards",
+      "title": "Spark vendor rewards — PoE Wiki",
+      "url": "https://www.poewiki.net/wiki/Spark",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "siosa-vendor",
+      "title": "Siosa — PoE Wiki",
+      "url": "https://www.poewiki.net/wiki/Siosa",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "a-fixture-of-fate",
+      "title": "A Fixture of Fate — PoE Wiki",
+      "url": "https://www.poewiki.net/wiki/A_Fixture_of_Fate",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "ruthless-mode-gem-vendor",
+      "title": "Ruthless mode gem vendor — PoE Wiki",
+      "url": "https://www.poewiki.net/wiki/Ruthless_mode",
+      "checkedOn": "2026-10-13"
+    }
+  ],
+  "acquisitionRoutes": [
+    {
+      "id": "spark-siosa",
+      "match": { "gemNames": ["Spark"] },
+      "stage": "campaign",
+      "method": "vendor",
+      "title": "Buy Spark from Siosa after A Fixture of Fate",
+      "appliesWhen": "Non-Ruthless PoE 1. Ruthless uses an Uncarved Gemstone vendor route with different limits; that route is not covered by this reference.",
+      "steps": [
+        "Confirm Enemy at the Gate is complete; Spark is listed among Nessa's Act 1 vendor rewards after that quest.",
+        "Complete A Fixture of Fate in Act 3 to unlock Siosa's gem vendor inventory.",
+        "Visit Siosa in the Library and buy Spark; his stock includes completed quest-reward gems across classes. Bring currency in your inventory because the Library does not provide access to stash currency."
+      ],
+      "sourceIds": ["spark-vendor-rewards", "siosa-vendor", "a-fixture-of-fate", "ruthless-mode-gem-vendor"]
+    }
+  ],
+  "craftPlans": [],
+  "mechanicPlans": [],
+  "progressionPlans": []
+}

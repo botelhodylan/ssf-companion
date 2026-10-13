@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add exact skill-gem names to route-pack acquisition matches and materialize conditional, source-linked steps for target-only PoB gems; include a single Spark-to-Siosa example and keep unmatched gems or higher level/quality needs explicit.
 - Rank selected activity's verified-below ACTIVE checks by source-reviewed guide role, then exact cited route availability and guide order. The route still opens the highest-ranked gap with a ready action; target-PoB comparison remains separate.
 - Connect the patch-scoped modifier resolver to saved ACTIVE-versus-target equipment comparisons. Players can import a local, source-linked JSON snapshot up to 1 MB, confirm its patch for the selected build pair, and review exact-text match, candidate-review, and source-reuse states separately. The synthetic fixtures validate the integration; no PoE modifier dataset is bundled, and candidates do not affect build-value judgments or route ranking.
 - Show separate, role-labeled ACTIVE and NEXT/INTERESTED saved-PoB results for comparable guide activity checks; keep missing facts unassessed and preserve ACTIVE-based route diagnosis.

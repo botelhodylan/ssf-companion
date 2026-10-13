@@ -73,6 +73,7 @@ export function diagnoseProgressionRoute(
     if (isSupersededAcquisition(step)) return false;
     if (step.status !== "ready" || !routePackEvidence(step)) return false;
     if (isNextGuideCheckpoint(step)) return true;
+    if (step.kind === "skill_gem_acquisition" && step.skillGemAcquisition !== undefined) return true;
     return (step.kind === "crafting_plan" || step.kind === "farming_atlas")
       && step.knowledgePlan !== undefined;
   };
