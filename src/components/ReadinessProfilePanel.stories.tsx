@@ -90,6 +90,7 @@ const meta = {
   component: ReadinessProfilePanel,
   args: {
     assessments: evaluateReadinessProfiles(profiles, activeBuildWithCalculation),
+    selectedProfileId: undefined,
     packVersion: "3.29",
     sources,
     routeSteps,
@@ -103,6 +104,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ActiveBuildComparison: Story = {};
+
+export const SelectedActivityTarget: Story = {
+  args: { selectedProfileId: "synthetic-four-stone-profile" },
+};
 
 export const NoActiveBuild: Story = {
   args: { assessments: evaluateReadinessProfiles(profiles) },

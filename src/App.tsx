@@ -68,6 +68,7 @@ import { RouteQuantitativeEvidence } from "./components/RouteQuantitativeEvidenc
 import { BuildGoalReview } from "./components/BuildGoalReview";
 import { ProgressionPlanSelection } from "./components/ProgressionPlanSelection";
 import { ReadinessProfilePanel } from "./components/ReadinessProfilePanel";
+import { ReadinessActivityTargetSelector } from "./components/ReadinessActivityTargetSelector";
 import { BuildMechanicsPanel } from "./components/BuildMechanicsPanel";
 import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
 import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
@@ -82,6 +83,7 @@ type Page = "Builds" | "Progression route" | "Atlas trees" | "Loot filter" | "Ac
 type DialogKind = "connect" | "league" | "character" | "build-review" | null;
 type StoredLeague = { id: string; name: string };
 type StoredRoutePlanChoice = { buildId: string; packId: string; contentVersion: string; planId: string };
+type StoredRouteActivityTarget = { buildId: string; packId: string; contentVersion: string; planId: string; profileId: string };
 type StoredCharacter = {
   id: string;
   leagueId: string;
@@ -143,6 +145,7 @@ const STORAGE = {
   atlasTreeData: "ssf-companion:atlas-tree-data:v1",
   routeKnowledgePack: "ssf-companion:route-knowledge-pack:v1",
   routePlanChoices: "ssf-companion:route-plan-choices:v1",
+  routeActivityTargets: "ssf-companion:route-activity-targets:v1",
 };
 
 const ROLE_LABELS: readonly BuildRole[] = ["ACTIVE", "NEXT", "INTERESTED"];
@@ -203,6 +206,27 @@ function parseStoredRoutePlanChoices(value: unknown): StoredRoutePlanChoice[] {
     choices.set(JSON.stringify([normalized.buildId, normalized.packId, normalized.contentVersion]), normalized);
   }
   return [...choices.values()];
+}
+
+function parseStoredRouteActivityTargets(value: unknown): StoredRouteActivityTarget[] {
+  if (!Array.isArray(value)) return [];
+  const targets = new globalThis.Map<string, StoredRouteActivityTarget>();
+  for (const candidate of value.slice(-100)) {
+    if (!candidate || typeof candidate !== "object") continue;
+    const target = candidate as Record<string, unknown>;
+    if ([target.buildId, target.packId, target.contentVersion, target.planId, target.profileId].some((field) =>
+      typeof field !== "string" || field.trim().length === 0 || field.length > 160,
+    )) continue;
+    const normalized = {
+      buildId: (target.buildId as string).trim(),
+      packId: (target.packId as string).trim(),
+      contentVersion: (target.contentVersion as string).trim(),
+      planId: (target.planId as string).trim(),
+      profileId: (target.profileId as string).trim(),
+    };
+    targets.set(JSON.stringify([normalized.buildId, normalized.packId, normalized.contentVersion, normalized.planId]), normalized);
+  }
+  return [...targets.values()];
 }
 
 function formatStage(stage?: ProgressionStage): string {
@@ -311,6 +335,8 @@ export default function App() {
   const [storedRouteKnowledgePack, setRouteKnowledgePack] = useStoredValue<unknown>(STORAGE.routeKnowledgePack, null);
   const [storedRoutePlanChoicesValue, setStoredRoutePlanChoices] = useStoredValue<unknown>(STORAGE.routePlanChoices, []);
   const storedRoutePlanChoices = useMemo(() => parseStoredRoutePlanChoices(storedRoutePlanChoicesValue), [storedRoutePlanChoicesValue]);
+  const [storedRouteActivityTargetsValue, setStoredRouteActivityTargets] = useStoredValue<unknown>(STORAGE.routeActivityTargets, []);
+  const storedRouteActivityTargets = useMemo(() => parseStoredRouteActivityTargets(storedRouteActivityTargetsValue), [storedRouteActivityTargetsValue]);
   const routeKnowledgePack = useMemo(() => {
     if (!storedRouteKnowledgePack) return null;
     try {
@@ -484,6 +510,15 @@ export default function App() {
   const routeStage = selectedCharacter?.progressionStage
     ?? (sampleMode ? selectedBuild?.progressionStage : progressionStageConfirmed ? progressionOverride : undefined);
 
+  const storedRouteActivityTarget = selectedBuild && routeKnowledgePack && selectedRoutePlanId
+    ? storedRouteActivityTargets.find((target) =>
+      target.buildId === selectedBuild.id
+      && target.packId === routeKnowledgePack.id
+      && target.contentVersion === routeKnowledgePack.contentVersion
+      && target.planId === selectedRoutePlanId,
+    )
+    : undefined;
+
   const progressionRoute = useMemo(() => {
     if (!selectedBuildWithGoalPreferences) return undefined;
     const currentLevel = selectedCharacter?.level ?? sessionCurrentLevel;
@@ -519,10 +554,13 @@ export default function App() {
       },
     });
   }, [selectedBuildWithGoalPreferences, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, selectedRoutePlanId, savedPassiveSpecLevels]);
+  const selectedActivityProfileId = progressionRoute?.readinessProfiles.some((profile) => profile.id === storedRouteActivityTarget?.profileId)
+    ? storedRouteActivityTarget?.profileId
+    : undefined;
   const exampleProgressionRoute = SAMPLE_PROGRESSION_ROUTE;
   const visibleProgressionRoute = sampleMode ? undefined : progressionRoute;
   const routeDiagnosis = visibleProgressionRoute
-    ? diagnoseProgressionRoute(visibleProgressionRoute, selectedBuildWithGoalPreferences?.itemGoals ?? [])
+    ? diagnoseProgressionRoute(visibleProgressionRoute, selectedBuildWithGoalPreferences?.itemGoals ?? [], selectedActivityProfileId)
     : undefined;
   const routeDiagnosisGuideEvidence = routeDiagnosis?.focusStep?.evidence.find((evidence) => evidence.source === "route_knowledge_pack");
   const routeDiagnosisPatchSeparator = routeDiagnosisGuideEvidence?.version.lastIndexOf("@");
@@ -1872,6 +1910,31 @@ export default function App() {
     setRoutePlanAnnouncement(`${plan.name} selected. The route now uses only this path's checkpoints, coverage, and Atlas strategies.`);
   }
 
+  function selectRouteActivityTarget(profileId: string) {
+    if (!selectedBuild || !routeKnowledgePack || !selectedRoutePlanId) return;
+    const profile = profileId ? progressionRoute?.readinessProfiles.find((candidate) => candidate.id === profileId) : undefined;
+    if (profileId && !profile) return;
+    const target: StoredRouteActivityTarget = {
+      buildId: selectedBuild.id,
+      packId: routeKnowledgePack.id,
+      contentVersion: routeKnowledgePack.contentVersion,
+      planId: selectedRoutePlanId,
+      profileId,
+    };
+    setStoredRouteActivityTargets((current: unknown) => [
+      ...parseStoredRouteActivityTargets(current).filter((saved) =>
+        saved.buildId !== target.buildId
+        || saved.packId !== target.packId
+        || saved.contentVersion !== target.contentVersion
+        || saved.planId !== target.planId,
+      ),
+      ...(profile ? [{ ...target, profileId: profile.id }] : []),
+    ].slice(-100));
+    setRouteSelectionAnnouncement(profile
+      ? `${profile.title} selected as the activity target. The diagnosis now uses this profile's guide checks.`
+      : "Activity target cleared. The diagnosis shows the general route focus.");
+  }
+
   function renderProgressionRoutePage() {
     const route = sampleMode ? undefined : progressionRoute;
     const matchingRoutePlans = route ? activeRoutePlans : [];
@@ -2065,6 +2128,14 @@ export default function App() {
               />
             )}
 
+            {route.readinessProfiles.length > 0 && (
+              <ReadinessActivityTargetSelector
+                assessments={route.readinessProfiles}
+                selectedProfileId={selectedActivityProfileId}
+                onSelectProfile={selectRouteActivityTarget}
+              />
+            )}
+
             {routeDiagnosis && (
               <RouteDiagnosisSummary
                 diagnosis={routeDiagnosis}
@@ -2097,6 +2168,7 @@ export default function App() {
             {route.readinessProfiles.length > 0 && routeKnowledgePack && (
               <ReadinessProfilePanel
                 assessments={route.readinessProfiles}
+                selectedProfileId={selectedActivityProfileId}
                 packVersion={routeKnowledgePack.contentVersion}
                 sources={routeKnowledgePack.sources}
                 routeSteps={route.steps}

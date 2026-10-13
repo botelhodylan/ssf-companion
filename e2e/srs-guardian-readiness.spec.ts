@@ -57,7 +57,8 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   }
   await page.setViewportSize({ width: 1440, height: 1000 });
 
-  const panel = page.getByRole("region", { name: "Guide checkpoints and requirements" });
+  const panel = page.getByRole("region", { name: "Guide activity checks" });
+  const activityTarget = page.getByLabel("Build this route toward");
   const mechanics = page.locator(".route-mechanics-panel");
   await expect(mechanics).toContainText("How this build works");
   await expect(mechanics.locator("details")).not.toHaveAttribute("open", "");
@@ -99,7 +100,28 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await page.getByRole("button", { name: "Dismiss notification" }).click();
   await searchableText.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("readiness-1440x1000-viewport.png") });
+
+  const targetBounds = await activityTarget.boundingBox();
+  const diagnosisBounds = await page.locator(".route-diagnosis-summary").boundingBox();
+  expect(targetBounds && diagnosisBounds && targetBounds.y < diagnosisBounds.y).toBe(true);
+  await activityTarget.selectOption("four-voidstone-setup");
+  await expect(panel.locator(".route-readiness-profile")).toHaveCount(1);
+  await expect(panel.locator(".route-readiness-profile").first()).toContainText("4-Voidstone boss setup");
+  await expect(page.locator(".route-diagnosis-summary")).toContainText("Selected activity “4-Voidstone boss setup”: Six-link main skill is below its guide check, but the linked route needs input");
+  await page.locator(".route-page").evaluate((element) => element.scrollTo(0, 0));
+  await page.screenshot({ path: testInfo.outputPath("activity-target-diagnosis-1440x1000.png") });
+  const savedActivityTargets = await page.evaluate(() => JSON.parse(localStorage.getItem("ssf-companion:route-activity-targets:v1") ?? "[]") as { profileId: string }[]);
+  expect(savedActivityTargets.some((target) => target.profileId === "four-voidstone-setup")).toBe(true);
+  await activityTarget.selectOption("");
+  await expect(page.locator("#route-activity-target-help")).toContainText("saved on this device");
+  await expect(panel.locator(".route-readiness-profile")).toHaveCount(3);
+  await expect(panel.locator(".route-readiness-profile").nth(0)).toContainText("2-Voidstone guide checkpoint");
+  await expect(panel.locator(".route-readiness-profile").nth(1)).toContainText("4-Voidstone boss setup");
+  await activityTarget.selectOption("four-voidstone-setup");
+
   await page.setViewportSize({ width: 900, height: 800 });
+  await activityTarget.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("activity-target-diagnosis-900x800.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await expect(mechanics).toContainText("The late energy-shield package has gear conditions");
   await sixLinkRouteButton.click();
@@ -110,6 +132,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(selectedRouteDetails).toContainText("Confirm in game that the character has earned 2 Voidstones");
   await expect(selectedRouteDetails.locator(".route-evidence-link")).toHaveCount(2);
   await expect(page.locator(".route-selection-announcement")).toHaveText("Linked route step opened from an activity check.");
+  await activityTarget.selectOption("");
   await searchableText.scrollIntoViewIfNeeded();
   await mechanics.screenshot({ path: testInfo.outputPath("build-mechanics-900x800.png") });
   await page.screenshot({ path: testInfo.outputPath("readiness-900x800-viewport.png") });

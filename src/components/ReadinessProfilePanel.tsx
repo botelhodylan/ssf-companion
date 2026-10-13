@@ -31,6 +31,7 @@ const SEARCH_SURFACE_LABELS: Readonly<Record<Poe1GuideSearchSnippet["surface"], 
 
 interface ReadinessProfilePanelProps {
   readonly assessments: readonly ReadinessProfileAssessment[];
+  readonly selectedProfileId?: string;
   readonly packVersion: string;
   readonly sources: readonly Poe1RoutePackSource[];
   readonly routeSteps: readonly Pick<ProgressionRouteStep, "id" | "title" | "routeKnowledgeRef" | "kind" | "status" | "goalId">[];
@@ -38,10 +39,12 @@ interface ReadinessProfilePanelProps {
   readonly onOpenRouteStep: (stepId: string) => void;
 }
 
-export function ReadinessProfilePanel({ assessments, packVersion, sources, routeSteps, onOpenSource, onOpenRouteStep }: ReadinessProfilePanelProps) {
+export function ReadinessProfilePanel({ assessments, selectedProfileId, packVersion, sources, routeSteps, onOpenSource, onOpenRouteStep }: ReadinessProfilePanelProps) {
   const [copyFeedback, setCopyFeedback] = useState<{ readonly id: string; readonly message: string; readonly failed: boolean } | null>(null);
   if (!assessments.length) return null;
 
+  const selectedProfile = assessments.find((profile) => profile.id === selectedProfileId);
+  const visibleAssessments = selectedProfile ? [selectedProfile] : assessments;
   const sourcesById = new Map(sources.map((source) => [source.id, source]));
   async function copySearchSnippet(snippet: Poe1GuideSearchSnippet, feedbackKey: string) {
     try {
@@ -58,15 +61,17 @@ export function ReadinessProfilePanel({ assessments, packVersion, sources, route
       <div className="route-readiness-heading">
         <div>
           <span className="section-kicker">BUILD-SPECIFIC ACTIVITY CHECKS</span>
-          <h2 id="route-readiness-heading">Guide checkpoints and requirements</h2>
+          <h2 id="route-readiness-heading">Guide activity checks</h2>
         </div>
         <span className="route-readiness-version">PoE {packVersion}</span>
       </div>
       <p className="route-readiness-intro">
-        Compare source-backed guide checks with available facts in the saved ACTIVE build. Missing imports or PoB calculations stay unassessed; in-game-only conditions remain for player review.
+        {selectedProfile
+          ? `Showing only “${selectedProfile.title}” from this guide pack.`
+          : "Showing every activity profile in this guide pack."} These source-backed checks are not a universal readiness score.
       </p>
       <div className="route-readiness-profiles">
-        {assessments.map((profile) => {
+        {visibleAssessments.map((profile) => {
           const snippetSourceIds = new Set((profile.searchSnippets ?? []).flatMap((snippet) => snippet.sourceIds));
           const citedSources = profile.sourceIds.flatMap((id) => {
             if (snippetSourceIds.has(id)) return [];
@@ -74,7 +79,7 @@ export function ReadinessProfilePanel({ assessments, packVersion, sources, route
             return source ? [source] : [];
           });
           return (
-            <article className="route-readiness-profile" key={profile.id}>
+            <article className={`route-readiness-profile${profile.id === selectedProfile?.id ? " is-selected-target" : ""}`} key={profile.id}>
               <div className="route-readiness-profile-heading">
                 <div>
                   <span className="route-readiness-claim-kind">
