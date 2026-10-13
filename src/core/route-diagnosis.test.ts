@@ -101,6 +101,71 @@ describe("build-aware route diagnosis", () => {
     expect(result.reason).toContain("high-goal");
   });
 
+  it("ranks distinct build gaps by route availability then goal priority and groups same-goal routes", () => {
+    const highestGoal = goal("highest", 5);
+    const secondGoal = goal("second", 4);
+    const blockedGoal = goal("blocked", 5);
+    const uncoveredGoal = goal("uncovered", 3);
+    const steps = [
+      makeStep({ id: "highest-gap", goalId: highestGoal.id, target: "Highest target" }),
+      citedStep({ id: "highest-farm-a", order: 2, goalId: highestGoal.id, target: "Highest target" }),
+      citedStep({ id: "highest-farm-b", order: 3, goalId: highestGoal.id, target: "Highest target" }),
+      makeStep({ id: "second-gap", order: 4, goalId: secondGoal.id, target: "Second target" }),
+      citedStep({ id: "second-farm", order: 5, goalId: secondGoal.id, target: "Second target" }),
+      makeStep({
+        id: "blocked-gap",
+        order: 6,
+        goalId: blockedGoal.id,
+        target: "Blocked target",
+        status: "needs_personal_data",
+        requiredData: [{ category: "personal", key: "stash", description: "Import a complete stash snapshot." }],
+      }),
+      citedStep({ id: "blocked-farm", order: 7, goalId: blockedGoal.id, target: "Blocked target" }),
+      makeStep({ id: "uncovered-gap", order: 8, goalId: uncoveredGoal.id, target: "Uncovered target" }),
+    ];
+
+    const result = diagnoseProgressionRoute(makeRoute(steps), [highestGoal, secondGoal, blockedGoal, uncoveredGoal]);
+
+    expect(result.rankedGaps.map((gap) => [gap.goalId, gap.status])).toEqual([
+      [highestGoal.id, "actionable"],
+      [secondGoal.id, "actionable"],
+      [blockedGoal.id, "needs_data"],
+      [uncoveredGoal.id, "uncovered"],
+    ]);
+    expect(result.rankedGaps[0]).toMatchObject({
+      title: "Highest target",
+      priority: 5,
+      step: { id: "highest-farm-a" },
+      routeOptions: [{ id: "highest-farm-a" }, { id: "highest-farm-b" }],
+    });
+    expect(result.rankedGaps[2]).toMatchObject({
+      step: { id: "blocked-gap" },
+      missingRequirements: [{ description: "Import a complete stash snapshot." }],
+    });
+  });
+
+  it("keeps a cited farm route reviewable while exposing unresolved gear ownership", () => {
+    const target = goal("uncertain-target", 5);
+    const gearGap = makeStep({
+      id: "uncertain-gap",
+      goalId: target.id,
+      status: "needs_personal_data",
+      requiredData: [{ category: "personal", key: "stash", description: "Import a complete stash snapshot." }],
+    });
+    const farm = citedStep({ id: "uncertain-farm", order: 2, goalId: target.id });
+
+    const result = diagnoseProgressionRoute(makeRoute([gearGap, farm]), [target]);
+
+    expect(result.status).toBe("actionable");
+    expect(result.focusStep?.id).toBe("uncertain-farm");
+    expect(result.rankedGaps).toMatchObject([{
+      status: "needs_data",
+      routeOptions: [{ id: "uncertain-farm" }],
+      missingRequirements: [{ category: "personal", key: "stash" }],
+    }]);
+    expect(result.rankedGaps[0]?.reason).toContain("confirmed gap");
+  });
+
   it("does not promote unsourced, incomplete, or non-actionable comparisons", () => {
     const unsourced = citedStep({ id: "unsourced", evidence: [] });
     const unresolved = citedStep({ id: "missing-stage", status: "needs_personal_data", requiredData: [

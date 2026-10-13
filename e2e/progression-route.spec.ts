@@ -211,6 +211,12 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await page.locator("#route-stage-select").selectOption("atlas");
   await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Ready to review");
   await expect(diagnosis).toContainText("Synthetic Betrayal route");
+  await expect(diagnosis.getByRole("heading", { name: "Ranked open build goals" })).toBeVisible();
+  const rankedGoal = diagnosis.locator(".route-diagnosis-gap").first();
+  await expect(rankedGoal).toContainText("Needs input");
+  await expect(rankedGoal).toContainText("Still needed");
+  await expect(rankedGoal).toContainText("selected PoE 1 league stash");
+  await expect(rankedGoal).toContainText("remains available to review while you check the missing input");
   await expect(diagnosis.locator(".route-diagnosis-reason")).toContainText("build goal");
   await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("Route confidence:");
   await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("declared PoE patch 3.29.3b");
@@ -221,11 +227,12 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await expect(page.locator(".route-diagnosis-announcement")).toContainText("Declared PoE patch 3.29.3b");
   await page.setViewportSize({ width: 900, height: 800 });
   await expect(diagnosis.locator(".route-diagnosis-reason")).toBeVisible();
+  await expect(rankedGoal.getByRole("button", { name: /Open route step/ })).toBeVisible();
   await expect(diagnosis.locator(".route-diagnosis-evidence")).toBeVisible();
-  await expect(diagnosis.getByRole("button", { name: "Open route step" })).toHaveCSS("min-height", "42px");
+  await expect(diagnosis.getByRole("button", { name: "Open route step", exact: true })).toHaveCSS("min-height", "42px");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await page.screenshot({ path: testInfo.outputPath("actionable-diagnosis-900x800.png") });
-  await diagnosis.getByRole("button", { name: "Open route step" }).click();
+  await diagnosis.getByRole("button", { name: "Open route step", exact: true }).click();
   const focusedRouteStep = page.locator(".route-step-card.is-selected");
   await expect(focusedRouteStep).toContainText("Synthetic Betrayal route");
   await expect(page.locator(".route-selection-announcement")).toHaveText("Route step details opened.");

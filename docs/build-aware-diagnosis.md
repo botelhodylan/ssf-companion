@@ -1,15 +1,15 @@
 # Build-aware route diagnosis
 
-**Status:** Diagnosis foundation is in `main`; current/target exact item or base alignment now suppresses duplicate acquisition goals while keeping live gear and affix value unresolved.
+**Status:** `main` contains the single-focus diagnosis and exact acquisition alignment. This slice adds a goal-level ranked gap list, grouped by target and ordered by route availability and explicit build priority.
 
 **Audience:** PoE 1 SSF players comparing a current PoB setup with a chosen target build
 **Product promise:** Make the next supported route step easy to find, explain why it is surfaced, and show what prevents stronger guidance.
 
 ## Problem
 
-The route page already shows build goals, route steps, evidence, confidence, and missing data. The player still has to infer which step is the useful next move. A numbered route order alone does not say which recommendation is currently supported, and differences between two saved PoB setups do not prove that the target item or setup is an upgrade.
+The route page already shows build goals, route steps, evidence, confidence, and missing data. The single-focus diagnosis selects one useful next move, but the player still has to scan the route to compare the other open goals. A numbered route order alone does not say which recommendations are currently supported, and differences between two saved PoB setups do not prove that the target item or setup is an upgrade.
 
-This slice adds a concise diagnosis focus above the route. It prioritizes only guidance already present in the deterministic route. When the selected ACTIVE build already records a target item or base, or a complete stash snapshot records the target quantity, the route marks that acquisition objective covered and suppresses matching farming recommendations rather than asking for another copy. A sourced craft plan for an acquired base remains open because owning a base does not mean it has the target modifiers. ACTIVE-build alignment is between saved setups; it does not confirm live gear. It does not calculate DPS or defenses, estimate farming time or drop odds, or turn an imported PoB into a live character snapshot.
+This slice adds a concise diagnosis focus and ranked open-goal list above the route. It prioritizes only guidance already present in the deterministic route. When the selected ACTIVE build already records a target item or base, or a complete stash snapshot records the target quantity, the route marks that acquisition objective covered and suppresses matching farming recommendations rather than asking for another copy. A sourced craft plan for an acquired base remains open because owning a base does not mean it has the target modifiers. ACTIVE-build alignment is between saved setups; it does not confirm live gear. The diagnosis does not calculate DPS or defenses or derive farming time and drop odds; source-backed estimates can still appear in the existing route details. It does not turn an imported PoB into a live character snapshot.
 
 The separate PoB calculation panel can display selected PoB Community metrics for imported setups when a local engine is configured. The route diagnosis does not currently use those values to rank goals or claim content readiness. The panel keeps source setup, engine version, and live-character limitations visible.
 
@@ -20,14 +20,17 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 ## Journey
 
 1. The player selects a target build and optionally supplies current character, stash, Atlas, and route-guide context.
-2. SSF Companion builds the deterministic route from those facts.
-3. A central **Next route step** panel selects the next available cited action. A matching route-pack checkpoint marked next takes precedence; otherwise, cited crafting or farming steps are ordered by the target's effective goal priority, with route order as the stable tie-breaker. The rationale names the selected goal and its build-default or player-set priority.
-4. If no cited action is ready, the panel identifies the highest-priority unresolved goal and says whether personal data, guide data, or both are needed. If a goal has no matching cited route, it says so directly.
-5. The player opens the selected step to review its full instructions, sources, patch scope, confidence, and prerequisites in the existing route details.
+2. SSF Companion builds the deterministic route from those facts and compares each target goal with the supplied ACTIVE build and stash state.
+3. A central **Next route step** panel selects the next available cited action. A matching route-pack checkpoint marked next takes precedence; otherwise, the highest-priority actionable goal comes first, with route order as the stable tie-breaker.
+4. A **Ranked open build goals** list shows each target once, groups multiple cited steps for the same goal, and separates goals with a ready route from goals waiting on data or guide coverage.
+5. The player opens a goal's route step to review its full instructions, sources, patch scope, confidence, prerequisites, and any supported estimate in the existing route details.
 
 ## Selection rules and trust
 
-- “Actionable” means the route step has no required data and contains a cited craft/farm plan, or is the next checkpoint from a matching route pack.
+- “Actionable” means the route plan has no required route data and contains a cited craft/farm plan, or is the next checkpoint from a matching route pack. It means the plan is ready to review; it does not prove that a target is absent from the player's stash.
+- A cited farming route remains available to review when stash ownership is unknown; show the gear-gap input beside it so route availability is not mistaken for proof that the target is missing. Suppress duplicate acquisition when exact supplied state marks the goal complete or aligned.
+- Show each open goal once. Rank actionable goals first, then goals needing data, then uncovered goals. Within each group, sort by effective build-goal priority descending, then route order and stable goal ID. This is an explicit route-availability and player-priority order, not an optimizer score.
+- Group same-goal cited steps together. Keep their route order visible, but do not claim one has better efficiency unless a supported comparison exists.
 - A source citation means the pack points to a source; the app's pack importer does not establish that the source is accurate or current. Preserve the existing low-confidence label and source-review warning.
 - Never rank an `equipment_comparison` as an upgrade. It compares saved PoB facts only.
 - If an exact item name or base type in a target gear goal is already present in a sufficiently complete ACTIVE build record, mark that acquisition goal already aligned. A base match only removes the base-acquisition request; separate modifier differences remain unresolved.
@@ -35,7 +38,7 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 - Keep ACTIVE-build alignment separate from stash quantities and live equipment. An ACTIVE build record is evidence about a saved setup, not proof of what the character currently wears.
 - Never rank a `skill_transition` as ready to execute without current socket/gem facts and reviewed acquisition data.
 - Do not present an unavailable route as zero progress, a completed build, or a farming recommendation.
-- Do not estimate build value, expected outcome, probability, or time. This is route focus, not an optimizer.
+- Do not infer build value or route efficiency from generic PoB metrics. If a route already contains a supported probability, yield, or time estimate, show it with its source, patch, method, and assumptions in the existing route details. Do not repeat generic RNG caveats.
 - Selection must be deterministic: next cited progression checkpoint first; then goal priority descending; then existing route order; stable step ID as final tie-breaker.
 - Goal priority and relevance can be overridden per build as local player annotations. Excluded goals do not create route steps or contribute loot relevance for that build; they do not affect another build.
 - Player-pinned loot goals join the same route goal set. They receive only exact matching knowledge-pack facts; otherwise the existing uncovered state remains.
@@ -43,7 +46,7 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 
 ## Screen behavior
 
-The panel sits between route context and the route list. It has one clear title, the selected step, its route confidence, a short ranking reason, available guide source and declared PoE patch, a text status, and an **Open route step** action. Diagnosis changes and step selection use separate polite announcements; the selection message does not repeat the diagnosis title or status. The action selects the corresponding existing route step. The panel uses the active TypeUI tokens and does not add another navigation surface.
+The panel sits between route context and the route list. It has one clear title, the selected step, its route confidence, a short ranking reason, available guide source and declared PoE patch, a text status, and an **Open route step** action. When item goals are present, the panel also shows an ordered **Ranked open build goals** list: the first three entries are visible, additional entries are disclosed on demand, and every row identifies its priority, evidence state, reason, missing input when relevant, and route-detail action unless that step is already available through the primary action. A cited route can be ready to review while the row still shows that stash or build data is needed to confirm the gap. The status uses text as well as color. Diagnosis changes and step selection use separate polite announcements; the ranked list does not generate a separate announcement for every row. The panel uses the active TypeUI tokens and does not add another navigation surface.
 
 States:
 
@@ -56,6 +59,9 @@ States:
 ## Acceptance criteria
 
 - A player can identify the next available cited step without scanning the full route list.
+- The player can see all open item goals in deterministic order, with multiple cited steps for one goal grouped together.
+- Goals needing data and goals without matching route coverage remain visible after actionable goals, with their state and reason stated in text.
+- When a cited farm route is available but the exact gear gap still needs stash or build data, keep the route reviewable and show that unresolved input on the ranked goal.
 - If there is no ready cited step, the panel names the relevant missing input or explicitly identifies the uncovered target.
 - Current/target PoB differences remain observations, not upgrade claims.
 - A target item/base already present in the ACTIVE build is not recommended for duplicate acquisition; its source build and the live-equipment limitation are visible.
