@@ -18,6 +18,18 @@
       "checkedOn": "2026-10-13"
     },
     {
+      "id": "poewiki-ruby-ring",
+      "title": "PoE Wiki: Ruby Ring base",
+      "url": "https://www.poewiki.net/wiki/Ruby_Ring",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "poewiki-crafting-bench",
+      "title": "PoE Wiki: Crafting bench Fire Resistance craft",
+      "url": "https://www.poewiki.net/wiki/Crafting_bench",
+      "checkedOn": "2026-10-13"
+    },
+    {
       "id": "pohx-rf-atlas",
       "title": "Pohx RF Atlas strategies for 3.29",
       "url": "https://pohx.net/atlas/",
@@ -131,9 +143,12 @@
           "steps": [
             "Review the guide's 31–40 Righteous Fire Start setup against your current gear before switching; the character level alone does not prove Righteous Fire is sustainable.",
             "Check life recovery and fire resistance in the imported PoB/current character before enabling Righteous Fire.",
-            "For the optional level-17 route only, the FAQ specifies 120% fire resistance and the Fire Mastery that regenerates 1 life per 1 uncapped fire resistance. This is a separate early branch, not the standard route."
+            "For the optional level-17 branch, look for Ruby Rings: each level-16 base has a +20–30% Fire Resistance implicit, and Pohx suggests using two. Their appearance is not guaranteed; neither source gives a deterministic SSF farm or drop estimate.",
+            "If eligible gear has room for a crafted suffix, use the Crafting Bench's starting +16–20% Fire Resistance craft; its listed cost is one Orb of Transmutation. Respect existing suffixes and crafted-mod limits.",
+            "After gear changes, recalculate the imported PoB and compare uncapped total Fire Resistance—not capped Fire Resistance—with the FAQ's 120% uncapped Fire Resistance condition. The selected optional level-17 activity profile can assess this metric when a local PoB snapshot is available.",
+            "Confirm the Fire Mastery that regenerates 1 Life per 1 uncapped Fire Resistance and review sustain in the matching setup before switching. If those conditions are not met, continue the standard guide route, which starts RF around level 30."
           ],
-          "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"]
+          "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq", "poewiki-ruby-ring", "poewiki-crafting-bench"]
         },
         {
           "id": "rf-variant-41-60",

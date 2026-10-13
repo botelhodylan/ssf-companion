@@ -87,7 +87,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" });
   await expect(loadRoute).toBeEnabled();
   await loadRoute.click();
-  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 1 activity profile · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 4 sources");
+  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 1 activity profile · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 6 sources");
 
   const activityTarget = page.getByLabel("Build this route toward");
   await activityTarget.selectOption("optional-level-17-rf-start");
@@ -132,9 +132,12 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const rfCheckpoint = page.getByRole("button", { name: /Righteous Fire start · verify sustain before switching/ });
   await expect(rfCheckpoint).toBeVisible();
   await rfCheckpoint.click();
-  await expect(inspector).toContainText("120% fire resistance");
-  await expect(inspector).toContainText("not the standard route");
-  await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(2);
+  await expect(inspector).toContainText("120% uncapped Fire Resistance condition");
+  await expect(inspector).toContainText("+20–30% Fire Resistance implicit");
+  await expect(inspector).toContainText("starting +16–20% Fire Resistance craft");
+  await expect(inspector).toContainText("neither source gives a deterministic SSF farm or drop estimate");
+  await expect(inspector).toContainText("continue the standard guide route");
+  await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(4);
 
   const level100Checkpoint = page.getByRole("button", { name: /Compare the level-100 RF variants/ });
   await expect(level100Checkpoint).toBeVisible();

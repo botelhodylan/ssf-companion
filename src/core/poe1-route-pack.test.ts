@@ -102,7 +102,7 @@ describe("PoE 1 route knowledge packs", () => {
         ],
       }],
     });
-    expect(pack.sources).toHaveLength(4);
+    expect(pack.sources).toHaveLength(6);
     expect(pack.progressionPlans[0].readinessProfiles).toMatchObject([{
       id: "optional-level-17-rf-start",
       activity: "campaign_transition",
@@ -119,6 +119,14 @@ describe("PoE 1 route knowledge packs", () => {
       ],
     }]);
     expect(pack.progressionPlans[0].checkpoints).toHaveLength(8);
+    expect(pack.progressionPlans[0].checkpoints.find((checkpoint) => checkpoint.id === "rf-start-sustain-check")).toMatchObject({
+      sourceIds: ["pohx-rf-chief-guide", "pohx-rf-faq", "poewiki-ruby-ring", "poewiki-crafting-bench"],
+      steps: expect.arrayContaining([
+        expect.stringContaining("+20–30% Fire Resistance implicit"),
+        expect.stringContaining("starting +16–20% Fire Resistance craft"),
+        expect.stringContaining("uncapped total Fire Resistance"),
+      ]),
+    });
     expect(pack.progressionPlans[0].coverage.map((claim) => [claim.id, claim.support])).toEqual([
       ["leveling-melee", "in_app_steps"],
       ["leveling-rf-start", "in_app_steps"],
