@@ -2429,6 +2429,7 @@ export default function App() {
                           farmYieldSamples={selectedRouteStep.knowledgePlan.farmYieldSamples}
                           craftEstimate={selectedRouteStep.knowledgePlan.craftEstimate}
                           routeEstimate={selectedRouteStep.knowledgePlan.routeEstimate}
+                          targetQuantity={selectedRouteStep.targetQuantity}
                           ownedAttemptBudget={craftOwnedAttemptBudget}
                           packContentVersion={selectedRouteStep.knowledgePlan.packContentVersion}
                           sources={quantitativeEvidenceSources}
@@ -2438,7 +2439,11 @@ export default function App() {
                         {selectedRouteStep.knowledgePlan.atlasNodeNames?.length ? <p><b>Atlas nodes:</b> {selectedRouteStep.knowledgePlan.atlasNodeNames.join(", ")}</p> : null}
                         {selectedRouteStep.knowledgePlan.atlasShareUrl && <button className="text-link route-evidence-link" type="button" onClick={() => void openTrustedLink(selectedRouteStep.knowledgePlan!.atlasShareUrl!)}>Open Atlas tree share <ExternalLink size={12} /></button>}
                         {selectedRouteStep.knowledgePlan.prerequisites?.length ? <div><b>Prerequisites</b><ul>{selectedRouteStep.knowledgePlan.prerequisites.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul></div> : null}
-                        {selectedRouteStep.knowledgePlan.materials?.length ? <div><b>Materials</b><ul>{selectedRouteStep.knowledgePlan.materials.map((item) => <li key={item.name}>{item.name} × {item.quantity}{item.ownedQuantity !== undefined ? ` · owned ${item.ownedQuantity} · need ${Math.max(0, item.quantity - item.ownedQuantity)} more` : " · stash quantity unknown"}</li>)}</ul></div> : null}
+                        {selectedRouteStep.knowledgePlan.materials?.length ? <div><b>Materials</b><ul>{selectedRouteStep.knowledgePlan.materials.map((item) => {
+                          const targetCopies = selectedRouteStep.targetQuantity ?? 1;
+                          const totalRequired = item.quantity * targetCopies;
+                          return <li key={item.name}>{item.name} × {item.quantity}{targetCopies > 1 ? ` per copy · ${totalRequired} total for ${targetCopies} copies` : ""}{item.ownedQuantity !== undefined ? ` · owned ${item.ownedQuantity} · need ${Math.max(0, totalRequired - item.ownedQuantity)} more` : " · stash quantity unknown"}</li>;
+                        })}</ul></div> : null}
                         {selectedRouteStep.knowledgePlan.steps.length ? <div><b>Steps</b><ol>{selectedRouteStep.knowledgePlan.steps.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ol></div> : null}
                         {selectedRouteStep.knowledgePlan.atlasMilestones?.length ? <div><b>Atlas point milestones</b><ol>{selectedRouteStep.knowledgePlan.atlasMilestones.map((milestone) => <li key={milestone.atlasPoints}>At {milestone.atlasPoints} allocated Atlas points<ul>{milestone.steps.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul></li>)}</ol></div> : null}
                         {selectedRouteStep.knowledgePlan.cautions?.length ? <div><b>Check before committing</b><ul>{selectedRouteStep.knowledgePlan.cautions.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ul></div> : null}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BuildManifest } from "./types";
+import type { BuildManifest, ItemGoal } from "./types";
 import { parsePoe1RouteKnowledgePack } from "./poe1-route-pack";
 import {
   buildProgressionRoute,
@@ -142,6 +142,69 @@ describe("buildProgressionRoute", () => {
       expect.objectContaining({ source: "stash_snapshot", version: "league-stash-31" }),
     ]));
     expect(ring?.confidence).toBe("high");
+  });
+
+  it("counts repeated target uniques across the saved ACTIVE setup and stash snapshots", () => {
+    const targetGoal: ItemGoal = {
+      ...BUILD.itemGoals[0]!,
+      targetQuantity: 2,
+      why: "The target uses this unique in both ring slots.",
+    };
+    const currentBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-one-taming",
+      name: "Current setup with one Taming",
+      role: "ACTIVE",
+      confidence: "high",
+      equippedItems: [{ slotName: "Ring 1", itemId: "active-taming", uniqueName: "The Taming", baseType: "Prismatic Ring" }],
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-two-tamings",
+      name: "Target setup with two Tamings",
+      role: "NEXT",
+      itemGoals: [targetGoal],
+    };
+    const stash: RouteStashSnapshot = {
+      version: "complete-stash-one-taming",
+      source: "manual",
+      coverage: "complete",
+      items: [{ name: "The Taming", quantity: 1 }],
+    };
+
+    const route = buildProgressionRoute({ build: targetBuild, currentBuild, progression: PROGRESSION, stash });
+    const ring = route.steps.find((step) => step.goalId === targetGoal.id && step.kind === "gear_gap");
+
+    expect(ring).toMatchObject({
+      status: "complete",
+      target: "The Taming",
+      targetQuantity: 2,
+      ownedQuantity: 1,
+    });
+    expect(ring?.action).toContain("saved ACTIVE PoB records 1 matching equipped copy");
+    expect(ring?.action).toContain("league stash records 1; together they cover the 2-copy target");
+    expect(ring?.action).toContain("not a live gear check");
+    expect(ring?.title).toBe("Gear target covered: The Taming");
+  });
+
+  it("asks for stash data when only one saved ACTIVE copy exists for a two-copy target", () => {
+    const targetGoal: ItemGoal = { ...BUILD.itemGoals[0]!, targetQuantity: 2 };
+    const currentBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-one-taming",
+      role: "ACTIVE",
+      confidence: "high",
+      equippedItems: [{ slotName: "Ring 1", itemId: "active-taming", uniqueName: "The Taming", baseType: "Prismatic Ring" }],
+    };
+    const targetBuild: BuildManifest = { ...BUILD, id: "target-two-tamings", role: "NEXT", itemGoals: [targetGoal] };
+
+    const route = buildProgressionRoute({ build: targetBuild, currentBuild, progression: PROGRESSION });
+    const ring = route.steps.find((step) => step.goalId === targetGoal.id && step.kind === "gear_gap");
+
+    expect(ring).toMatchObject({ status: "needs_personal_data", targetQuantity: 2 });
+    expect(ring?.requiredData).toContainEqual(expect.objectContaining({ key: "league_stash_snapshot" }));
+    expect(ring?.action).toContain("Check the selected league stash for 1 The Taming copy");
+    expect(ring?.action).toContain("not a live gear check");
   });
 
   it("marks an exact target item already present in the saved ACTIVE build as aligned", () => {
@@ -347,6 +410,61 @@ describe("buildProgressionRoute", () => {
     }));
   });
 
+  it("scales per-copy craft materials to repeated target bases without changing the per-attempt recipe", () => {
+    const pack = parsePoe1RouteKnowledgePack(JSON.stringify({
+      schemaVersion: 1,
+      game: "poe1",
+      id: "repeat-craft-target",
+      name: "Repeated craft target fixture",
+      contentVersion: "3.29.3b",
+      sources: [{ id: "guide", title: "Fixture source", url: "https://example.org/guide" }],
+      acquisitionRoutes: [],
+      craftPlans: [{
+        id: "mask-craft-plan",
+        match: { baseTypes: ["Torturer's Mask"] },
+        stage: "early_mapping",
+        title: "Helmet craft fixture",
+        baseType: "Torturer's Mask",
+        prerequisites: [],
+        materials: [{ name: "Orb of Alteration", quantity: 4 }],
+        steps: ["Inspect the imported input."],
+        stopCondition: "Stop at the fixture target.",
+        sourceIds: ["guide"],
+      }],
+      mechanicPlans: [],
+    }));
+    const targetGoal: ItemGoal = {
+      ...BUILD.itemGoals[1]!,
+      targetQuantity: 2,
+      why: "The target uses this base in both ring slots.",
+    };
+    const targetBuild: BuildManifest = { ...BUILD, id: "two-base-target", role: "NEXT", itemGoals: [targetGoal] };
+    const route = buildProgressionRoute({
+      build: targetBuild,
+      progression: PROGRESSION,
+      routeKnowledgePack: pack,
+      stash: {
+        version: "seven-alterations",
+        source: "manual",
+        coverage: "complete",
+        items: [
+          { name: "Torturer's Mask", baseType: "Torturer's Mask", quantity: 2 },
+          { name: "Orb of Alteration", quantity: 7 },
+        ],
+      },
+    });
+    const craft = route.steps.find((step) => step.goalId === targetGoal.id && step.kind === "crafting_plan");
+
+    expect(craft).toMatchObject({ targetQuantity: 2 });
+    expect(craft?.knowledgePlan?.materials?.[0]).toEqual({
+      name: "Orb of Alteration",
+      quantity: 4,
+      ownedQuantity: 7,
+    });
+    expect(craft?.action).toContain("Repeat this one-copy plan for each of the 2 target items");
+    expect(craft?.action).toContain("total counts needed for 2 target items");
+  });
+
   it("does not turn an abstract tag goal into a fabricated exact gear gap", () => {
     const tagOnlyBuild: BuildManifest = {
       ...BUILD,
@@ -476,6 +594,17 @@ describe("buildProgressionRoute", () => {
     });
     expect(route.steps.filter((step) => step.kind === "farming_atlas")).toHaveLength(2);
     expect(route.steps.find((step) => step.kind === "farming_atlas" && !step.goalId)?.action).toContain("Torturer's Mask");
+
+    const repeatedTarget: BuildManifest = {
+      ...BUILD,
+      id: "two-taming-target",
+      role: "NEXT",
+      itemGoals: [{ ...BUILD.itemGoals[0]!, targetQuantity: 2 }],
+    };
+    const repeatedRoute = buildProgressionRoute({ build: repeatedTarget, progression: PROGRESSION, routeKnowledgePack: pack });
+    const repeatedFarm = repeatedRoute.steps.find((step) => step.goalId === repeatedTarget.itemGoals[0]?.id && step.kind === "farming_atlas");
+    expect(repeatedFarm).toMatchObject({ targetQuantity: 2 });
+    expect(repeatedFarm?.action).toContain("2 target copies");
   });
 
   it("adds sourced, build-matched level checkpoints and marks the next level from the current character", () => {

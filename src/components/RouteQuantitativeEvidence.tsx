@@ -13,6 +13,7 @@ interface RouteQuantitativeEvidenceProps {
   readonly farmYieldSamples?: readonly Poe1FarmYieldSample[];
   readonly craftEstimate?: Poe1CraftEstimate;
   readonly routeEstimate?: Poe1RouteEstimate;
+  readonly targetQuantity?: number;
   /** Exact attempt count derived only from a complete saved stash snapshot. */
   readonly ownedAttemptBudget?: number;
   readonly packContentVersion?: string;
@@ -234,6 +235,7 @@ export function RouteQuantitativeEvidence({
   farmYieldSamples = [],
   craftEstimate,
   routeEstimate,
+  targetQuantity,
   ownedAttemptBudget,
   packContentVersion,
   sources,
@@ -244,6 +246,11 @@ export function RouteQuantitativeEvidence({
   return (
     <section className="route-quantitative-evidence" aria-label="Quantitative route evidence">
       <h3>Quantitative evidence</h3>
+      {targetQuantity !== undefined && targetQuantity > 1 && (craftEstimate || routeEstimate) && (
+        <p className="route-quantity-note">
+          The target build uses {targetQuantity} copies. This estimate covers only its stated outcome and attempt; it does not calculate the chance of obtaining every copy.
+        </p>
+      )}
       {craftEstimate && (
         <CraftEstimateCard
           estimate={craftEstimate}

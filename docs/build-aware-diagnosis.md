@@ -13,6 +13,10 @@ This slice adds a concise diagnosis focus and ranked open-goal list above the ro
 
 The separate PoB calculation panel can display selected PoB Community metrics for imported setups when a local engine is configured. The route diagnosis does not currently use those values to rank goals or claim content readiness. The panel keeps source setup, engine version, and live-character limitations visible.
 
+### Confirmed issue: repeated target gear
+
+The import path previously created goals from equipped items and then deduplicated by item identity. If a planned setup used the same unique or base in both ring slots, the manifest retained only one copy requirement. Since route goals default to one copy, a stash or saved ACTIVE PoB containing one matching copy could incorrectly appear to cover the target. The importer now groups repeated identities, keeps the planned slots in the rationale, and sets the complete target quantity. Exact copies recorded in the stash and saved ACTIVE setup count toward that quantity, with their counts and evidence kept separate; a saved ACTIVE remains a setup snapshot, not live gear. Craft material quantities are per output and the route displays total materials for all requested copies. Probability estimates continue to describe their stated outcome and attempt; they do not combine odds across multiple required copies.
+
 This follow-up closes one gap between activity checks and the progression route. A route pack may declare exact farm, craft, progression-checkpoint, or Atlas-step references on a readiness check. The importer verifies that each reference exists, route steps retain stable pack-entry identities, and a below check can open the matching materialized step. If no action is linked, or if the referenced action cannot be generated for the selected build's goals or stage, the panel says so instead of fabricating a route. Current bundled activity checks do not yet have corrective-route links; additional reviewed pack content is needed before players see those actions for the bundled profiles.
 
 ## User context and inputs
@@ -69,6 +73,8 @@ States:
 - Current/target PoB differences remain observations, not upgrade claims.
 - A target item/base already present in the ACTIVE build is not recommended for duplicate acquisition; its source build and the live-equipment limitation are visible.
 - A cited farming route for a gear goal marked complete or already aligned is not surfaced as an open recommendation; a craft plan for an acquired base and other goals remain eligible.
+- Repeated exact target identities across equipped slots produce one goal with the full target quantity and listed slots; one copy cannot satisfy a multi-copy goal.
+- Multi-copy craft goals show per-output material quantities and the total for all target copies; per-attempt estimates do not claim the probability of obtaining all copies.
 - Source, declared patch, confidence, and missing-data detail are visible in the diagnosis or existing inspector before the player acts.
 - A below activity check opens only an exact, importer-validated route-pack reference; an unlinked or unmaterialized route remains an explicit coverage gap.
 - Keyboard selection and screen-reader announcement work; the layout remains usable at the 900px minimum window width.

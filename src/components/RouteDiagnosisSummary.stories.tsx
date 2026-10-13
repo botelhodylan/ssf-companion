@@ -44,7 +44,7 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
     title: "Cloak of Flame",
     priority: 5,
     status: "actionable",
-    step: { ...sampleStepWithGuideEvidence, id: "farm-cloak", goalId: "target-unique", title: "Farm the cited card route" },
+    step: { ...sampleStepWithGuideEvidence, id: "farm-cloak", goalId: "target-unique", title: "Farm the cited card route", targetQuantity: 2 },
     routeOptions: [
       { ...sampleStepWithGuideEvidence, id: "farm-cloak", goalId: "target-unique", title: "Farm the cited card route" },
       { ...sampleStepWithGuideEvidence, id: "farm-cloak-alt", goalId: "target-unique", title: "Review another cited route" },

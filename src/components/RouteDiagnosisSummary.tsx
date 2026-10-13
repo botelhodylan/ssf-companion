@@ -58,6 +58,9 @@ function RankedGoalRow({
         <div className="route-diagnosis-gap-heading">
           <span className="route-diagnosis-gap-rank" aria-label={`Rank ${rank}`}>{rank}</span>
           <strong>{gap.title}</strong>
+          {gap.step.targetQuantity !== undefined && gap.step.targetQuantity > 1 && (
+            <span className="route-diagnosis-copy-count">{gap.step.targetQuantity} target copies</span>
+          )}
           <span className="route-diagnosis-goal-priority">
             {gap.priority === undefined ? "Priority unavailable" : `Priority ${gap.priority}/5`}
           </span>

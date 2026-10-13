@@ -14,6 +14,7 @@ import type {
   PassiveSpecFact,
   ProgressionStage,
 } from "./types";
+import { poe1Provider } from "./game-provider";
 
 export type InflateZlib = (compressed: Uint8Array) => Promise<Uint8Array>;
 
@@ -679,27 +680,58 @@ function pushParseWarningOnce(warnings: string[], message: string): void {
 }
 
 function itemGoalsFromEquippedItems(items: readonly EquippedItemFact[]): ItemGoal[] {
-  const goals: ItemGoal[] = [];
+  const goalsByIdentity = new Map<string, {
+    readonly kind: "equip" | "crafting";
+    readonly priority: 4 | 3;
+    readonly identity: string;
+    readonly idPrefix: "pob-unique" | "pob-base";
+    readonly targetType: "unique" | "base";
+    slots: string[];
+    quantity: number;
+  }>();
+
   for (const item of items) {
-    if (item.uniqueName) {
-      goals.push({
-        id: `pob-unique-${stableHash(`${item.slotName}:${item.uniqueName}`)}`,
-        kind: "equip",
-        priority: 4,
-        match: { itemNames: [item.uniqueName] },
-        why: `This unique is equipped in the planned ${item.slotName} slot.`,
-      });
-    } else if (item.baseType) {
-      goals.push({
-        id: `pob-base-${stableHash(`${item.slotName}:${item.baseType}`)}`,
-        kind: "crafting",
-        priority: 3,
-        match: { baseTypes: [item.baseType] },
-        why: `This base is used in the planned ${item.slotName} slot.`,
-      });
+    const target = item.uniqueName
+      ? { kind: "equip" as const, priority: 4 as const, identity: item.uniqueName, idPrefix: "pob-unique" as const, targetType: "unique" as const }
+      : item.baseType
+        ? { kind: "crafting" as const, priority: 3 as const, identity: item.baseType, idPrefix: "pob-base" as const, targetType: "base" as const }
+        : undefined;
+    if (!target) continue;
+
+    const identityKey = `${target.kind}:${poe1Provider.normalizeItemIdentity(target.identity)}`;
+    const existing = goalsByIdentity.get(identityKey);
+    if (existing) {
+      existing.quantity += 1;
+      if (item.slotName && !existing.slots.includes(item.slotName)) existing.slots.push(item.slotName);
+      continue;
     }
+    goalsByIdentity.set(identityKey, {
+      ...target,
+      slots: item.slotName ? [item.slotName] : [],
+      quantity: 1,
+    });
   }
-  return deduplicateGoals(goals);
+
+  return [...goalsByIdentity.values()].map((goal) => {
+    const slotsLabel = goal.slots.length <= 1
+      ? `the planned ${goal.slots[0] ?? "equipment"} slot`
+      : `the planned ${formatList(goal.slots)} slots`;
+    const quantityNote = goal.quantity > 1 ? ` The target build uses ${goal.quantity} copies across those slots.` : "";
+    return {
+      id: `${goal.idPrefix}-${stableHash(`${goal.slots[0] ?? "equipment"}:${goal.identity}`)}`,
+      kind: goal.kind,
+      priority: goal.priority,
+      match: goal.targetType === "unique" ? { itemNames: [goal.identity] } : { baseTypes: [goal.identity] },
+      why: `This ${goal.targetType} is used in ${slotsLabel}.${quantityNote}`,
+      ...(goal.quantity > 1 ? { targetQuantity: goal.quantity } : {}),
+    };
+  });
+}
+
+function formatList(values: readonly string[]): string {
+  if (values.length < 2) return values[0] ?? "";
+  if (values.length === 2) return `${values[0]} and ${values[1]}`;
+  return `${values.slice(0, -1).join(", ")}, and ${values.at(-1)}`;
 }
 
 function parsePassiveSpecs(
@@ -794,16 +826,6 @@ function collectMatches(
     matches.push(match);
   }
   return { matches, truncated: false };
-}
-
-function deduplicateGoals(goals: readonly ItemGoal[]): ItemGoal[] {
-  const seen = new Set<string>();
-  return goals.filter((goal) => {
-    const key = `${goal.kind}:${goal.match.itemNames?.[0] ?? goal.match.baseTypes?.[0] ?? goal.id}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
 }
 
 function stageFromLevel(level: number | undefined): ProgressionStage {
