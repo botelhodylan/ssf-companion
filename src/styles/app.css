@@ -948,6 +948,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-diagnosis-gap-missing strong { color: var(--text); font-size: var(--type-label); }
 .route-diagnosis-gap-open { min-height: 40px; padding: 0 10px; white-space: nowrap; }
 .route-diagnosis-gap-open svg { margin-left: 4px; }
+.route-diagnosis-activity-result { max-width: 78ch; margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.45; overflow-wrap: anywhere; }
+.route-diagnosis-activity-result strong { color: var(--text); font-weight: 650; }
+.route-diagnosis-activity-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-start; gap: 6px; min-width: 0; }
 .route-diagnosis-more-gaps > summary { width: fit-content; min-height: 42px; padding: 8px 4px; color: var(--gold-bright); font-size: var(--type-supporting); font-weight: 650; line-height: 1.4; cursor: pointer; }
 .route-diagnosis-more-gaps > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .route-diagnosis-more-gaps[open] { display: grid; gap: 4px; }
@@ -1443,6 +1446,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .route-guidance-details { grid-template-columns: minmax(0, 1fr); gap: 13px; }
   .route-diagnosis-gap { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .route-diagnosis-gap-open { justify-self: start; }
+  .route-diagnosis-activity-actions { justify-content: flex-start; }
 }
 
 @media (max-width: 1080px) {

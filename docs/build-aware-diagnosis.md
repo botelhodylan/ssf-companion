@@ -1,6 +1,6 @@
 # Build-aware route diagnosis
 
-**Status:** The route supports an optional, locally remembered activity target scoped to the selected build, knowledge pack, and guide variant. Its below checks take priority in the diagnosis only when the exact source-linked action is available; otherwise missing inputs or coverage remain explicit. The general single-focus diagnosis, exact acquisition alignment, ranked goal gaps, and the first bundled failed-check-to-farm link remain available.
+**Status:** The route supports an optional, locally remembered activity target scoped to the selected build, knowledge pack, and guide variant. Verified-below ACTIVE checks are ranked by exact cited route availability, linked-route input needs, and missing coverage; the first ready route becomes the diagnosis focus. Target-PoB comparisons remain separate. The general diagnosis, exact acquisition alignment, ranked goal gaps, and the first bundled failed-check-to-farm link remain available.
 
 **Audience:** PoE 1 SSF players comparing a current PoB setup with a chosen target build
 **Product promise:** Make the next supported route step easy to find, explain why it is surfaced, and show what prevents stronger guidance.
@@ -72,6 +72,8 @@ A separate local modifier-reference adapter now defines how a patch-pinned, prov
 ## Screen behavior
 
 The panel sits between route context and the route list. It has one clear title, the selected step, its route confidence, a short ranking reason, available guide source and declared PoE patch, a text status, and an **Open route step** action. When item goals are present, the panel also shows an ordered **Ranked open build goals** list: the first three entries are visible, additional entries are disclosed on demand, and every row identifies its priority, evidence state, reason, missing input when relevant, and route-detail action unless that step is already available through the primary action. A cited route can be ready to review while the row still shows that stash or build data is needed to confirm the gap. The status uses text as well as color. Diagnosis changes and step selection use separate polite announcements; the ranked list does not generate a separate announcement for every row. The panel uses the active TypeUI tokens and does not add another navigation surface.
+
+When an activity target is selected, the summary also ranks its ACTIVE build checks whose result is **Below guide check**. Order checks with an open exact cited route first, linked routes that need input next, and checks without an available cited action last; keep the guide-authored order within each group. Each row keeps a separately labeled target-PoB result when present. Target data does not change the order or the ACTIVE-based route focus. Not-assessed and player checks stay in the full activity profile and are not presented as confirmed gaps. This is an action-availability order, not a measure of build impact, farming efficiency, or comfort.
 
 States:
 

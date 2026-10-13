@@ -69,7 +69,11 @@ test("opens an exact linked progression step from a below activity check", async
   await page.getByLabel("Build this route toward").selectOption("yellow-map-readiness");
   await expect(readiness).toContainText("Below guide check");
   await expect(readiness).toContainText("ACTIVE build level 70 · guide checkpoint 80");
-  await expect(page.locator(".route-diagnosis-summary")).toContainText("Selected activity “Yellow-map readiness”: Level 80 build snapshot is below its guide check, but the linked route needs input");
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  await expect(diagnosis).toContainText("Selected activity “Yellow-map readiness”: Level 80 build snapshot is below its guide check, but the linked route needs input");
+  await expect(diagnosis.getByRole("heading", { name: "Ranked activity gaps" })).toBeVisible();
+  await expect(diagnosis).toContainText("Saved ACTIVE result: Below guide check");
+  await expect(diagnosis).toContainText("Route needs input");
   await expect(readiness.getByRole("button", { name: "Open route step: Level 80: Synthetic level 80 checkpoint" })).toBeVisible();
 
   await page.setViewportSize({ width: 900, height: 800 });
