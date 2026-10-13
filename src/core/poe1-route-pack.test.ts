@@ -1,12 +1,12 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { BuildManifest, ItemGoal } from "./types";
-import { acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack, progressionPlansForBuild, selectedProgressionPlansForBuild } from "./poe1-route-pack";
+import { acquisitionRoutesForGemName, acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack, progressionPlansForBuild, selectedProgressionPlansForBuild } from "./poe1-route-pack";
 
 const SOURCE = { id: "wiki", title: "PoE Wiki guide", url: "https://example.org/guide", checkedOn: "2026-10-05" };
-type TestMatch = { itemNames?: string[]; baseTypes?: string[]; anyTags?: string[] };
+type TestMatch = { itemNames?: string[]; baseTypes?: string[]; gemNames?: string[]; anyTags?: string[] };
 type TestAcquisitionRoute = {
-  id: string; match: TestMatch; stage: string; method: string; title: string; steps: string[];
+  id: string; match: TestMatch; stage: string; method: string; title: string; appliesWhen?: string; steps: string[];
   atlasTreeName?: string; atlasNodeNames?: string[]; atlasShareUrl?: string; mechanicPlanId?: string; yieldSamples?: Array<Record<string, unknown>>; estimate?: Record<string, unknown>; sourceIds: string[];
 };
 type TestCraftPlan = {
@@ -58,6 +58,28 @@ function serialize(value: unknown): string {
 }
 
 describe("PoE 1 route knowledge packs", () => {
+  it("loads a source-backed exact-gem route reference without matching equipment goals", () => {
+    const source = readFileSync(new URL("../../data/packs/poe1-gem-routes-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const routes = acquisitionRoutesForGemName("spark", pack);
+    const itemGoal: ItemGoal = {
+      id: "spark-item-goal",
+      kind: "equip",
+      priority: 2,
+      match: { itemNames: ["Spark"] },
+    };
+
+    expect(routes).toMatchObject([{
+      id: "spark-siosa",
+      match: { gemNames: ["Spark"] },
+      method: "vendor",
+      appliesWhen: "Non-Ruthless PoE 1. Ruthless uses an Uncarved Gemstone vendor route with different limits; that route is not covered by this reference.",
+      sourceIds: ["spark-vendor-rewards", "siosa-vendor", "a-fixture-of-fate", "ruthless-mode-gem-vendor"],
+    }]);
+    expect(acquisitionRoutesForGemName("Frostblink", pack)).toEqual([]);
+    expect(acquisitionRoutesForGoal(itemGoal, pack)).toEqual([]);
+  });
+
   it("keeps the repository template importable and empty of gameplay claims", () => {
     const template = readFileSync(new URL("../../data/poe1-route-pack-template.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(template);
@@ -1017,7 +1039,7 @@ describe("PoE 1 route knowledge packs", () => {
 
     const tagOnly = JSON.parse(serialize(VALID_PACK)) as { acquisitionRoutes: Array<{ match: unknown }> };
     tagOnly.acquisitionRoutes[0].match = { anyTags: ["unique-ring"] };
-    expect(() => parsePoe1RouteKnowledgePack(serialize(tagOnly))).toThrow(/exact item name or base type/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(tagOnly))).toThrow(/exact item name, base type, or gem name/);
   });
 
   it("requires a valid official Atlas share URL when an Atlas setup is named", () => {

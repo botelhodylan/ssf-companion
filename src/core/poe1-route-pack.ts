@@ -15,10 +15,14 @@ export interface Poe1AcquisitionRoute {
   readonly match: {
     readonly itemNames?: readonly string[];
     readonly baseTypes?: readonly string[];
+    /** Exact skill-gem names; kept separate from equipment and crafting item identity. */
+    readonly gemNames?: readonly string[];
   };
   readonly stage: ProgressionStage;
   readonly method: "campaign" | "vendor" | "gambling" | "drop" | "divination_card" | "league_mechanic" | "boss" | "atlas";
   readonly title: string;
+  /** Conditions, mode limits, or eligibility facts the planner cannot verify itself. */
+  readonly appliesWhen?: string;
   readonly steps: readonly string[];
   readonly atlasTreeName?: string;
   readonly atlasNodeNames?: readonly string[];
@@ -409,10 +413,14 @@ function exactMatch(value: unknown, label: string): Poe1AcquisitionRoute["match"
   const match = record(value, label);
   const itemNames = match.itemNames === undefined ? [] : textList(match.itemNames, `${label}.itemNames`, 40);
   const baseTypes = match.baseTypes === undefined ? [] : textList(match.baseTypes, `${label}.baseTypes`, 40);
-  if (itemNames.length + baseTypes.length === 0) throw new Error(`${label} needs at least one exact item name or base type.`);
+  const gemNames = match.gemNames === undefined ? [] : textList(match.gemNames, `${label}.gemNames`, 40);
+  if (itemNames.length + baseTypes.length + gemNames.length === 0) {
+    throw new Error(`${label} needs at least one exact item name, base type, or gem name.`);
+  }
   return {
     ...(itemNames.length ? { itemNames } : {}),
     ...(baseTypes.length ? { baseTypes } : {}),
+    ...(gemNames.length ? { gemNames } : {}),
   };
 }
 
@@ -1119,6 +1127,7 @@ function parseAcquisitionRoutes(value: unknown, knownSources: ReadonlySet<string
       stage: stage(input.stage, `acquisitionRoutes[${index}].stage`),
       method: method as Poe1AcquisitionRoute["method"],
       title: boundedText(input.title, `acquisitionRoutes[${index}].title`, 200),
+      ...(input.appliesWhen === undefined ? {} : { appliesWhen: boundedText(input.appliesWhen, `acquisitionRoutes[${index}].appliesWhen`, 1_000) }),
       steps: textList(input.steps, `acquisitionRoutes[${index}].steps`, MAX_STEPS),
       ...(input.atlasTreeName === undefined ? {} : { atlasTreeName: boundedText(input.atlasTreeName, `acquisitionRoutes[${index}].atlasTreeName`, 160) }),
       ...(atlasNodeNames.length ? { atlasNodeNames } : {}),
@@ -1261,6 +1270,15 @@ function exactRouteMatch(goal: ItemGoal, match: Poe1AcquisitionRoute["match"]): 
 export function acquisitionRoutesForGoal(goal: ItemGoal, pack?: Poe1RouteKnowledgePack | null): readonly Poe1AcquisitionRoute[] {
   if (!pack || (goal.match.itemNames?.length ?? 0) + (goal.match.baseTypes?.length ?? 0) === 0) return [];
   return pack.acquisitionRoutes.filter((route) => exactRouteMatch(goal, route.match));
+}
+
+/** Exact-name gem routes are separate from equipment goal matching. */
+export function acquisitionRoutesForGemName(gemName: string, pack?: Poe1RouteKnowledgePack | null): readonly Poe1AcquisitionRoute[] {
+  if (!pack || !gemName.trim()) return [];
+  const target = poe1Provider.normalizeItemIdentity(gemName);
+  return pack.acquisitionRoutes.filter((route) =>
+    (route.match.gemNames ?? []).some((candidate) => poe1Provider.normalizeItemIdentity(candidate) === target),
+  );
 }
 
 export function craftPlanForGoal(goal: ItemGoal, pack?: Poe1RouteKnowledgePack | null): Poe1CraftPlan | undefined {

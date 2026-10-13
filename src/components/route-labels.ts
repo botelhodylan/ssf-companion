@@ -15,6 +15,7 @@ export const ROUTE_STEP_LABELS: Record<ProgressionRouteStep["kind"], string> = {
   gear_gap: "Gear goal",
   equipment_comparison: "Gear transition",
   skill_transition: "Skill transition",
+  skill_gem_acquisition: "Gem route",
   progression_checkpoint: "Build progression",
   crafting_plan: "Crafting",
   farming_atlas: "Farm & Atlas",

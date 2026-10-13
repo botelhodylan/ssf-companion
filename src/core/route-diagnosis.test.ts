@@ -384,6 +384,31 @@ describe("build-aware route diagnosis", () => {
     expect(result.reason).toContain("next level checkpoint");
   });
 
+  it("focuses an exact source-backed conditional gem route", () => {
+    const gemRoute = makeStep({
+      id: "spark-siosa",
+      order: 2,
+      kind: "skill_gem_acquisition",
+      title: "Review Spark route (if needed)",
+      action: "If Spark is not already owned, review the cited Siosa route.",
+      target: "Spark",
+      routeKnowledgeRef: { type: "acquisition_route", id: "spark-siosa" },
+      skillGemAcquisition: {
+        gemName: "Spark",
+        routeId: "spark-siosa",
+        stage: "campaign",
+        method: "vendor",
+        title: "Buy Spark from Siosa",
+        steps: ["Complete A Fixture of Fate.", "Buy Spark from Siosa."],
+      },
+      evidence: [{ source: "route_knowledge_pack", version: "gem-routes@3.29", title: "Spark gem route", detail: "Exact Spark route from PoE Wiki.", url: "https://www.poewiki.net/wiki/Spark" }],
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([gemRoute]));
+
+    expect(result).toMatchObject({ status: "actionable", focusStep: { id: "spark-siosa", kind: "skill_gem_acquisition" } });
+  });
+
   it("ranks cited goal actions by stored target priority and then route order", () => {
     const lower = citedStep({ id: "lower", order: 1, goalId: "lower-goal" });
     const firstHigh = citedStep({ id: "first-high", order: 3, goalId: "high-goal" });

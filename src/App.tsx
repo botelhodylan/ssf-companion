@@ -76,6 +76,7 @@ import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
 import pohxRfChiefRoutePackData from "../data/packs/pohx-rf-chief-3.29.json";
 import thySrsGuardianRoutePackData from "../data/packs/thy-srs-guardian-3.29.json";
 import pathOfChoresLuminaryRoutePackData from "../data/packs/path-of-chores-luminary-3.29.json";
+import poe1GemRoutesData from "../data/packs/poe1-gem-routes-3.29.json";
 import { Modal } from "./components/Modal";
 import { PriorityTable, type PriorityRow } from "./components/PriorityTable";
 import { goalsForBuilds, SAMPLE_BUILD_SET } from "./demo-data";
@@ -137,6 +138,7 @@ const GITHUB_ISSUES_URL = "https://github.com/botelhodylan/ssf-companion/issues"
 const BUILT_IN_POHX_RF_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pohxRfChiefRoutePackData));
 const BUILT_IN_THY_SRS_GUARDIAN_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(thySrsGuardianRoutePackData));
 const BUILT_IN_PATH_OF_CHORES_LUMINARY_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pathOfChoresLuminaryRoutePackData));
+const BUILT_IN_POE1_GEM_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(poe1GemRoutesData));
 
 const STORAGE = {
   leagues: "ssf-companion:leagues:v1",
@@ -1274,6 +1276,11 @@ export default function App() {
     }
     setRouteKnowledgePack(BUILT_IN_PATH_OF_CHORES_LUMINARY_ROUTE_PACK);
     notify("Path of Chores 3.29 Luminary guide data loaded (partial).");
+  }
+
+  function loadBuiltInPoe1GemRoutePack() {
+    setRouteKnowledgePack(BUILT_IN_POE1_GEM_ROUTE_PACK);
+    notify("Loaded the partial PoE 1 gem route reference (Spark only).");
   }
 
   function loadMatchingBuiltInGuidePack() {
@@ -2672,6 +2679,18 @@ export default function App() {
                         <p className="equipment-comparison-note">Gem differences list only exact names with different values imported in both saved PoBs. Missing values are not treated as matches. This does not confirm live sockets, colors, gem levels, or gem availability, and it does not rate which setup is better.</p>
                       </div>
                     )}
+                    {selectedRouteStep.skillGemAcquisition && (
+                      <div className="route-inspector-section skill-gem-acquisition-detail">
+                        <strong>Conditional SSF route for {selectedRouteStep.skillGemAcquisition.gemName}</strong>
+                        <p>{selectedRouteStep.skillGemAcquisition.title}</p>
+                        {selectedRouteStep.skillGemAcquisition.appliesWhen && <p><b>Applies when:</b> {selectedRouteStep.skillGemAcquisition.appliesWhen}</p>}
+                        <p><b>Progression stage:</b> {selectedRouteStep.skillGemAcquisition.stage.replaceAll("_", " ")} · <b>Method:</b> {selectedRouteStep.skillGemAcquisition.method.replaceAll("_", " ")}</p>
+                        <ol>
+                          {selectedRouteStep.skillGemAcquisition.steps.map((step, index) => <li key={`${selectedRouteStep.skillGemAcquisition?.routeId}-${index}`}>{step}</li>)}
+                        </ol>
+                        <p className="equipment-comparison-note">This exact gem route is conditional: the target PoB does not show current gem ownership or quest completion. Check those in game before following it. Source links are listed in Evidence.</p>
+                      </div>
+                    )}
                     {selectedRouteStep.progressionCheckpoint && (
                       <div className="route-inspector-section progression-checkpoint-detail">
                         <strong>Level {selectedRouteStep.progressionCheckpoint.level} · {selectedRouteStep.progressionCheckpoint.planName}</strong>
@@ -2927,12 +2946,13 @@ export default function App() {
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">REVIEWED GUIDE DATA</span>
                   <strong>Build-matched PoE 1 guide profiles</strong>
-                  <p>Load bundled, source-linked 3.29 route data for a matching Pohx RF Chieftain, Thy SRS Guardian, or Path of Chores Luminary build, or import another reviewed guide. The profiles include partial campaign guidance, separate source-reported milestones, and item-specific SSF routes.</p>
+                  <p>Load bundled, source-linked 3.29 route data for a matching Pohx RF Chieftain, Thy SRS Guardian, or Path of Chores Luminary build, or import another reviewed guide. A separate gem reference currently covers one conditional Spark vendor route; it does not imply the character lacks that gem.</p>
                 </div>
                 <div className="route-tree-data-controls">
                   <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInThySrsGuardianRoutePack} disabled={!canLoadThySrsGuardianRoute}>Load Thy SRS Guardian 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInPathOfChoresLuminaryRoutePack} disabled={!canLoadPathOfChoresLuminaryRoute}>Load Path of Chores Luminary 3.29 guide data</button>
+                  <button className="button button-outline" type="button" onClick={loadBuiltInPoe1GemRoutePack}>Load Spark gem route reference</button>
                   <button className="button button-outline" type="button" onClick={() => routeKnowledgePackFileInputRef.current?.click()}>Import route data</button>
                   {routeKnowledgePack && (
                     <div className="route-tree-data-status" role="status">
@@ -2942,7 +2962,7 @@ export default function App() {
                   )}
                 </div>
                 <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-                <p className="route-tree-data-note">Pohx RF provides partial campaign and early-Atlas guidance. Thy's SRS profile compares selected guide conditions with imported PoB fields, and marks Voidstone progress and spectre setup for in-game review. Path of Chores adds a Luminary level-41 Nycta's Lantern checkpoint and sourced routes for Nycta's Lantern and Enmity's Embrace. These partial packs do not cover every build or activity; each path matches its class and ascendancy, plus its main skill or required active gem names, and links to its source.</p>
+                <p className="route-tree-data-note">Pohx RF provides partial campaign and early-Atlas guidance. Thy's SRS profile compares selected guide conditions with imported PoB fields, and marks Voidstone progress and spectre setup for in-game review. Path of Chores adds a Luminary level-41 Nycta's Lantern checkpoint and sourced routes for Nycta's Lantern and Enmity's Embrace. These partial packs do not cover every build or activity; build paths match their recorded selectors and link to their sources. The separate Spark reference is a single exact-gem acquisition example.</p>
               </section>
             </section>
           </>

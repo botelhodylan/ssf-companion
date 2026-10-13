@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-function skillBuildXml(name: string, level: number, quality: number, otherSkill: string) {
+function skillBuildXml(name: string, level: number, quality: number, otherSkill: string, mainSkillName = "Spark") {
   return `<?xml version="1.0"?>
 <PathOfBuilding>
   <Build name="${name}" className="Witch" level="83"/>
-  <Skills activeSkillSet="1"><SkillSet id="1" title="Mapping"><Skill label="Main link" enabled="true" mainActiveSkill="1"><Gem nameSpec="Spark" level="${level}" quality="${quality}" enabled="true"/><Gem nameSpec="Added Lightning Damage Support" level="${level}" quality="${quality}" enabled="true"/></Skill><Skill label="Movement" slot="Boots" enabled="true"><Gem nameSpec="${otherSkill}" level="1" quality="0" enabled="true"/></Skill></SkillSet></Skills>
+  <Skills activeSkillSet="1"><SkillSet id="1" title="Mapping"><Skill label="Main link" enabled="true" mainActiveSkill="1"><Gem nameSpec="${mainSkillName}" level="${level}" quality="${quality}" enabled="true"/><Gem nameSpec="Added Lightning Damage Support" level="${level}" quality="${quality}" enabled="true"/></Skill><Skill label="Movement" slot="Boots" enabled="true"><Gem nameSpec="${otherSkill}" level="1" quality="0" enabled="true"/></Skill></SkillSet></Skills>
   <Items><ItemSet id="1" title="Mapping gear"/></Items>
   <Tree><Spec id="1" title="Mapping" treeVersion="3_29" nodes=""/></Tree>
 </PathOfBuilding>`;
@@ -54,4 +54,44 @@ test("compares main-skill and support-gem stats between saved ACTIVE and target 
   await expect(inspector.getByText("Quality: ACTIVE 0%, target 20%").first()).toBeVisible();
   await inspector.screenshot({ path: testInfo.outputPath("gem-transition-inspector-900px.png") });
   await page.screenshot({ path: testInfo.outputPath("gem-transition-900px.png"), fullPage: true });
+});
+
+test("shows a conditional source-linked acquisition route for a target-only gem", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.locator("#build-import").fill(skillBuildXml("Current Winter Orb", 19, 0, "Frostblink", "Winter Orb"));
+  await page.getByRole("button", { name: "Review import" }).click();
+  const activeReview = page.getByRole("dialog", { name: "Review imported build" });
+  await activeReview.getByRole("radio", { name: /ACTIVE/ }).check();
+  await activeReview.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  const dismissNotice = page.getByRole("button", { name: "Dismiss notification" });
+  if (await dismissNotice.isVisible()) await dismissNotice.click();
+
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Builds" }).click();
+  await page.getByRole("button", { name: "Import build" }).click();
+  await page.locator("#build-import").fill(skillBuildXml("Target Spark", 20, 20, "Flame Dash"));
+  await page.getByRole("button", { name: "Review import" }).click();
+  const targetReview = page.getByRole("dialog", { name: "Review imported build" });
+  await targetReview.getByRole("radio", { name: /NEXT/ }).check();
+  await targetReview.getByRole("button", { name: "Use NEXT this session" }).click();
+  if (await dismissNotice.isVisible()) await dismissNotice.click();
+
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  await page.getByRole("button", { name: "Load Spark gem route reference" }).click();
+  const routeCard = page.getByRole("button", { name: /Review Spark route \(if needed\)/ });
+  await expect(routeCard).toBeVisible();
+  await routeCard.click();
+
+  const inspector = page.getByRole("complementary", { name: "Selected route step details" });
+  await expect(inspector).toContainText("Conditional SSF route for Spark");
+  await expect(inspector).toContainText("Non-Ruthless PoE 1");
+  await expect(inspector).toContainText("A Fixture of Fate");
+  await expect(inspector).toContainText("Siosa");
+  await expect(inspector).toContainText("does not show current gem ownership");
+  await expect(inspector).toContainText("Spark vendor rewards — PoE Wiki");
+  await inspector.screenshot({ path: testInfo.outputPath("spark-gem-route-inspector-desktop.png") });
+
+  await page.setViewportSize({ width: 900, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await expect(inspector.getByText("Conditional SSF route for Spark")).toBeVisible();
+  await inspector.screenshot({ path: testInfo.outputPath("spark-gem-route-inspector-900px.png") });
 });

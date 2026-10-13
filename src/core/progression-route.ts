@@ -1,12 +1,12 @@
 import { poe1Provider } from "./game-provider";
 import { countStashMatches, type StashCoverage } from "./stash-snapshot";
 import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeDataset } from "./passive-tree-data";
-import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1BuildMechanicsProfile, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan, type Poe1RouteKnowledgeReference } from "./poe1-route-pack";
+import { acquisitionRoutesForGemName, acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1AcquisitionRoute, type Poe1BuildMechanicsProfile, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan, type Poe1RouteKnowledgeReference } from "./poe1-route-pack";
 import { resolvePoe1ItemModifiers, type Poe1ModifierLineResolution, type Poe1ModifierReferenceDataset, type Poe1ModifierReferenceSource } from "./poe1-modifier-reference";
 import type { BuildGemFact, BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.18.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.19.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -24,6 +24,7 @@ export type ProgressionRouteStepKind =
   | "gear_gap"
   | "equipment_comparison"
   | "skill_transition"
+  | "skill_gem_acquisition"
   | "progression_checkpoint"
   | "crafting_plan"
   | "farming_atlas"
@@ -117,6 +118,16 @@ export interface SkillTransitionComparison {
   readonly removedOtherGemNames: readonly string[];
 }
 
+export interface SkillGemAcquisitionDetail {
+  readonly gemName: string;
+  readonly routeId: string;
+  readonly stage: ProgressionStage;
+  readonly method: Poe1AcquisitionRoute["method"];
+  readonly title: string;
+  readonly appliesWhen?: string;
+  readonly steps: readonly string[];
+}
+
 export interface SkillGroupSetupFact {
   readonly index: number;
   readonly label?: string;
@@ -197,6 +208,8 @@ export interface ProgressionRouteStep {
   readonly equipmentComparison?: EquipmentSlotComparison;
   /** Main skill/support names and exactly comparable gem facts from saved ACTIVE and target PoBs. */
   readonly skillTransition?: SkillTransitionComparison;
+  /** One exact, source-backed conditional route for a target-only skill gem. */
+  readonly skillGemAcquisition?: SkillGemAcquisitionDetail;
   /** One sourced, build-matched level checkpoint from a local route pack. */
   readonly progressionCheckpoint?: ProgressionCheckpointDetail;
   /** Exact node IDs and optional names resolved from a matching local tree export. */
@@ -531,12 +544,14 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     modifierReferenceDataset,
     modifierReferencePatchVersion,
   });
-  const skillTransitionSteps = buildSkillTransitionSteps({
+  const skillSteps = buildSkillTransitionSteps({
     build,
     currentBuild,
     dataVersion,
     routeEvidence,
     progressionEvidence,
+    routeKnowledgePack,
+    packEvidence,
   });
 
   const craftingGoals = build.itemGoals.filter((goal) => goal.kind === "crafting").sort(compareGoals);
@@ -798,7 +813,8 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     ...progressionCheckpointSteps,
     ...gearSteps,
     ...equipmentComparisonSteps,
-    ...skillTransitionSteps,
+    ...skillSteps.transitionSteps,
+    ...skillSteps.gemAcquisitionSteps,
     ...craftingSteps,
     ...acquisitionSteps,
     ...atlasStrategySteps,
@@ -1171,12 +1187,18 @@ function buildSkillTransitionSteps(input: {
   readonly dataVersion: ProgressionRouteDataVersion;
   readonly routeEvidence: RouteEvidence;
   readonly progressionEvidence: RouteEvidence;
-}): Omit<ProgressionRouteStep, "order">[] {
-  const { build, currentBuild, dataVersion, routeEvidence, progressionEvidence } = input;
-  if (build.role === "ACTIVE" || currentBuild?.role !== "ACTIVE" || currentBuild.id === build.id) return [];
+  readonly routeKnowledgePack?: Poe1RouteKnowledgePack | null;
+  readonly packEvidence: (sourceIds: readonly string[], entryId: string) => RouteEvidence[];
+}): {
+  readonly transitionSteps: Omit<ProgressionRouteStep, "order">[];
+  readonly gemAcquisitionSteps: Omit<ProgressionRouteStep, "order">[];
+} {
+  const { build, currentBuild, dataVersion, routeEvidence, progressionEvidence, routeKnowledgePack, packEvidence } = input;
+  const empty = { transitionSteps: [], gemAcquisitionSteps: [] } satisfies ReturnType<typeof buildSkillTransitionSteps>;
+  if (build.role === "ACTIVE" || currentBuild?.role !== "ACTIVE" || currentBuild.id === build.id) return empty;
   const activeGroup = mainSkillGroup(currentBuild);
   const targetGroup = mainSkillGroup(build);
-  if (!activeGroup || !targetGroup) return [];
+  if (!activeGroup || !targetGroup) return empty;
 
   const activeMainSkill = activeGroup.mainSkillName?.trim() || currentBuild.skills?.mainSkillName?.trim() || undefined;
   const targetMainSkill = targetGroup.mainSkillName?.trim() || build.skills?.mainSkillName?.trim() || undefined;
@@ -1198,14 +1220,55 @@ function buildSkillTransitionSteps(input: {
   const addedOtherGemNames = multisetNameDifference(targetOtherGemNames, activeOtherGemNames);
   const removedOtherGemNames = multisetNameDifference(activeOtherGemNames, targetOtherGemNames);
   const supportListsDiffer = addedSupportGems.length > 0 || removedSupportGems.length > 0;
-  if (!mainSkillChanged && !supportListsDiffer && !gemStatDifferences.length && !otherSkillGroupsChanged) return [];
-  const needsGemProgressionData = mainSkillChanged
-    || addedSupportGems.length > 0
-    || addedOtherGemNames.length > 0
-    || gemStatDifferences.some((difference) =>
-      (difference.level && difference.level.target > difference.level.active)
-      || (difference.quality && difference.quality.target > difference.quality.active),
-    );
+  if (!mainSkillChanged && !supportListsDiffer && !gemStatDifferences.length && !otherSkillGroupsChanged) return empty;
+
+  const targetOnlyGemNames = uniqueGemNames([
+    ...(mainSkillChanged && targetMainSkill ? [targetMainSkill] : []),
+    ...addedSupportGems,
+    ...addedOtherGemNames,
+  ]);
+  const gemRoutes = targetOnlyGemNames.flatMap((gemName) =>
+    acquisitionRoutesForGemName(gemName, routeKnowledgePack).map((route) => ({ gemName, route })),
+  );
+  const routedGemNames = new Set(gemRoutes.map(({ gemName }) => normalizeGemName(gemName)));
+  const uncoveredTargetGemNames = targetOnlyGemNames.filter((gemName) => !routedGemNames.has(normalizeGemName(gemName)));
+  const needsGemLevelOrQualityData = gemStatDifferences.some((difference) =>
+    (difference.level && difference.level.target > difference.level.active)
+    || (difference.quality && difference.quality.target > difference.quality.active),
+  );
+  const needsGemProgressionData = uncoveredTargetGemNames.length > 0 || needsGemLevelOrQualityData;
+  const gemAcquisitionSteps = gemRoutes.map(({ gemName, route }): Omit<ProgressionRouteStep, "order"> => ({
+    id: `skill-gem-acquisition:${currentBuild.id}:${build.id}:${normalizeGemName(gemName)}:${route.id}`,
+    kind: "skill_gem_acquisition",
+    status: "ready",
+    title: `Review ${gemName} route (if needed)`,
+    action: `If the character does not already have ${gemName}, review this ${route.method.replaceAll("_", " ")} route. Confirm the stated applicability, progression stage, and any in-game unlocks before acting; the saved target PoB does not show current gem ownership.`,
+    confidence: "low",
+    dataVersion,
+    evidence: [
+      routeEvidence,
+      ...packEvidence(route.sourceIds, route.id),
+      {
+        source: "build_manifest",
+        version: `build-manifest-schema-${build.schemaVersion}`,
+        reference: build.id,
+        detail: `The target PoB names ${gemName} in a changed main/support or other skill group; this is not evidence that the current character lacks it.`,
+      },
+      progressionEvidence,
+    ],
+    requiredData: [],
+    target: gemName,
+    routeKnowledgeRef: { type: "acquisition_route", id: route.id },
+    skillGemAcquisition: {
+      gemName,
+      routeId: route.id,
+      stage: route.stage,
+      method: route.method,
+      title: route.title,
+      ...(route.appliesWhen ? { appliesWhen: route.appliesWhen } : {}),
+      steps: route.steps,
+    },
+  }));
 
   const comparison: SkillTransitionComparison = {
     mainSkillChanged,
@@ -1228,20 +1291,30 @@ function buildSkillTransitionSteps(input: {
     {
       category: "personal",
       key: "confirmed_current_skill_setup",
-      description: "The ACTIVE PoB is a saved setup, not a live character sync. Confirm the current socket links, colors, and gem levels before following a transition plan.",
+      description: "The ACTIVE PoB is a saved setup, not live character state. Confirm current sockets, links, colors, gem levels, and whether target-only gems are already owned before changing setups.",
     },
   ];
   if (needsGemProgressionData) {
+    const unresolved = [
+      uncoveredTargetGemNames.length
+        ? `No exact source-backed acquisition route is loaded for: ${uncoveredTargetGemNames.join(", ")}.`
+        : "",
+      needsGemLevelOrQualityData
+        ? "Higher target gem levels or quality still need reviewed progression rules."
+        : "",
+    ].filter(Boolean).join(" ");
     requirements.push({
       category: "curated",
       key: "poe1_gem_unlock_and_progression",
-      description: "Reviewed PoE 1 gem unlock, skill-group, leveling, and quality progression data is needed before the planner can give SSF steps for newly named target gems or higher target gem levels/quality.",
+      description: `${unresolved} Import a patch-versioned route pack with exact, cited data before treating those differences as an SSF progression plan.`,
     });
   }
   const status = routeStatus(requirements);
   const acquisitionNote = needsGemProgressionData
-    ? "Gem unlock or higher-level/quality progression needs reviewed PoE 1 data before the planner can give SSF steps."
-    : "This comparison does not determine gem acquisition requirements.";
+    ? "Some target-only gems or higher gem levels/quality still need reviewed PoE 1 progression data."
+    : gemAcquisitionSteps.length
+      ? `${gemAcquisitionSteps.length} source-backed gem route option${gemAcquisitionSteps.length === 1 ? " is" : "s are"} listed below conditionally; check current ownership and unlocks first.`
+      : "This comparison does not determine gem acquisition requirements.";
   const gemDifferenceNote = gemStatDifferences.length
     ? ` ${gemStatDifferences.length} matching main/support gem${gemStatDifferences.length === 1 ? " has" : "s have"} a saved level or quality difference.`
     : "";
@@ -1250,7 +1323,7 @@ function buildSkillTransitionSteps(input: {
     : "";
   const action = `The ACTIVE PoB main group uses ${activeSkillLabel}${activeSupports.length ? ` with ${activeSupports.join(", ")}` : ""}; the target PoB uses ${targetSkillLabel}${targetSupports.length ? ` with ${targetSupports.join(", ")}` : ""}.${gemDifferenceNote}${otherGroupNote} This compares saved setups, not the character's live sockets or gem readiness, and does not rate which setup is better. Confirm links, colors, and gem levels before switching. ${acquisitionNote}`;
 
-  return [{
+  const transitionStep: Omit<ProgressionRouteStep, "order"> = {
     id: `skill-transition:${currentBuild.id}:${build.id}`,
     kind: "skill_transition",
     status,
@@ -1277,7 +1350,18 @@ function buildSkillTransitionSteps(input: {
     requiredData: requirements,
     target: targetSkillLabel,
     skillTransition: comparison,
-  }];
+  };
+  return { transitionSteps: [transitionStep], gemAcquisitionSteps };
+}
+
+function uniqueGemNames(names: readonly string[]): string[] {
+  const seen = new Set<string>();
+  return names.filter((name) => {
+    const key = normalizeGemName(name);
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 function mainSkillGroup(build: BuildManifest): BuildSkillGroup | undefined {

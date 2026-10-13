@@ -1430,6 +1430,114 @@ describe("buildProgressionRoute", () => {
     expect(step?.action).toContain("not the character's live sockets");
   });
 
+  it("turns exact target-only gem data into conditional, source-linked SSF route steps", () => {
+    const currentBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-winter-orb-gem-route",
+      role: "ACTIVE",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Winter Orb",
+        supportGemNames: [],
+        groups: [{ index: 1, isMainSkillGroup: true, mainSkillName: "Winter Orb", supportGemNames: [], gems: [] }],
+      },
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-spark-gem-route",
+      role: "NEXT",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: [],
+        groups: [{ index: 1, isMainSkillGroup: true, mainSkillName: "Spark", supportGemNames: [], gems: [] }],
+      },
+    };
+    const routePack = parsePoe1RouteKnowledgePack(JSON.stringify({
+      ...PROGRESSION_PACK,
+      id: "spark-route-pack",
+      name: "Spark gem route reference",
+      sources: [
+        ...PROGRESSION_PACK.sources,
+        { id: "spark-wiki", title: "Spark vendor rewards", url: "https://www.poewiki.net/wiki/Spark" },
+      ],
+      acquisitionRoutes: [{
+        id: "spark-siosa",
+        match: { gemNames: ["Spark"] },
+        stage: "campaign",
+        method: "vendor",
+        title: "Buy Spark from Siosa",
+        appliesWhen: "Non-Ruthless PoE 1; confirm the quest unlock.",
+        steps: ["Complete A Fixture of Fate.", "Buy Spark from Siosa in the Library."],
+        sourceIds: ["spark-wiki"],
+      }],
+    }));
+
+    const route = buildProgressionRoute({
+      build: targetBuild,
+      currentBuild,
+      progression: PROGRESSION,
+      routeKnowledgePack: routePack,
+    });
+    const transition = route.steps.find((step) => step.kind === "skill_transition");
+    const gemRoute = route.steps.find((step) => step.kind === "skill_gem_acquisition");
+
+    expect(transition).toMatchObject({ status: "needs_personal_data", skillTransition: { targetMainSkill: "Spark" } });
+    expect(transition?.requiredData).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: "poe1_gem_unlock_and_progression", category: "curated" }),
+    ]));
+    expect(gemRoute).toMatchObject({
+      kind: "skill_gem_acquisition",
+      status: "ready",
+      target: "Spark",
+      routeKnowledgeRef: { type: "acquisition_route", id: "spark-siosa" },
+      skillGemAcquisition: {
+        gemName: "Spark",
+        stage: "campaign",
+        method: "vendor",
+        title: "Buy Spark from Siosa",
+        appliesWhen: "Non-Ruthless PoE 1; confirm the quest unlock.",
+        steps: ["Complete A Fixture of Fate.", "Buy Spark from Siosa in the Library."],
+      },
+    });
+    expect(gemRoute?.action).toContain("does not show current gem ownership");
+    expect(gemRoute?.evidence).toEqual(expect.arrayContaining([
+      expect.objectContaining({ source: "route_knowledge_pack", url: "https://www.poewiki.net/wiki/Spark", reference: "spark-siosa/spark-wiki" }),
+    ]));
+
+    const targetWithUnmatchedSupport: BuildManifest = {
+      ...targetBuild,
+      id: "target-spark-with-unmatched-support",
+      skills: {
+        ...targetBuild.skills!,
+        supportGemNames: ["Unmapped Support"],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Spark",
+          supportGemNames: ["Unmapped Support"],
+          gems: [],
+        }],
+      },
+    };
+    const partiallyCoveredRoute = buildProgressionRoute({
+      build: targetWithUnmatchedSupport,
+      currentBuild,
+      progression: PROGRESSION,
+      routeKnowledgePack: routePack,
+    });
+    const partialTransition = partiallyCoveredRoute.steps.find((step) => step.kind === "skill_transition");
+
+    expect(partialTransition?.status).toBe("needs_personal_and_curated_data");
+    expect(partialTransition?.requiredData).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        key: "poe1_gem_unlock_and_progression",
+        description: expect.stringContaining("Unmapped Support"),
+      }),
+    ]));
+    expect(partiallyCoveredRoute.steps.filter((step) => step.kind === "skill_gem_acquisition")).toHaveLength(1);
+  });
+
   it("surfaces exact non-main skill-group differences and requests reviewed data for new target gems", () => {
     const currentBuild: BuildManifest = {
       ...BUILD,
