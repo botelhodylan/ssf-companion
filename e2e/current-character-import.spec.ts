@@ -150,6 +150,13 @@ test("imports a PoB into a league character and opens its progression route", as
   await buildRoleGroup.getByRole("button", { name: /NEXT/ }).click();
   const targetPobXml = syntheticPobXml
     .replace("Synthetic Winter Orb Witch", "Synthetic Winter Orb Transition")
+    .replace("Rarity: UNIQUE\nThe Taming\nPrismatic Ring", `Rarity: RARE
+Foe Loop
+Two-Stone Ring
+Item Level: 84
+--------
++92 to maximum Life
++41% to Lightning Resistance`)
     .replace("nodes=\"100,101,102\"", `nodes=\"${Array.from({ length: 14 }, (_, index) => 100 + index).join(",")}\"`);
   await page.locator("#build-import").fill(targetPobXml);
   await page.getByRole("button", { name: "Review import" }).click();
@@ -160,6 +167,24 @@ test("imports a PoB into a league character and opens its progression route", as
   await expect(page.getByRole("status").filter({ hasText: "Saved Synthetic Winter Orb Transition as NEXT" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  const gearDifferenceStep = page.getByRole("button", { name: /Review gear difference: Ring 1/ });
+  await expect(gearDifferenceStep).toBeVisible();
+  await gearDifferenceStep.click();
+  const modifierLineComparison = inspector.getByRole("region", { name: "Imported item detail line comparison" });
+  await expect(modifierLineComparison).toContainText("Shown only in target PoB");
+  await expect(modifierLineComparison).toContainText("+92 to maximum Life");
+  await expect(modifierLineComparison).toContainText("Shown only in ACTIVE PoB");
+  await expect(modifierLineComparison).toContainText("not affix IDs or tiers");
+  await page.setViewportSize({ width: 900, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  expect(await modifierLineComparison.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
+    await modifierLineComparison.evaluate((element) => element.clientWidth),
+  );
+  await modifierLineComparison.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("target-modifier-line-differences-900px.png") });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await modifierLineComparison.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("target-modifier-line-differences-1440px.png") });
   const treeNodes: Record<string, { skill: number; name: string; stats: string[]; in?: string[]; out?: string[]; classStartIndex?: number }> = Object.fromEntries(Array.from({ length: 14 }, (_, index) => {
     const id = 100 + index;
     return [String(id), { skill: id, name: `Node ${id}`, stats: [], in: index > 0 ? [String(id - 1)] : ["99"], out: index < 13 ? [String(id + 1)] : [] }];

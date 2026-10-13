@@ -76,6 +76,12 @@ export interface EquipmentSlotComparison {
     readonly rarity?: string;
     readonly baseType?: string;
   } & EquipmentItemDetailFacts;
+  /** Imported modifier-like line text comparison; this does not interpret affix meaning or value. */
+  readonly modifierLineComparison?: {
+    readonly status: "compared" | "partial" | "unavailable";
+    readonly targetOnly: readonly string[];
+    readonly activeOnly: readonly string[];
+  };
 }
 
 export interface SkillTransitionComparison {
@@ -783,11 +789,51 @@ function buildEquipmentComparisonSteps(input: {
           relation,
           ...(activeFact ? { activeItem: activeFact } : {}),
           ...(targetFact ? { targetItem: targetFact } : {}),
+          modifierLineComparison: compareEquipmentModifierLines(activeItem, targetItem),
         },
       });
     }
   }
   return steps;
+}
+
+export function compareEquipmentModifierLines(
+  activeItem: EquippedItemFact | undefined,
+  targetItem: EquippedItemFact | undefined,
+): NonNullable<EquipmentSlotComparison["modifierLineComparison"]> {
+  const activeLines = activeItem?.modifierLines;
+  const targetLines = targetItem?.modifierLines;
+  if (activeLines === undefined && targetLines === undefined) {
+    return { status: "unavailable", targetOnly: [], activeOnly: [] };
+  }
+
+  const complete = activeItem?.detailTextComplete === true
+    && targetItem?.detailTextComplete === true
+    && activeLines !== undefined
+    && targetLines !== undefined;
+  if (!complete) return { status: "partial", targetOnly: [], activeOnly: [] };
+
+  return {
+    status: "compared",
+    targetOnly: multisetDifference(targetLines, activeLines),
+    activeOnly: multisetDifference(activeLines, targetLines),
+  };
+}
+
+function multisetDifference(left: readonly string[], right: readonly string[]): string[] {
+  const remaining = new Map<string, number>();
+  for (const line of right) {
+    const key = normalizeEquipmentText(line);
+    remaining.set(key, (remaining.get(key) ?? 0) + 1);
+  }
+  const difference: string[] = [];
+  for (const line of left) {
+    const key = normalizeEquipmentText(line);
+    const count = remaining.get(key) ?? 0;
+    if (count > 0) remaining.set(key, count - 1);
+    else difference.push(line);
+  }
+  return difference;
 }
 
 function groupEquippedItemsBySlot(items: readonly EquippedItemFact[]): Map<string, EquippedItemFact[]> {
