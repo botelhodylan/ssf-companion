@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { BuildManifest, ItemGoal } from "./types";
+import type { BuildManifest, BuildSkillGroup, ItemGoal } from "./types";
 import { parsePoe1RouteKnowledgePack } from "./poe1-route-pack";
 import {
   buildProgressionRoute,
@@ -1348,6 +1348,151 @@ describe("buildProgressionRoute", () => {
       expect.objectContaining({ key: "poe1_gem_unlock_and_progression", category: "curated" }),
     ]));
     expect(step?.action).toContain("not the character's live sockets");
+  });
+
+  it("surfaces exact non-main skill-group differences and requests reviewed data for new target gems", () => {
+    const currentBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-secondary-skills",
+      role: "ACTIVE",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: ["Added Lightning Damage Support"],
+        groups: [
+          {
+            index: 1,
+            enabled: true,
+            isMainSkillGroup: true,
+            mainSkillName: "Spark",
+            supportGemNames: ["Added Lightning Damage Support"],
+            gems: [
+              { name: "Spark", role: "other", enabled: true },
+              { name: "Added Lightning Damage Support", role: "support", enabled: true },
+            ],
+          },
+          {
+            index: 2,
+            label: "Movement setup",
+            socketedIn: "Boots",
+            enabled: false,
+            isMainSkillGroup: false,
+            supportGemNames: [],
+            gems: [{ name: "Frostblink", role: "other", enabled: false }],
+          },
+        ],
+      },
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-secondary-skills",
+      role: "NEXT",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: ["Added Lightning Damage Support"],
+        groups: [
+          {
+            index: 1,
+            enabled: true,
+            isMainSkillGroup: true,
+            mainSkillName: "Spark",
+            supportGemNames: ["Added Lightning Damage Support"],
+            gems: [
+              { name: "Spark", role: "other", enabled: true },
+              { name: "Added Lightning Damage Support", role: "support", enabled: true },
+            ],
+          },
+          {
+            index: 2,
+            label: "Movement",
+            socketedIn: "Boots",
+            enabled: true,
+            isMainSkillGroup: false,
+            supportGemNames: [],
+            gems: [
+              { name: "Flame Dash", role: "other", enabled: true },
+              { name: "Mystery Gem", role: "unknown", enabled: true },
+            ],
+          },
+        ],
+      },
+    };
+
+    const step = buildProgressionRoute({ build: targetBuild, currentBuild, progression: PROGRESSION })
+      .steps.find((candidate) => candidate.kind === "skill_transition");
+
+    expect(step).toMatchObject({
+      status: "needs_personal_and_curated_data",
+      title: "Review saved skill setup changes",
+      skillTransition: {
+        mainSkillChanged: false,
+        otherSkillGroupsChanged: true,
+        activeOtherSkillGroups: [{
+          label: "Movement setup",
+          socketedIn: "Boots",
+          enabled: false,
+          skillGems: [{ name: "Frostblink", enabled: false }],
+        }],
+        targetOtherSkillGroups: [{
+          label: "Movement",
+          socketedIn: "Boots",
+          enabled: true,
+          skillGems: [{ name: "Flame Dash", enabled: true }],
+          unclassifiedGems: [{ name: "Mystery Gem", enabled: true }],
+        }],
+        addedOtherGemNames: ["Flame Dash", "Mystery Gem"],
+        removedOtherGemNames: ["Frostblink"],
+      },
+    });
+    expect(step?.requiredData).toEqual(expect.arrayContaining([
+      expect.objectContaining({ key: "confirmed_current_skill_setup", category: "personal" }),
+      expect.objectContaining({ key: "poe1_gem_unlock_and_progression", category: "curated" }),
+    ]));
+    expect(step?.action).toContain("Their gameplay roles are not inferred");
+  });
+
+  it("does not treat reordered or relabeled identical non-main groups as a build transition", () => {
+    const mainGroup: BuildSkillGroup = {
+      index: 1,
+      isMainSkillGroup: true,
+      mainSkillName: "Spark",
+      supportGemNames: [],
+      gems: [{ name: "Spark", role: "other", enabled: true }],
+    };
+    const movementGroup: BuildSkillGroup = {
+      index: 2,
+      label: "Movement",
+      socketedIn: "Boots",
+      enabled: true,
+      isMainSkillGroup: false,
+      supportGemNames: ["Faster Attacks Support"],
+      gems: [
+        { name: "Frostblink", role: "other", enabled: true },
+        { name: "Faster Attacks Support", role: "support", enabled: true },
+      ],
+    };
+    const currentBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-reordered-groups",
+      role: "ACTIVE",
+      skills: { gemRoleMethod: "name_suffix_heuristic", mainSkillName: "Spark", supportGemNames: [], groups: [mainGroup, movementGroup] },
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-reordered-groups",
+      role: "NEXT",
+      skills: {
+        gemRoleMethod: "name_suffix_heuristic",
+        mainSkillName: "Spark",
+        supportGemNames: [],
+        groups: [mainGroup, { ...movementGroup, index: 4, label: "Travel" }],
+      },
+    };
+
+    const route = buildProgressionRoute({ build: targetBuild, currentBuild, progression: PROGRESSION });
+
+    expect(route.steps.some((step) => step.kind === "skill_transition")).toBe(false);
   });
 
   it("compares parsed main-skill and support-gem level and quality differences without treating them as upgrades", () => {

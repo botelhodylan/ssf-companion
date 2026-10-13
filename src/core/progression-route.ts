@@ -94,6 +94,26 @@ export interface SkillTransitionComparison {
   readonly addedSupportGems: readonly string[];
   readonly removedSupportGems: readonly string[];
   readonly gemStatDifferences: readonly SkillGemStatDifference[];
+  readonly otherSkillGroupsChanged: boolean;
+  readonly activeOtherSkillGroups: readonly SkillGroupSetupFact[];
+  readonly targetOtherSkillGroups: readonly SkillGroupSetupFact[];
+  readonly addedOtherGemNames: readonly string[];
+  readonly removedOtherGemNames: readonly string[];
+}
+
+export interface SkillGroupSetupFact {
+  readonly index: number;
+  readonly label?: string;
+  readonly socketedIn?: string;
+  readonly enabled?: boolean;
+  readonly skillGems: readonly SkillGroupGemSetupFact[];
+  readonly supportGems: readonly SkillGroupGemSetupFact[];
+  readonly unclassifiedGems: readonly SkillGroupGemSetupFact[];
+}
+
+export interface SkillGroupGemSetupFact {
+  readonly name: string;
+  readonly enabled?: boolean;
 }
 
 export interface SkillGemStatDifference {
@@ -1033,10 +1053,18 @@ function buildSkillTransitionSteps(input: {
   const addedSupportGems = targetSupports.filter((gem) => !activeSupportKeys.has(normalizeGemName(gem)));
   const removedSupportGems = activeSupports.filter((gem) => !targetSupportKeys.has(normalizeGemName(gem)));
   const gemStatDifferences = compareMainSkillGemStats(activeGroup, targetGroup, activeMainSkill, targetMainSkill);
+  const activeOtherSkillGroups = otherSkillGroupFacts(currentBuild, activeGroup);
+  const targetOtherSkillGroups = otherSkillGroupFacts(build, targetGroup);
+  const otherSkillGroupsChanged = !sameSkillGroupSet(activeOtherSkillGroups, targetOtherSkillGroups);
+  const activeOtherGemNames = otherSkillGroupGemNames(activeOtherSkillGroups);
+  const targetOtherGemNames = otherSkillGroupGemNames(targetOtherSkillGroups);
+  const addedOtherGemNames = multisetNameDifference(targetOtherGemNames, activeOtherGemNames);
+  const removedOtherGemNames = multisetNameDifference(activeOtherGemNames, targetOtherGemNames);
   const supportListsDiffer = addedSupportGems.length > 0 || removedSupportGems.length > 0;
-  if (!mainSkillChanged && !supportListsDiffer && !gemStatDifferences.length) return [];
+  if (!mainSkillChanged && !supportListsDiffer && !gemStatDifferences.length && !otherSkillGroupsChanged) return [];
   const needsGemProgressionData = mainSkillChanged
     || addedSupportGems.length > 0
+    || addedOtherGemNames.length > 0
     || gemStatDifferences.some((difference) =>
       (difference.level && difference.level.target > difference.level.active)
       || (difference.quality && difference.quality.target > difference.quality.active),
@@ -1051,6 +1079,11 @@ function buildSkillTransitionSteps(input: {
     addedSupportGems,
     removedSupportGems,
     gemStatDifferences,
+    otherSkillGroupsChanged,
+    activeOtherSkillGroups,
+    targetOtherSkillGroups,
+    addedOtherGemNames,
+    removedOtherGemNames,
   };
   const activeSkillLabel = activeMainSkill ?? "Main skill not parsed";
   const targetSkillLabel = targetMainSkill ?? "Main skill not parsed";
@@ -1065,7 +1098,7 @@ function buildSkillTransitionSteps(input: {
     requirements.push({
       category: "curated",
       key: "poe1_gem_unlock_and_progression",
-      description: "Reviewed PoE 1 gem unlock, leveling, and quality progression data is needed before the planner can give SSF steps for new gems or higher target gem levels/quality.",
+      description: "Reviewed PoE 1 gem unlock, skill-group, leveling, and quality progression data is needed before the planner can give SSF steps for newly named target gems or higher target gem levels/quality.",
     });
   }
   const status = routeStatus(requirements);
@@ -1075,13 +1108,16 @@ function buildSkillTransitionSteps(input: {
   const gemDifferenceNote = gemStatDifferences.length
     ? ` ${gemStatDifferences.length} matching main/support gem${gemStatDifferences.length === 1 ? " has" : "s have"} a saved level or quality difference.`
     : "";
-  const action = `The ACTIVE PoB main group uses ${activeSkillLabel}${activeSupports.length ? ` with ${activeSupports.join(", ")}` : ""}; the target PoB uses ${targetSkillLabel}${targetSupports.length ? ` with ${targetSupports.join(", ")}` : ""}.${gemDifferenceNote} This compares saved setups, not the character's live sockets or gem readiness, and does not rate which setup is better. Confirm links, colors, and gem levels before switching. ${acquisitionNote}`;
+  const otherGroupNote = otherSkillGroupsChanged
+    ? " Other skill groups in the selected PoB skill sets also differ; review their exact gems, socket slots, and enabled states below. Their gameplay roles are not inferred."
+    : "";
+  const action = `The ACTIVE PoB main group uses ${activeSkillLabel}${activeSupports.length ? ` with ${activeSupports.join(", ")}` : ""}; the target PoB uses ${targetSkillLabel}${targetSupports.length ? ` with ${targetSupports.join(", ")}` : ""}.${gemDifferenceNote}${otherGroupNote} This compares saved setups, not the character's live sockets or gem readiness, and does not rate which setup is better. Confirm links, colors, and gem levels before switching. ${acquisitionNote}`;
 
   return [{
     id: `skill-transition:${currentBuild.id}:${build.id}`,
     kind: "skill_transition",
     status,
-    title: "Review main skill transition",
+    title: "Review saved skill setup changes",
     action,
     confidence: "low",
     dataVersion,
@@ -1091,13 +1127,13 @@ function buildSkillTransitionSteps(input: {
         source: "build_manifest",
         version: `build-manifest-schema-${currentBuild.schemaVersion}`,
         reference: currentBuild.id,
-        detail: `ACTIVE PoB main group: ${activeSkillLabel}; supports: ${activeSupports.join(", ") || "none parsed"}.`,
+        detail: `ACTIVE PoB main group: ${activeSkillLabel}; supports: ${activeSupports.join(", ") || "none parsed"}; other groups: ${activeOtherSkillGroups.length}.`,
       },
       {
         source: "build_manifest",
         version: `build-manifest-schema-${build.schemaVersion}`,
         reference: build.id,
-        detail: `Target PoB main group: ${targetSkillLabel}; supports: ${targetSupports.join(", ") || "none parsed"}.`,
+        detail: `Target PoB main group: ${targetSkillLabel}; supports: ${targetSupports.join(", ") || "none parsed"}; other groups: ${targetOtherSkillGroups.length}.`,
       },
       progressionEvidence,
     ],
@@ -1108,8 +1144,91 @@ function buildSkillTransitionSteps(input: {
 }
 
 function mainSkillGroup(build: BuildManifest): BuildSkillGroup | undefined {
-  return build.skills?.groups.find((group) => group.isMainSkillGroup)
-    ?? build.skillSets?.find((set) => set.isActive)?.groups.find((group) => group.isMainSkillGroup);
+  return selectedSkillGroups(build).find((group) => group.isMainSkillGroup);
+}
+
+function selectedSkillGroups(build: BuildManifest): readonly BuildSkillGroup[] {
+  if (build.skills?.groups.length) return build.skills.groups;
+  return build.skillSets?.find((set) => set.isActive)?.groups ?? [];
+}
+
+function otherSkillGroupFacts(build: BuildManifest, mainGroup: BuildSkillGroup): SkillGroupSetupFact[] {
+  return selectedSkillGroups(build)
+    .filter((group) => !group.isMainSkillGroup && group.index !== mainGroup.index)
+    .map((group) => {
+      const skillGems = group.gems.flatMap((gem) => gem.role === "other" && gem.name
+        ? [{ name: gem.name, ...(gem.enabled !== undefined ? { enabled: gem.enabled } : {}) }]
+        : []);
+      const supportGems = group.gems.flatMap((gem) => gem.role === "support" && gem.name
+        ? [{ name: gem.name, ...(gem.enabled !== undefined ? { enabled: gem.enabled } : {}) }]
+        : []);
+      const unclassifiedGems = group.gems.flatMap((gem) => gem.role === "unknown" && gem.name
+        ? [{ name: gem.name, ...(gem.enabled !== undefined ? { enabled: gem.enabled } : {}) }]
+        : []);
+      const seenSupportNames = new Set(supportGems.map((gem) => normalizeGemName(gem.name)));
+      for (const name of group.supportGemNames) {
+        const key = normalizeGemName(name);
+        if (key && !seenSupportNames.has(key)) {
+          supportGems.push({ name });
+          seenSupportNames.add(key);
+        }
+      }
+      return {
+        index: group.index,
+        ...(group.label ? { label: group.label } : {}),
+        ...(group.socketedIn ? { socketedIn: group.socketedIn } : {}),
+        ...(group.enabled !== undefined ? { enabled: group.enabled } : {}),
+        skillGems,
+        supportGems,
+        unclassifiedGems,
+      };
+    })
+    .filter((group) => group.skillGems.length > 0 || group.supportGems.length > 0 || group.unclassifiedGems.length > 0);
+}
+
+function otherSkillGroupGemNames(groups: readonly SkillGroupSetupFact[]): string[] {
+  return groups.flatMap((group) => [
+    ...group.skillGems.map((gem) => gem.name),
+    ...group.supportGems.map((gem) => gem.name),
+    ...group.unclassifiedGems.map((gem) => gem.name),
+  ]);
+}
+
+function skillGroupSignature(group: SkillGroupSetupFact): string {
+  const gems = (values: readonly SkillGroupGemSetupFact[]) => values
+    .map((gem) => `${normalizeGemName(gem.name)}:${gem.enabled === undefined ? "unknown" : String(gem.enabled)}`)
+    .sort()
+    .join("\u001f");
+  return [
+    normalizeGemName(group.socketedIn ?? ""),
+    group.enabled === undefined ? "unknown" : String(group.enabled),
+    gems(group.skillGems),
+    gems(group.supportGems),
+    gems(group.unclassifiedGems),
+  ].join("\u001e");
+}
+
+function sameSkillGroupSet(left: readonly SkillGroupSetupFact[], right: readonly SkillGroupSetupFact[]): boolean {
+  const leftSignatures = left.map(skillGroupSignature).sort();
+  const rightSignatures = right.map(skillGroupSignature).sort();
+  return leftSignatures.length === rightSignatures.length
+    && leftSignatures.every((signature, index) => signature === rightSignatures[index]);
+}
+
+function multisetNameDifference(left: readonly string[], right: readonly string[]): string[] {
+  const remaining = new Map<string, number>();
+  for (const name of right) {
+    const key = normalizeGemName(name);
+    remaining.set(key, (remaining.get(key) ?? 0) + 1);
+  }
+  const difference: string[] = [];
+  for (const name of left) {
+    const key = normalizeGemName(name);
+    const count = remaining.get(key) ?? 0;
+    if (count > 0) remaining.set(key, count - 1);
+    else difference.push(name);
+  }
+  return difference;
 }
 
 function compareMainSkillGemStats(

@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-function skillBuildXml(name: string, level: number, quality: number) {
+function skillBuildXml(name: string, level: number, quality: number, otherSkill: string) {
   return `<?xml version="1.0"?>
 <PathOfBuilding>
   <Build name="${name}" className="Witch" level="83"/>
-  <Skills activeSkillSet="1"><SkillSet id="1" title="Mapping"><Skill label="Main link" enabled="true" mainActiveSkill="1"><Gem nameSpec="Spark" level="${level}" quality="${quality}" enabled="true"/><Gem nameSpec="Added Lightning Damage Support" level="${level}" quality="${quality}" enabled="true"/></Skill></SkillSet></Skills>
+  <Skills activeSkillSet="1"><SkillSet id="1" title="Mapping"><Skill label="Main link" enabled="true" mainActiveSkill="1"><Gem nameSpec="Spark" level="${level}" quality="${quality}" enabled="true"/><Gem nameSpec="Added Lightning Damage Support" level="${level}" quality="${quality}" enabled="true"/></Skill><Skill label="Movement" slot="Boots" enabled="true"><Gem nameSpec="${otherSkill}" level="1" quality="0" enabled="true"/></Skill></SkillSet></Skills>
   <Items><ItemSet id="1" title="Mapping gear"/></Items>
   <Tree><Spec id="1" title="Mapping" treeVersion="3_29" nodes=""/></Tree>
 </PathOfBuilding>`;
@@ -13,7 +13,7 @@ function skillBuildXml(name: string, level: number, quality: number) {
 test("compares main-skill and support-gem stats between saved ACTIVE and target PoBs", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/");
-  await page.locator("#build-import").fill(skillBuildXml("Current Spark", 19, 0));
+  await page.locator("#build-import").fill(skillBuildXml("Current Spark", 19, 0, "Frostblink"));
   await page.getByRole("button", { name: "Review import" }).click();
   const activeReview = page.getByRole("dialog", { name: "Review imported build" });
   await activeReview.getByRole("radio", { name: /ACTIVE/ }).check();
@@ -23,7 +23,7 @@ test("compares main-skill and support-gem stats between saved ACTIVE and target 
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Builds" }).click();
   await page.getByRole("button", { name: "Import build" }).click();
-  await page.locator("#build-import").fill(skillBuildXml("Target Spark", 20, 20));
+  await page.locator("#build-import").fill(skillBuildXml("Target Spark", 20, 20, "Flame Dash"));
   await page.getByRole("button", { name: "Review import" }).click();
   const targetReview = page.getByRole("dialog", { name: "Review imported build" });
   await targetReview.getByRole("radio", { name: /NEXT/ }).check();
@@ -37,6 +37,11 @@ test("compares main-skill and support-gem stats between saved ACTIVE and target 
   await expect(inspector).toContainText("Spark");
   await expect(inspector).toContainText("Level: ACTIVE 19, target 20");
   await expect(inspector).toContainText("Quality: ACTIVE 0%, target 20%");
+  await expect(inspector).toContainText("Other groups in the selected saved skill sets");
+  await expect(inspector).toContainText("Frostblink");
+  await expect(inspector).toContainText("Flame Dash");
+  await expect(inspector).toContainText("Socketed in Boots");
+  await expect(inspector).toContainText("Other gem names in target only");
   await expect(inspector).toContainText("does not rate which setup is better");
   await inspector.screenshot({ path: testInfo.outputPath("gem-transition-inspector-desktop.png") });
   await page.screenshot({ path: testInfo.outputPath("gem-transition-desktop.png"), fullPage: true });

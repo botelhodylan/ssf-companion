@@ -2473,6 +2473,54 @@ export default function App() {
                             ) : <small>No support gems parsed</small>}
                           </div>
                         </div>
+                        {selectedRouteStep.skillTransition.otherSkillGroupsChanged && (
+                          <div className="skill-transition-other-groups">
+                            <strong>Other groups in the selected saved skill sets</strong>
+                            <div className="skill-transition-grid">
+                              {([
+                                ["ACTIVE PoB groups", selectedRouteStep.skillTransition.activeOtherSkillGroups],
+                                ["Target PoB groups", selectedRouteStep.skillTransition.targetOtherSkillGroups],
+                              ] as const).map(([heading, groups]) => (
+                                <div key={heading}>
+                                  <span>{heading}</span>
+                                  {groups.length ? (
+                                    <ul>
+                                      {groups.map((group) => (
+                                        <li key={`${group.index}-${group.label ?? ""}-${group.socketedIn ?? ""}`}>
+                                          <strong>{group.label ?? `Group ${group.index}`}</strong>
+                                          <p>{group.socketedIn ? `Socketed in ${group.socketedIn}` : "Socket slot not parsed"} · {group.enabled === undefined ? "Group enable state not parsed" : group.enabled ? "Group enabled" : "Group disabled"}</p>
+                                          <p><b>Skill gems:</b> {group.skillGems.length
+                                            ? group.skillGems.map((gem) => `${gem.name}${gem.enabled === false ? " (disabled)" : gem.enabled === undefined ? " (enable state not parsed)" : ""}`).join(", ")
+                                            : "None parsed"}</p>
+                                          <p><b>Support gems:</b> {group.supportGems.length
+                                            ? group.supportGems.map((gem) => `${gem.name}${gem.enabled === false ? " (disabled)" : gem.enabled === undefined ? " (enable state not parsed)" : ""}`).join(", ")
+                                            : "None parsed"}</p>
+                                          {group.unclassifiedGems.length > 0 && (
+                                            <p><b>Gems with unparsed type:</b> {group.unclassifiedGems.map((gem) => `${gem.name}${gem.enabled === false ? " (disabled)" : gem.enabled === undefined ? " (enable state not parsed)" : ""}`).join(", ")}</p>
+                                          )}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  ) : <small>No other named skill groups parsed</small>}
+                                </div>
+                              ))}
+                            </div>
+                            {(selectedRouteStep.skillTransition.addedOtherGemNames.length > 0
+                              || selectedRouteStep.skillTransition.removedOtherGemNames.length > 0) && (
+                              <div className="skill-transition-diff">
+                                <div>
+                                  <b>Other gem names in target only</b>
+                                  <p>{selectedRouteStep.skillTransition.addedOtherGemNames.join(", ") || "None"}</p>
+                                </div>
+                                <div>
+                                  <b>Other gem names in ACTIVE only</b>
+                                  <p>{selectedRouteStep.skillTransition.removedOtherGemNames.join(", ") || "None"}</p>
+                                </div>
+                              </div>
+                            )}
+                            <p className="equipment-comparison-note">These are named group facts from the selected saved PoB skill sets. SSF Companion does not infer what these skills do or whether a difference is better.</p>
+                          </div>
+                        )}
                         <div className="skill-transition-diff">
                           <div>
                             <b>Added in target</b>

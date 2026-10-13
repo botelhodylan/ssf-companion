@@ -1194,6 +1194,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .skill-transition-grid > div > small { display: block; margin-top: 5px; color: var(--muted); font-size: var(--type-label); }
 .skill-transition-diff > div { padding: 8px 10px; }
 .skill-transition-diff p { margin: 5px 0 0; color: var(--text); font-size: var(--type-label); line-height: 1.45; overflow-wrap: anywhere; }
+.skill-transition-other-groups { display: grid; gap: 8px; min-width: 0; padding-top: 8px; border-top: 1px solid var(--border); }
+.skill-transition-other-groups > strong { color: var(--text); font-size: var(--type-label); }
+.skill-transition-other-groups .skill-transition-grid li { overflow-wrap: anywhere; }
+.skill-transition-other-groups .skill-transition-grid li > strong { display: block; margin-bottom: 4px; color: var(--text); font-size: var(--type-label); }
+.skill-transition-other-groups .skill-transition-grid li p { margin: 4px 0; }
 .skill-transition-gem-differences { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
 .skill-transition-gem-differences > b { color: var(--text); font-size: var(--type-label); font-weight: 700; }
 .skill-transition-gem-differences ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
