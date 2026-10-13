@@ -91,6 +91,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
 
   const coverage = page.getByRole("region", { name: "Guide coverage" });
   await expect(coverage).toBeVisible();
+  await expect(coverage).toContainText("Partial guide coverage · 11 supported scopes · 9 uncovered scopes");
   await coverage.locator("summary").click();
   await expect(coverage).toContainText("Levels 41–100 · Not covered");
   await expect(coverage).toContainText("Levels 91–94 · Not covered");
@@ -99,6 +100,10 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
 
   const meleeCheckpoint = page.getByRole("button", { name: /Act 1–3 campaign progression · levels 1–30/ });
   await expect(meleeCheckpoint).toBeVisible();
+  await expect(meleeCheckpoint.locator(".route-step-action"))
+    .toHaveText("Enter your current level above to identify whether this checkpoint is next.");
+  await expect(meleeCheckpoint.locator(".route-step-source-meta"))
+    .toHaveText("Source · Pohx's 3.29 RF Chieftain guide");
   await meleeCheckpoint.click();
   const inspector = page.getByRole("complementary", { name: "Selected route step details" });
   await expect(inspector).toContainText("Sunder with Chance to Bleed");

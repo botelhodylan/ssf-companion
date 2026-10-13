@@ -103,6 +103,7 @@ export interface PassiveSpecLevelAssignment {
 export interface RouteEvidence {
   readonly source: RouteEvidenceSource;
   readonly version: string;
+  readonly title?: string;
   readonly reference?: string;
   readonly detail: string;
   readonly url?: string;
@@ -290,6 +291,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
       return source ? [{
         source: "route_knowledge_pack" as const,
         version: `${routeKnowledgePack.id}@${routeKnowledgePack.contentVersion}`,
+        title: source.title,
         reference: `${entryId}/${source.id}`,
         detail: `${source.title}${source.checkedOn ? ` (checked ${source.checkedOn})` : ""}: ${source.url}`,
         url: source.url,
@@ -1101,10 +1103,10 @@ function buildProgressionCheckpointSteps(input: {
         });
       }
       const action = isNextCheckpoint
-        ? `NEXT CHECKPOINT · level ${checkpoint.level}. ${checkpoint.objective} Follow the ordered steps from ${plan.name}. Current character level: ${currentLevel}.`
+        ? `NEXT CHECKPOINT · level ${checkpoint.level}. Follow this guide's ordered steps and verify its cited source before acting.`
         : progression.characterLevel === undefined
-          ? `This imported ${plan.name} checkpoint is for level ${checkpoint.level}. ${checkpoint.objective} A current-character level is needed to identify the next checkpoint.`
-          : `This imported ${plan.name} checkpoint is for level ${checkpoint.level}. ${checkpoint.objective} Current character level: ${currentLevel}; review earlier steps against your actual progress.`;
+          ? `Enter your current level above to identify whether this checkpoint is next.`
+          : `Level ${checkpoint.level} checkpoint. Compare its guide steps with your actual progress before acting.`;
       return {
         id: `progression-checkpoint:${build.id}:${plan.id}:${checkpoint.id}`,
         kind: "progression_checkpoint" as const,
