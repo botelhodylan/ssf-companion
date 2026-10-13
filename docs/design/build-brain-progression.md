@@ -1,0 +1,149 @@
+# Build brain: progression, readiness, and evidence
+
+**Status:** Product direction confirmed by the user; initial research and first probability-display slice recorded. No player sessions have validated this design yet.
+**Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
+**Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
+
+## Ember — frame the problem and research
+
+### Problem
+
+Players currently move between Path of Building, build guides, a wiki, crafting simulators, farm guides, Atlas planners, trade/ladder sites, and loot-filter tools. SSF Companion's route foundation collects some of that context, but it does not yet explain a build's scaling, compare its current setup to a content target, estimate a craft from game data, or account for whether the target farm can be sustained.
+
+### Desired outcome
+
+Given a player-provided current build/state and a chosen target build, help the player answer:
+
+1. What does this build need to deal damage and stay alive?
+2. What is holding the current setup back from the content I want to run?
+3. Which upgrade or practice route fits SSF, and what does that route cost or depend on?
+4. At what point is this specific build reasonably comfortable for this specific activity?
+
+### Confirmed direction and evidence limits
+
+- The user wants support for arbitrary player-created builds, not just a preapproved meta list.
+- The user explicitly accepts that PoE outcomes involve RNG and wants practical odds/estimates presented without repetitive generic warnings.
+- The intended content ladder includes yellow and red maps, T16 farming, pinnacle and Uber bosses, Valdo's maps, Nightmare maps, and the hardest farm strategies. The exact current game terminology and patch scope must come from current sources.
+- The 3.29 public source scan in `docs/research/ssf-guide-catalog-3.29.md` found creators separating content goals by build variant, gear/gem gates, Atlas setup, map modifiers, and farm loops. It also found a publicly shared Google Doc that had been superseded by a replacement.
+- No player interview or usability study has established population prevalence, an objective meaning for “comfortable,” or universal combat thresholds. Keep those as user-adjustable choices or source-backed profile claims until tested.
+
+### Strategy hypothesis
+
+If SSF Companion combines PoB-derived build facts, player-confirmed current state, patch-pinned game data, and creator-authored progression evidence, then players can replace several routine lookups with one explainable next-step route. The app should return an estimate when its inputs support one; it should not wait for a mathematically perfect model before giving a useful, clearly scoped answer.
+
+## Wren — user journey, information structure, and language
+
+### Core journey
+
+1. Import or select the player's current/ACTIVE setup and chosen target build. Name which snapshot is planned gear and which is the player's current reference.
+2. Choose the goal activity: map tier/strategy, individual pinnacle or Uber boss, Valdo's map, Nightmare map, or another named farm. Let a player choose a comfort preference such as “attempt,” “steady,” or “low-friction” rather than deriving it from level alone.
+3. Resolve the build into a mechanic profile: damage delivery, scaling axes, uptime/setup, conversion/ailments, defensive layers, recovery, mobility, utility, gear/gem dependencies, and alternatives.
+4. Compare the current snapshot with the selected content profile. Show satisfied gates, likely constraints, and unknown facts in separate rows.
+5. Rank self-found routes that address the largest relevant gap: farm inputs, craft the upgrade, change a build variant, improve execution/setup, or select a more sustainable activity.
+6. Show the route's requirements, source, patch, attempt budget/odds where modeled, and the point at which the player can reassess. Keep progress local and correctable.
+
+### Route information architecture
+
+Keep this inside the Progression route. Use the selected build and activity as the context. The hierarchy is:
+
+`Build variant → content target → readiness profile → current fit → gaps → SSF route → evidence and update date`.
+
+Each content target can contain independent checks for:
+
+- damage and damage uptime for that activity;
+- defenses, recovery, ailment/curse handling, and encounter-specific hazards;
+- movement, clear, targeting, and required player actions;
+- gear, gems, passives, and build mechanics that the guide treats as required versus optional;
+- access cost, map/fragment input, Atlas setup, material/gear farm, sustain loop, and stop/pivot condition;
+- explicit map-mod restrictions or encounter variants.
+
+Do not compress these dimensions into a universal readiness score. Prefer a direct summary such as “Meets this guide's 2-Voidstone gates” with the unmet 4-Voidstone gates below it.
+
+### Estimate and copy hierarchy
+
+Lead with the actionable estimate, then its method and source. Examples:
+
+- **About 25% within 3 attempts** · calculated from a 1-in-11 per-attempt source rate.
+- **Estimated 3–8 attempts** · simulation sample and approximate interval available in details.
+- **Likely comfortable for the selected T16 strategy** · 2 profile requirements met; one gear gate remains.
+- **Needs a stronger boss setup** · damage uptime is below the selected guide profile; inspect the build-specific reason.
+
+Put the concise inputs and assumptions directly beside the estimate; full source links and model details remain expandable or in the existing evidence area. Avoid repeated “not guaranteed” statements that add no decision value. Use “estimated,” “observed,” and “calculated” consistently to distinguish the source of a number.
+
+## System and knowledge model
+
+### Knowledge graph
+
+```text
+Patch / league rules
+  → build archetype and exact variant
+    → content target and selected comfort profile
+      → sourced requirements and current-build comparison
+        → relevant gap
+          → SSF acquisition / craft / Atlas / execution route
+            → cost, odds, sustain loop, stop condition, reassessment
+`
+
+Represent player/build observations separately from official game facts, guide claims, and model output. A content profile is scoped to its patch and exact variant selectors. A new guide does not silently replace the route currently selected by the player.
+
+### Build model
+
+The future build model should capture the mechanics that change the right recommendation: hit vs. damage-over-time, attack/spell/minion/totem/trap/mine delivery, damage scaling and conversion, ailments/penetration/curses, boss vs. clear uptime, reservation/resources, defensive layers and recovery, mobility, mandatory vs. optional uniques, rare-item targets, and viable transition variants. PoB text parsing alone is not enough to infer all of these correctly.
+
+Use Path of Building calculations where practical instead of rebuilding a second general-purpose damage engine. Run a licensing and adapter spike first: PoB advertises detailed offense/defense calculations and support for most, not all, modifiers, while its repository includes third-party license terms. Preserve unsupported-mod signals and compare representative outputs with the same PoB version. Do not imply the app calculates a statistic that PoB marks unsupported.
+
+### Craft odds and useful estimates
+
+- When the patch-scoped base, item level, eligible modifier pool/weights, affix groups, operation transitions, and restrictions are complete, enumerate outcomes for a calculated probability.
+- For a larger state space, run a local Monte Carlo simulation with a trial count and approximate interval.
+- When the source provides only a per-attempt estimate, show it as source-reported. For `p` success chance per equivalent attempt and budget `n`, compute `1 - (1 - p)^n`; display the long-run average `1/p` only when `p > 0`. This assumes each try starts from the same state.
+- If data is incomplete, still show a source-backed range or community estimate with its method and date when available. If no evidence exists, let the player supply an estimate or show “not estimated” for that one calculation; do not bury the whole route in disclaimers.
+- The UI's first slice is the repeat-attempt calculator in `RouteQuantitativeEvidence`. It transforms an imported probability/simulation into a cumulative chance and can prefill attempts from a complete local stash snapshot. It does not yet derive the base probability from modifier data.
+
+### Public guide ingestion
+
+The initial curator workflow is public URL/local-file in, structured claims out. Record creator, canonical and predecessor URL, source type, patch, declared update, checked date, build variant, section/page/timestamp, extraction method, content hash, rights/reuse status, reviewer, and source IDs. Follow a guide's own “outdated; use this one” pointer. A changed source creates a review item; it does not overwrite player-selected knowledge.
+
+For Google Docs, use unauthenticated export only when the owner made the document public; otherwise ask for a local export or pasted material. Do not request broad Drive scopes for guide scraping. The YouTube Data API's caption download requires permission to edit a video, so it cannot serve as a general arbitrary-guide transcript downloader. Use creator-supplied transcripts/notes, player-provided transcript files, or timestamped source links. Do not bypass access controls, scrape private accounts, or vendor full prose/media.
+
+Use AI only as an optional extraction assistant that proposes structured claims with source locations. A reviewer must confirm patch, exact build variant, and meaning before the deterministic route/readiness engine consumes them. AI-generated suggestions are not game facts.
+
+### Patch game data
+
+Official GGG patch notes are the authority for patch changes and league availability. RePoE can supply extracted modifier/base/gem/stat tables for a local adapter, but the upstream project says the game-derived data belongs to GGG; review reuse and distribution terms before bundling raw data. A public fetch may update a local cache only after source/terms review, with the exact commit/hash and patch stored. Never send the player's PoB, stash, or character data to fetch static game rules.
+
+## Vigil — evaluation, resilience, accessibility
+
+### Risks and recovery states
+
+- No current-state import: label the profile as build-plan-only and let the player continue.
+- Partial PoB or unsupported modifiers: show which calculations are partial and preserve the source facts.
+- Stale/superseded guide: keep it visible as history, link the replacement, and pause only affected claims for review.
+- Missing craft/Atlas/sustain data: recommend the covered next step and identify the one missing source or input.
+- Conflicting guides or variants: show the conflict and ask the player to choose the applicable build path; do not average incompatible advice.
+- Low sample count or no simulated successes: show the observed count and interval so the player can judge usefulness.
+- Activity changes: recalculate for that specific map/boss/strategy instead of inheriting a generic “endgame-ready” label.
+
+### Accessibility and usability
+
+- Show readiness as text with reasons, never color alone.
+- Keep numbers and units together, use tabular numerals, and make attempt-budget input keyboard-operable with a persistent label.
+- Announce a cumulative estimate after the budget changes without moving focus.
+- Make missing, partial, and player-entered facts distinguishable through text and source labels.
+- Support long skill/guide names, 200% zoom, keyboard-only task completion, and the minimum desktop width.
+
+### Evaluation plan
+
+Use a small formative study with newer and experienced SSF players. Give each participant a different build/target and ask them to (a) explain what the build needs, (b) identify why the app considers a target comfortable or not, (c) find the next farm/craft route, and (d) compare an odds estimate with its assumptions. Track task success, time to identify the next action, correct explanation of the reason, false-positive readiness, and estimate comprehension. Do not use one composite design score as proof of game coverage.
+
+## Rune — delivery sequence and gates
+
+1. **Estimate UX (this PR):** calculate cumulative odds from a supplied per-attempt probability or simulation, carry the simulation interval through, allow a player budget, and use complete local stash materials to prefill when possible.
+2. **3.29 source profiles:** structure one SSF guide each from SRS Guardian, Luminary, and a gear-transition guide; include map tiers, 2/4 Voidstones, boss goals, Atlas/farm loops, mod exclusions, and source update history. Keep the initial routes honest about their evidence scope.
+3. **Patch-data adapter:** fetch or import a patch-pinned public game-data snapshot without sending player data. Resolve item lines to zero/one/multiple affix candidates; keep rights, source hash, and review state in the record.
+4. **PoB calculation adapter:** spike interoperability and licenses, run local calculations for build input/target variants, and compare outputs against PoB for representative mechanics. Show unsupported data.
+5. **Craft simulation:** model a small validated set of common SSF recipes against the patch snapshot; compare exact calculation/simulation outputs with Craft of Exile as an independent reference. Expand only after regression examples are reviewed.
+6. **Readiness and sustain:** add per-build, per-activity profiles with capability gates and access/sustain routes; evaluate maps and bosses separately. Keep “attempt,” “steady,” and “low-friction” as distinct player goals.
+7. **Guide maintenance and release:** add refresh detection, supersession handling, source review, coverage reports, PR checks, and a 3.29-to-next-patch revalidation checklist.
+
+**Release gate:** a readiness claim cannot ship without the exact activity/build variant, patch scope, required inputs, source-backed or locally computed criteria, a route to address the largest gap, and a reproducible verification case. The release should also report what remains uncovered across builds, levels, and content.

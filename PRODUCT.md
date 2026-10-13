@@ -12,7 +12,7 @@ Path of Exile 1 Solo Self-Found players who want to organize a build and their a
 
 ## Product Purpose
 
-SSF Companion is a downloadable, local-first desktop companion for planning and recording PoE 1 SSF progression. The product goal is a source-backed route for any SSF build from a fresh character (level 1) through level 100, including build milestones, target farms, crafts, Atlas choices, and recommendations. Route planning is the primary experience. The current app and bundled knowledge pack do not yet provide complete all-build coverage; uncovered builds, levels, and game systems must remain explicit instead of being filled with guesses.
+SSF Companion is a downloadable, local-first desktop companion for planning and recording PoE 1 SSF progression. The product goal is a source-backed route for any SSF build from a fresh character (level 1) through level 100, including build milestones, target farms, crafts, Atlas choices, content-specific readiness, and recommendations. Route planning is the primary experience. Readiness should be evaluated against the selected build and activity, including map tiers, pinnacle and Uber bosses, Valdo's maps, and demanding farm strategies; there is no universal level or defense threshold for every build. The current app and bundled knowledge pack do not yet provide complete all-build coverage; uncovered builds, levels, and game systems must remain explicit instead of being filled with guesses.
 
 ## Positioning
 
@@ -26,6 +26,7 @@ Players use the Windows Electron application alongside Path of Exile 1. They can
 
 - Delivery is a downloadable Windows Electron desktop app, implemented with React and Vite. The `web` platform value describes its DOM-based interface for Impeccable; this is not a hosted browser product.
 - The current release provides build import, local league and character organization, an explainable route foundation, local snapshot and route-pack imports, local route-progress history, and loot-priority/FilterBlade handoffs. A player may enter a current route level without creating a character profile; that starting point is session-only and is not verified against the game. It does not ship a complete patch-versioned progression guide or full endgame route.
+- Route packs can provide sourced per-attempt craft probabilities or simulation counts. The route inspector now calculates the chance across a player-entered attempt budget and can prefill that budget from a complete local stash snapshot. The current app does not derive the per-attempt odds from game data or evaluate build readiness.
 - Core workflows work without an account. GGG OAuth account sync is unavailable until an approved OAuth client can be configured.
 - The app does not inspect the game process or logs, access or modify the Path of Exile installation, or upload player data as part of local workflows. Exports go to paths selected by the player.
 - Game facts and recommendations must be scoped to real sources and patch evidence. Mark unknown, estimated, player-provided, and example data accurately; do not present them as verified facts.
@@ -48,7 +49,7 @@ The product name is SSF Companion. No particular visual aesthetic is a permanent
 
 1. Put an explainable progression route at the center of the experience.
 2. Keep local workflows useful without account access or cloud services.
-3. Show the evidence, source, patch scope, and uncertainty behind recommendations.
+3. Show a useful estimate first, with its source, patch, method, and assumptions available beside it; avoid repeating generic RNG warnings.
 4. Leave decisions and file changes under the player's control; protect imported originals.
 5. Keep PoE-specific functionality accurate to the confirmed game data and current PoE 1 scope.
-6. Measure route completeness across exact build variants, levels 1–100, and progression domains; a guide's existence is not evidence that every part of its route is covered.
+6. Measure route completeness across exact build variants, levels 1–100, content targets, and progression domains; a guide's existence is not evidence that every part of its route is covered.

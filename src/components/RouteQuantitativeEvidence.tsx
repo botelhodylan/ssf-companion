@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { ExternalLink } from "lucide-react";
 import type { Poe1CraftEstimate, Poe1FarmYieldSample } from "../core/poe1-route-pack";
-import { wilsonScoreInterval } from "../core/statistical-estimates";
+import { averageAttemptsPerSuccess, probabilityAtLeastOne, wilsonScoreInterval } from "../core/statistical-estimates";
 
 export interface QuantitativeEvidenceSource {
   readonly id: string;
@@ -11,6 +12,8 @@ export interface QuantitativeEvidenceSource {
 interface RouteQuantitativeEvidenceProps {
   readonly farmYieldSamples?: readonly Poe1FarmYieldSample[];
   readonly craftEstimate?: Poe1CraftEstimate;
+  /** Exact attempt count derived only from a complete saved stash snapshot. */
+  readonly ownedAttemptBudget?: number;
   readonly packContentVersion?: string;
   readonly sources: readonly QuantitativeEvidenceSource[];
   readonly onOpenSource: (url: string) => void;
@@ -22,7 +25,13 @@ function numberText(value: number): string {
 
 function percentText(value: number): string {
   const percent = value * 100;
-  if (value > 0 && percent < 0.01) return "<0.01%";
+  if (value > 0 && percent < 0.01) {
+    const inverse = 1 / value;
+    const oneIn = Number.isFinite(inverse)
+      ? new Intl.NumberFormat("en-US", { maximumSignificantDigits: 3 }).format(inverse)
+      : "a very large number";
+    return `<0.01% (about 1 in ${oneIn})`;
+  }
   return `${percent.toLocaleString("en-US", { maximumFractionDigits: 2 })}%`;
 }
 
@@ -68,7 +77,7 @@ function FarmYieldSampleCard({
       <p><b>Collection method:</b> {sample.collectionMethod}</p>
       <p><b>Conditions:</b> {sample.conditions.length ? sample.conditions.join("; ") : "Not reported."}</p>
       <p><b>Observed:</b> {sample.observedOn ?? "Date not supplied."}</p>
-      <p className="route-quantitative-note">This is a sample, not a predicted drop rate or a guarantee.</p>
+      <p className="route-quantitative-note">Observed under the strategy and conditions listed above.</p>
       {sourceLinks(sample.sourceIds, sources, onOpenSource)}
     </article>
   );
@@ -76,18 +85,35 @@ function FarmYieldSampleCard({
 
 function CraftEstimateCard({
   estimate,
+  ownedAttemptBudget,
   packContentVersion,
   sources,
   onOpenSource,
 }: {
   readonly estimate: Poe1CraftEstimate;
+  readonly ownedAttemptBudget?: number;
   readonly packContentVersion?: string;
   readonly sources: readonly QuantitativeEvidenceSource[];
   readonly onOpenSource: (url: string) => void;
 }) {
+  const [attemptBudgetInput, setAttemptBudgetInput] = useState<string>();
+  const attemptBudgetText = attemptBudgetInput ?? String(ownedAttemptBudget ?? 1);
+  const attemptBudget = Number(attemptBudgetText);
+  const validAttemptBudget = Number.isSafeInteger(attemptBudget) && attemptBudget >= 0;
+  const successProbability = estimate.method === "calculated"
+    ? estimate.probability
+    : estimate.successes / estimate.trials;
   const simulationInterval = estimate.method === "simulation"
     ? wilsonScoreInterval(estimate.successes, estimate.trials)
     : undefined;
+  const chanceWithinBudget = validAttemptBudget ? probabilityAtLeastOne(successProbability, attemptBudget) : undefined;
+  const chanceIntervalWithinBudget = validAttemptBudget && simulationInterval && attemptBudget > 0
+    ? {
+      lower: probabilityAtLeastOne(simulationInterval.lower, attemptBudget),
+      upper: probabilityAtLeastOne(simulationInterval.upper, attemptBudget),
+    }
+    : undefined;
+  const averageAttempts = averageAttemptsPerSuccess(successProbability);
 
   return (
     <article className="route-quantitative-card" aria-label="Craft probability estimate">
@@ -95,12 +121,41 @@ function CraftEstimateCard({
       <h4>{estimate.targetOutcome}</h4>
       <p><b>Attempt:</b> {estimate.attemptDefinition}</p>
       {estimate.method === "calculated" ? (
-        <p><b>Model estimate:</b> {percentText(estimate.probability)} chance per attempt</p>
+        <p><b>Chance per attempt:</b> {percentText(successProbability)}</p>
       ) : (
-        <>
-          <p><b>Simulation result:</b> {numberText(estimate.successes)} successes in {numberText(estimate.trials)} attempts ({percentText(estimate.successes / estimate.trials)} observed)</p>
-          <p><b>Approx. 95% Wilson interval:</b> {percentText(simulationInterval!.lower)}–{percentText(simulationInterval!.upper)}</p>
-        </>
+        <p><b>Observed:</b> {numberText(estimate.successes)} successes in {numberText(estimate.trials)} attempts · {percentText(successProbability)} per attempt</p>
+      )}
+      <div className="route-attempt-calculator">
+        <label htmlFor="route-craft-attempt-budget">Attempts in your scenario</label>
+        <input
+          id="route-craft-attempt-budget"
+          aria-describedby="route-craft-attempt-help"
+          aria-invalid={!validAttemptBudget}
+          type="number"
+          min={0}
+          step={1}
+          value={attemptBudgetText}
+          onChange={(event) => setAttemptBudgetInput(event.currentTarget.value)}
+        />
+        <p id="route-craft-attempt-help" className="route-quantitative-note">
+          {ownedAttemptBudget !== undefined
+            ? `Prefilled from your complete stash snapshot: ${ownedAttemptBudget} ${ownedAttemptBudget === 1 ? "attempt" : "attempts"}. You can change it.`
+            : "Enter how many equivalent attempts you can fund."}
+        </p>
+      </div>
+      {!validAttemptBudget ? (
+        <p className="route-attempt-error" role="alert">Enter a non-negative whole number.</p>
+      ) : (
+        <div className="route-attempt-result" aria-live="polite">
+          <p>
+            <b>{estimate.method === "calculated" ? "Modeled chance" : "Estimated chance"} in {attemptBudget} {attemptBudget === 1 ? "attempt" : "attempts"}:</b>{" "}
+            {percentText(chanceWithinBudget!)}
+            {chanceIntervalWithinBudget && ` · approx. 95% range ${percentText(chanceIntervalWithinBudget.lower)}–${percentText(chanceIntervalWithinBudget.upper)}`}
+          </p>
+          {averageAttempts !== undefined && (
+            <p><b>{estimate.method === "calculated" ? "Average attempts per success" : "Estimated average attempts per success"}:</b> {numberText(averageAttempts)}</p>
+          )}
+        </div>
       )}
       <p><b>Engine:</b> {estimate.engine}{estimate.engineVersion ? ` · ${estimate.engineVersion}` : " · version not supplied"}</p>
       {packContentVersion && <p><b>Pack patch:</b> PoE {packContentVersion}</p>}
@@ -108,7 +163,7 @@ function CraftEstimateCard({
         <b>Assumptions</b>
         <ul>{estimate.assumptions.map((assumption, index) => <li key={`${assumption}-${index}`}>{assumption}</li>)}</ul>
       </div>
-      <p className="route-quantitative-note">This is a model or simulation result for the stated attempt and assumptions, not a guaranteed in-game outcome.</p>
+      <p className="route-quantitative-note">The multi-attempt estimate assumes each attempt starts from the same item state.</p>
       {sourceLinks(estimate.sourceIds, sources, onOpenSource)}
     </article>
   );
@@ -117,6 +172,7 @@ function CraftEstimateCard({
 export function RouteQuantitativeEvidence({
   farmYieldSamples = [],
   craftEstimate,
+  ownedAttemptBudget,
   packContentVersion,
   sources,
   onOpenSource,
@@ -129,6 +185,7 @@ export function RouteQuantitativeEvidence({
       {craftEstimate && (
         <CraftEstimateCard
           estimate={craftEstimate}
+          ownedAttemptBudget={ownedAttemptBudget}
           packContentVersion={packContentVersion}
           sources={sources}
           onOpenSource={onOpenSource}

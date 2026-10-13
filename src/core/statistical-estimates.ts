@@ -3,6 +3,27 @@ export interface ProportionInterval {
   readonly upper: number;
 }
 
+/** Chance of at least one success across repeated, equivalent attempts. */
+export function probabilityAtLeastOne(successProbability: number, attempts: number): number {
+  if (!Number.isFinite(successProbability) || successProbability < 0 || successProbability > 1) {
+    throw new RangeError("successProbability must be a finite value from 0 through 1.");
+  }
+  if (!Number.isSafeInteger(attempts) || attempts < 0) {
+    throw new RangeError("attempts must be a whole number from 0 through Number.MAX_SAFE_INTEGER.");
+  }
+  if (attempts === 0 || successProbability === 0) return 0;
+  if (successProbability === 1) return 1;
+  return Math.max(0, Math.min(1, -Math.expm1(attempts * Math.log1p(-successProbability))));
+}
+
+/** Long-run average number of equivalent attempts until one success. */
+export function averageAttemptsPerSuccess(successProbability: number): number | undefined {
+  if (!Number.isFinite(successProbability) || successProbability < 0 || successProbability > 1) {
+    throw new RangeError("successProbability must be a finite value from 0 through 1.");
+  }
+  return successProbability === 0 ? undefined : 1 / successProbability;
+}
+
 /** Wilson score interval for a binomial proportion, returned as fractions from 0 to 1. */
 export function wilsonScoreInterval(successes: number, trials: number, z = 1.96): ProportionInterval {
   if (!Number.isInteger(successes) || !Number.isInteger(trials) || trials < 1 || successes < 0 || successes > trials) {
