@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, a narrow 3.29 activity profile, route-action links, target gear copy-count diagnosis, and the first source-backed guide mechanics explanation are implemented. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, a narrow 3.29 activity profile, route-action links, target gear copy-count diagnosis, and source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes are implemented. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -135,6 +135,8 @@ Use Path of Building calculations where practical instead of rebuilding a second
 ### First source-profile implementations
 
 The bundled Thy SRS Guardian 3.29 profile distinguishes the guide's reported level-90/five-link 2-Voidstone checkpoint from the guide-stated 4-Voidstone conditions. The route compares saved ACTIVE PoB level and main-skill support facts/quality with those source claims. Its six-link check opens the guide's post-2-Voidstone, 117-point strongbox Atlas strategy; boss progress and selected spectre bodies remain player checks. The guide gives no map-count or drop-rate estimate for that farm. The new mechanics disclosure adds cited explanations of this guide's offense, defense, and execution model, separate from the ACTIVE snapshot. Together these are a source claim, explanation, and action foundation; they do not yet compare mechanics with current gear, assess sustain/map-mod safety/comfort, or predict a boss outcome.
+
+The Pohx RF Chieftain 3.29 route now adds a second guide-authored mechanics profile for a different archetype. It explains density-driven Chieftain explosions and Fire Trap's single-target role, the guide's stated bossing limitations, its separate early RF sustain condition and map-mod cautions, and its Shield Charge/Punishment/Fire Trap/Frostblink play pattern. Each statement links to the guide or Pohx's FAQ. This broadens the authored explanation layer across minion and damage-over-time builds; it still does not infer those explanations from arbitrary PoB imports or judge the player's recovery, map safety, or activity comfort.
 
 The bundled Path of Chores Luminary profile tests a different part of the brain: match on Scion/Luminary and enabled Flame Link, expose one source-backed level-41 gear checkpoint, and connect exact item goals to Nycta's Lantern and Enmity's Embrace SSF routes. For the latter, the app computes a cumulative chance from the guide's source-reported 8% per Incarnation of Fear attempt. The guide supplies no sample size or calculation method, so this remains a source-reported estimate with an explicit equivalent-independent-attempt assumption. The plan does not infer why a player's build is weak, compare comfort, or claim complete Luminary coverage.
 

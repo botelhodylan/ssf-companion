@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a source-linked mechanics profile to the exact Pohx Righteous Fire Chieftain route, explaining its density-driven clear and Fire Trap bossing role, recovery and map-mod cautions, and execution pattern. Keep these guide claims distinct from ACTIVE build analysis and readiness.
 - Let players choose one guide-backed activity target for the selected build and route variant. Remember the choice locally, focus the profile evidence, and prioritize only its below checks and exact linked SSF routes; keep missing evidence and unsupported corrections explicit.
 - Add a source-linked “How this build works” profile to exact matched guide plans, beginning with the Thy SRS Guardian's offense, defense, and execution model. Keep guide explanations separate from ACTIVE character facts and withhold them when a route-plan variant is unselected.
 - Link the Thy SRS Guardian guide's below six-link check to its exact post-2-Voidstone, 117-point strongbox Atlas strategy; keep the Voidstone prerequisite player-confirmed and the farm without an invented odds or map-count estimate.

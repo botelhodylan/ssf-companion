@@ -89,6 +89,17 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await loadRoute.click();
   await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 0 activity profiles · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 4 sources");
 
+  const mechanics = page.locator(".route-mechanics-panel");
+  await expect(mechanics).toContainText("How this build works");
+  await expect(mechanics.locator("details")).not.toHaveAttribute("open", "");
+  await mechanics.locator("summary").click();
+  await expect(mechanics).toContainText("Righteous Fire clears while Chieftain explosions reward density");
+  await expect(mechanics).toContainText("The guide warns that boss damage is a limitation");
+  await expect(mechanics).toContainText("Check recovery before turning on Righteous Fire");
+  await expect(mechanics).toContainText("Recovery-reducing map modifiers change the risk");
+  await expect(mechanics).toContainText("Move through packs and add skills for tougher targets");
+  await expect(mechanics.getByRole("button", { name: /Open source:/ })).toHaveCount(6);
+
   const coverage = page.getByRole("region", { name: "Guide coverage" });
   await expect(coverage).toBeVisible();
   await expect(coverage).toContainText("Partial guide coverage · 11 supported scopes · 9 uncovered scopes");

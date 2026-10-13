@@ -9,13 +9,13 @@
       "id": "pohx-rf-chief-guide",
       "title": "Pohx's 3.29 RF Chieftain guide",
       "url": "https://mobalytics.gg/poe/builds/pohx-righteous-fire-chieftain",
-      "checkedOn": "2026-10-12"
+      "checkedOn": "2026-10-13"
     },
     {
       "id": "pohx-rf-faq",
       "title": "Pohx RF FAQ: SSF farming, sustain, and low-level RF",
       "url": "https://pohx.net/faq/",
-      "checkedOn": "2026-10-12"
+      "checkedOn": "2026-10-13"
     },
     {
       "id": "pohx-rf-atlas",
@@ -202,6 +202,48 @@
           "sourceIds": ["pohx-rf-chief-guide"]
         }
       ],
+      "mechanicsProfile": {
+        "id": "pohx-rf-chief-build-model",
+        "title": "How Pohx's Righteous Fire Chieftain works",
+        "summary": "This is the creator's explanation of the 3.29 RF Chieftain guide. It describes that guide's clear, single-target tools, sustain concerns, and play pattern; it is not inferred from the saved ACTIVE build and does not establish readiness.",
+        "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"],
+        "offense": [
+          {
+            "id": "rf-clear-and-density-explosions",
+            "title": "Righteous Fire clears while Chieftain explosions reward density",
+            "explanation": "The guide describes Righteous Fire as the core mapping damage and Hinekora, Death's Fury explosions as a way to scale clear with monster density. It names Fire Trap as the single-target skill; later glove Ignite Spread is an added explosion upgrade, not a requirement for the starter setup.",
+            "sourceIds": ["pohx-rf-chief-guide"]
+          },
+          {
+            "id": "rf-boss-damage-limit",
+            "title": "The guide warns that boss damage is a limitation",
+            "explanation": "Pohx describes low single-target damage and says Ubers are not advised for the presented setup. The guide reports later progression into other bosses with gear, but this is not a claim that an imported character is ready for them.",
+            "sourceIds": ["pohx-rf-chief-guide"]
+          }
+        ],
+        "defense": [
+          {
+            "id": "rf-self-sustain-before-switch",
+            "title": "Check recovery before turning on Righteous Fire",
+            "explanation": "The route separates its usual level-31 RF start from an optional level-17 start. Pohx's FAQ gives an explicit fire-resistance and mastery condition for that early branch; use the guide's matching setup and check the character's recovery before switching, since character level alone does not prove RF is sustainable.",
+            "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"]
+          },
+          {
+            "id": "rf-map-mod-recovery-risks",
+            "title": "Recovery-reducing map modifiers change the risk",
+            "explanation": "Pohx's FAQ says not to run no-regeneration maps and advises against less-recovery maps in yellow and red tiers. It also flags reduced maximum elemental resistance as dangerous; these are the creator's map-roll cautions, not an automatic map-safety check in the app.",
+            "sourceIds": ["pohx-rf-faq"]
+          }
+        ],
+        "execution": [
+          {
+            "id": "rf-shield-charge-and-support-skills",
+            "title": "Move through packs and add skills for tougher targets",
+            "explanation": "The guide's play pattern keeps Righteous Fire active while Shield Charging through enemies. It uses Punishment and Fire Trap on tougher packs or targets as needed, and Frostblink to reposition; these guide instructions describe execution, not skills verified in the ACTIVE setup.",
+            "sourceIds": ["pohx-rf-chief-guide"]
+          }
+        ]
+      },
       "coverage": [
         {
           "id": "leveling-melee",
