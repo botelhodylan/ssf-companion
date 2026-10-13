@@ -24,8 +24,51 @@ export interface Poe1AcquisitionRoute {
   readonly atlasShareUrl?: string;
   /** Optional detailed operating playbook for a league-mechanic route. */
   readonly mechanicPlanId?: string;
+  /** Optional numeric samples from a cited farming source. These are observations, not drop guarantees. */
+  readonly yieldSamples?: readonly Poe1FarmYieldSample[];
   readonly sourceIds: readonly string[];
 }
+
+export interface Poe1FarmYieldSample {
+  readonly id: string;
+  readonly outcome: string;
+  readonly aggregation: "total" | "mean";
+  readonly value: number;
+  readonly unit: string;
+  readonly sampleSize: number;
+  readonly sampleUnit: string;
+  readonly league: string;
+  readonly mode: "ssf" | "trade" | "unknown";
+  readonly patchVersion: string;
+  readonly strategy: string;
+  readonly collectionMethod: string;
+  readonly conditions: readonly string[];
+  readonly observedOn?: string;
+  readonly sourceIds: readonly string[];
+}
+
+export type Poe1CraftEstimate =
+  | {
+      readonly method: "calculated";
+      readonly targetOutcome: string;
+      readonly attemptDefinition: string;
+      readonly probability: number;
+      readonly engine: string;
+      readonly engineVersion?: string;
+      readonly assumptions: readonly string[];
+      readonly sourceIds: readonly string[];
+    }
+  | {
+      readonly method: "simulation";
+      readonly targetOutcome: string;
+      readonly attemptDefinition: string;
+      readonly successes: number;
+      readonly trials: number;
+      readonly engine: string;
+      readonly engineVersion?: string;
+      readonly assumptions: readonly string[];
+      readonly sourceIds: readonly string[];
+    };
 
 export interface Poe1CraftPlan {
   readonly id: string;
@@ -41,6 +84,8 @@ export interface Poe1CraftPlan {
   readonly materials: readonly { readonly name: string; readonly quantity: number }[];
   readonly steps: readonly string[];
   readonly stopCondition: string;
+  /** Optional probability evidence for the complete attempt definition. */
+  readonly estimate?: Poe1CraftEstimate;
   readonly sourceIds: readonly string[];
 }
 
@@ -188,6 +233,9 @@ export interface Poe1RouteKnowledgePlan {
     readonly steps: readonly string[];
   }[];
   readonly cautions?: readonly string[];
+  readonly packContentVersion?: string;
+  readonly farmYieldSamples?: readonly Poe1FarmYieldSample[];
+  readonly craftEstimate?: Poe1CraftEstimate;
   readonly mechanicPlaybook?: Pick<Poe1MechanicPlan,
     "mechanicId" | "name" | "objective" | "prerequisites" | "setupSteps" | "executionSteps" | "decisionRules" | "stopCondition"
   >;
@@ -199,6 +247,8 @@ const MAX_SOURCES = 100;
 const MAX_RECORDS = 500;
 const MAX_STEPS = 30;
 const MAX_TEXT = 4_000;
+const MAX_YIELD_SAMPLES = 20;
+const MAX_QUANTITATIVE_VALUE = 1_000_000_000;
 const VALID_ROUTE_COVERAGE_DOMAINS = new Set<string>(POE1_ROUTE_COVERAGE_DOMAINS);
 
 type UnknownRecord = Record<string, unknown>;
@@ -256,6 +306,98 @@ function sourceIds(value: unknown, label: string, knownSources: ReadonlySet<stri
   return ids;
 }
 
+function dateOnly(value: unknown, label: string): string {
+  const date = boundedText(value, label, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) throw new Error(`${label} must use YYYY-MM-DD.`);
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) throw new Error(`${label} must be a real calendar date.`);
+  return date;
+}
+
+function patchVersion(value: unknown, label: string): string {
+  const version = boundedText(value, label, 40);
+  if (!/^\d+\.\d+(?:\.\d+)?(?:[a-z]\d*)?(?:[-+][a-z0-9.-]+)?$/i.test(version)) {
+    throw new Error(`${label} must identify a PoE patch, such as 3.29 or 3.29.3b.`);
+  }
+  return version;
+}
+
+function finiteNonNegative(value: unknown, label: string): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > MAX_QUANTITATIVE_VALUE) {
+    throw new Error(`${label} must be a finite number from 0 to ${MAX_QUANTITATIVE_VALUE}.`);
+  }
+  return value;
+}
+
+function parseYieldSamples(value: unknown, label: string, knownSources: ReadonlySet<string>): readonly Poe1FarmYieldSample[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_YIELD_SAMPLES) throw new Error(`${label} must be a list with at most ${MAX_YIELD_SAMPLES} entries.`);
+  const ids = new Set<string>();
+  return value.map((rawSample, index) => {
+    const sample = record(rawSample, `${label}[${index}]`);
+    const sampleId = boundedText(sample.id, `${label}[${index}].id`, 80);
+    if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(sampleId) || ids.has(sampleId)) throw new Error(`${label}[${index}].id is invalid or duplicated.`);
+    ids.add(sampleId);
+    const aggregation = sample.aggregation;
+    if (aggregation !== "total" && aggregation !== "mean") throw new Error(`${label}[${index}].aggregation must be total or mean.`);
+    const amount = finiteNonNegative(sample.value, `${label}[${index}].value`);
+    if (aggregation === "total" && !Number.isInteger(amount)) throw new Error(`${label}[${index}].value must be an integer when aggregation is total.`);
+    if (!Number.isInteger(sample.sampleSize) || Number(sample.sampleSize) < 1 || Number(sample.sampleSize) > MAX_QUANTITATIVE_VALUE) {
+      throw new Error(`${label}[${index}].sampleSize must be a positive integer no greater than ${MAX_QUANTITATIVE_VALUE}.`);
+    }
+    const mode = sample.mode;
+    if (mode !== "ssf" && mode !== "trade" && mode !== "unknown") throw new Error(`${label}[${index}].mode must be ssf, trade, or unknown.`);
+    const observedOn = sample.observedOn === undefined ? undefined : dateOnly(sample.observedOn, `${label}[${index}].observedOn`);
+    return {
+      id: sampleId,
+      outcome: boundedText(sample.outcome, `${label}[${index}].outcome`, 300),
+      aggregation,
+      value: amount,
+      unit: boundedText(sample.unit, `${label}[${index}].unit`, 80),
+      sampleSize: Number(sample.sampleSize),
+      sampleUnit: boundedText(sample.sampleUnit, `${label}[${index}].sampleUnit`, 80),
+      league: boundedText(sample.league, `${label}[${index}].league`, 120),
+      mode,
+      patchVersion: patchVersion(sample.patchVersion, `${label}[${index}].patchVersion`),
+      strategy: boundedText(sample.strategy, `${label}[${index}].strategy`, 1_000),
+      collectionMethod: boundedText(sample.collectionMethod, `${label}[${index}].collectionMethod`, 1_000),
+      conditions: sample.conditions === undefined ? [] : textList(sample.conditions, `${label}[${index}].conditions`, 20),
+      ...(observedOn ? { observedOn } : {}),
+      sourceIds: sourceIds(sample.sourceIds, `${label}[${index}].sourceIds`, knownSources),
+    };
+  });
+}
+
+function parseCraftEstimate(value: unknown, label: string, knownSources: ReadonlySet<string>): Poe1CraftEstimate | undefined {
+  if (value === undefined) return undefined;
+  const estimate = record(value, label);
+  const method = estimate.method;
+  if (method !== "calculated" && method !== "simulation") throw new Error(`${label}.method must be calculated or simulation.`);
+  const common = {
+    targetOutcome: boundedText(estimate.targetOutcome, `${label}.targetOutcome`, 500),
+    attemptDefinition: boundedText(estimate.attemptDefinition, `${label}.attemptDefinition`, 1_000),
+    engine: boundedText(estimate.engine, `${label}.engine`, 160),
+    ...(estimate.engineVersion === undefined ? {} : { engineVersion: boundedText(estimate.engineVersion, `${label}.engineVersion`, 80) }),
+    assumptions: textList(estimate.assumptions, `${label}.assumptions`, 20),
+    sourceIds: sourceIds(estimate.sourceIds, `${label}.sourceIds`, knownSources),
+  };
+  if (common.assumptions.length === 0) throw new Error(`${label}.assumptions must include at least one model assumption.`);
+  if (method === "calculated") {
+    const probability = estimate.probability;
+    if (typeof probability !== "number" || !Number.isFinite(probability) || probability < 0 || probability > 1) {
+      throw new Error(`${label}.probability must be a number from 0 to 1.`);
+    }
+    return { ...common, method, probability };
+  }
+  if (!Number.isInteger(estimate.trials) || Number(estimate.trials) < 1 || Number(estimate.trials) > MAX_QUANTITATIVE_VALUE) {
+    throw new Error(`${label}.trials must be a positive integer no greater than ${MAX_QUANTITATIVE_VALUE}.`);
+  }
+  if (!Number.isInteger(estimate.successes) || Number(estimate.successes) < 0 || Number(estimate.successes) > Number(estimate.trials)) {
+    throw new Error(`${label}.successes must be an integer from 0 through trials.`);
+  }
+  return { ...common, method, successes: Number(estimate.successes), trials: Number(estimate.trials) };
+}
+
 function httpsUrl(value: unknown, label: string): string {
   const text = boundedText(value, label, 2_000);
   let url: URL;
@@ -293,8 +435,7 @@ export function parsePoe1RouteKnowledgePack(raw: string): Poe1RouteKnowledgePack
     const source = record(entry, `sources[${index}]`);
     const sourceId = boundedText(source.id, `sources[${index}].id`, 80);
     if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(sourceId)) throw new Error(`sources[${index}].id is invalid.`);
-    const checkedOn = source.checkedOn === undefined ? undefined : boundedText(source.checkedOn, `sources[${index}].checkedOn`, 10);
-    if (checkedOn !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(checkedOn)) throw new Error(`sources[${index}].checkedOn must use YYYY-MM-DD.`);
+    const checkedOn = source.checkedOn === undefined ? undefined : dateOnly(source.checkedOn, `sources[${index}].checkedOn`);
     return {
       id: sourceId,
       title: boundedText(source.title, `sources[${index}].title`, 200),
@@ -532,6 +673,7 @@ function parseAcquisitionRoutes(value: unknown, knownSources: ReadonlySet<string
     const atlasShareUrl = input.atlasShareUrl === undefined
       ? undefined
       : parseAtlasTreeShareUrl(boundedText(input.atlasShareUrl, `acquisitionRoutes[${index}].atlasShareUrl`, 16_000)).sourceUrl;
+    const yieldSamples = parseYieldSamples(input.yieldSamples, `acquisitionRoutes[${index}].yieldSamples`, knownSources);
     if ((input.atlasTreeName !== undefined || atlasNodeNames.length > 0) && !atlasShareUrl) {
       throw new Error(`acquisitionRoutes[${index}] must include a validated GGG Atlas share URL when naming an Atlas setup.`);
     }
@@ -546,6 +688,7 @@ function parseAcquisitionRoutes(value: unknown, knownSources: ReadonlySet<string
       ...(atlasNodeNames.length ? { atlasNodeNames } : {}),
       ...(atlasShareUrl ? { atlasShareUrl } : {}),
       ...(input.mechanicPlanId === undefined ? {} : { mechanicPlanId: boundedText(input.mechanicPlanId, `acquisitionRoutes[${index}].mechanicPlanId`, 80) }),
+      ...(yieldSamples.length ? { yieldSamples } : {}),
       sourceIds: sourceIds(input.sourceIds, `acquisitionRoutes[${index}].sourceIds`, knownSources),
     };
   });
@@ -648,6 +791,7 @@ function parseCraftPlans(value: unknown, knownSources: ReadonlySet<string>): rea
     if (requiredItemLevel !== undefined && (!Number.isInteger(requiredItemLevel) || Number(requiredItemLevel) < 1 || Number(requiredItemLevel) > 100)) {
       throw new Error(`craftPlans[${index}].requiredItemLevel must be an integer from 1 to 100.`);
     }
+    const estimate = parseCraftEstimate(input.estimate, `craftPlans[${index}].estimate`, knownSources);
     return {
       id,
       match: exactMatch(input.match, `craftPlans[${index}].match`),
@@ -659,6 +803,7 @@ function parseCraftPlans(value: unknown, knownSources: ReadonlySet<string>): rea
       materials,
       steps: textList(input.steps, `craftPlans[${index}].steps`, MAX_STEPS),
       stopCondition: boundedText(input.stopCondition, `craftPlans[${index}].stopCondition`),
+      ...(estimate ? { estimate } : {}),
       sourceIds: sourceIds(input.sourceIds, `craftPlans[${index}].sourceIds`, knownSources),
     };
   });

@@ -14,8 +14,8 @@ Import it from **Progression route → Import route data** under **Path of Exile
 | `name` | Human-readable pack name. |
 | `contentVersion` | Explicit PoE patch identifier such as `3.28.1` or lettered hotfix `3.29.3b`; the app displays it but does not determine whether it is current. |
 | `sources` | One or more HTTPS source records with unique IDs, title, URL, and optional `checkedOn` date (`YYYY-MM-DD`). |
-| `acquisitionRoutes` | Optional exact-match campaign, vendor, drop, divination card, league mechanic, boss, or Atlas acquisition entries. Trade methods are rejected for SSF. |
-| `craftPlans` | Optional exact-match, ordered craft instructions. |
+| `acquisitionRoutes` | Optional exact-match campaign, vendor, drop, divination card, league mechanic, boss, or Atlas acquisition entries. Trade methods are rejected for SSF. A route may include cited yield samples, labeled with the sample's league mode and patch. |
+| `craftPlans` | Optional exact-match, ordered craft instructions. A plan may include a cited calculated chance or simulation result for a clearly defined attempt. |
 | `mechanicPlans` | Optional reusable, source-backed playbooks for league-mechanic setup, encounter loops, decision rules, and stop conditions. |
 | `progressionPlans` | Optional exact-build plans with level checkpoints, explicit coverage claims, and optional build-matched Atlas strategies. |
 
@@ -52,6 +52,31 @@ Players can also assign a level directly to an imported PoB passive spec from it
 
 An acquisition route has `id`, `match`, `stage`, `method`, `title`, `steps`, and `sourceIds`. `match` must contain `itemNames` and/or `baseTypes`; punctuation and case are normalized for exact matching. `stage` is `campaign`, `early_mapping`, `atlas`, or `endgame`. Optional Atlas fields are `atlasTreeName`, `atlasNodeNames`, and the validated `atlasShareUrl`.
 
+### Farm yield samples
+
+An optional `yieldSamples` array records cited samples; it does not estimate an item's universal drop chance. Each sample requires a unique `id`, `outcome`, `aggregation` (`total` or `mean`), numeric `value`, `unit`, positive `sampleSize`, `sampleUnit`, `league`, `mode` (`ssf`, `trade`, or `unknown`), `patchVersion`, `strategy`, `collectionMethod`, and `sourceIds`. Optional `conditions` and `observedOn` capture further context. A `total` must be a whole-number count; a `mean` can be fractional. The route inspector shows the result and sample context and labels missing conditions or dates. Trade samples remain explicitly labeled as trade data and must not be presented as SSF acquisition rates.
+
+Example structure only; these values are synthetic and are not game data:
+
+```json
+{
+  "id": "sample-id",
+  "outcome": "Synthetic outcome; not game data.",
+  "aggregation": "total",
+  "value": 2,
+  "unit": "fixture drops",
+  "sampleSize": 40,
+  "sampleUnit": "fixture runs",
+  "league": "Synthetic league",
+  "mode": "unknown",
+  "patchVersion": "3.29",
+  "strategy": "Synthetic strategy; not game advice.",
+  "collectionMethod": "Synthetic fixture tally.",
+  "conditions": ["Synthetic condition."],
+  "sourceIds": ["sample-source"]
+}
+```
+
 An acquisition route with `method: "league_mechanic"` may name a `mechanicPlanId`. The linked playbook must use the same stage and overlap on an exact item or base target. When the route matches a Build Manifest goal, the route inspector shows the playbook objective, prerequisites, Atlas setup, setup steps, encounter loop, conditional decision rules, stop condition, and evidence links.
 
 The bundled RF pack's Cloak of Flame routes match only an exact Cloak of Flame item goal. They preserve the FAQ's low-level gamble, card/Ancient Orb, map, Betrayal, and Genesis Tree alternatives, while stating where card identity, odds, setups, or target drops are unknown. The pack does not claim any one option is the best or deterministic.
@@ -59,6 +84,8 @@ The bundled RF pack's Cloak of Flame routes match only an exact Cloak of Flame i
 ## Craft plan fields
 
 A craft plan has `id`, exact `match`, `stage`, `title`, `baseType`, optional `requiredItemLevel`, `prerequisites`, `materials`, ordered `steps`, `stopCondition`, and `sourceIds`. Each material is `{ "name": "...", "quantity": 1 }`; if the selected league stash snapshot is available, the route compares exact item names and shows owned and remaining counts. It does not infer affix tiers, odds, or outcomes that are absent from the pack.
+
+An optional `estimate` identifies `method` (`calculated` or `simulation`), `targetOutcome`, `attemptDefinition`, `engine`, `assumptions`, and its own `sourceIds`. `calculated` records a `probability` fraction from 0 to 1. `simulation` records integer `successes` and `trials`; the inspector computes and labels an approximate Wilson 95% interval for that simulation sample. `engineVersion` is optional and its absence is shown. The pack's `contentVersion` supplies the declared game patch. The app does not run either model, validate its rules against the game, or guarantee a craft result. Calculations and simulations should be cross-checked against current patch data and their assumptions before use.
 
 A mechanic plan has `id`, stable `mechanicId` slug, display `name`, exact `match`, `stage`, `objective`, `prerequisites`, `setupSteps`, `executionSteps`, `decisionRules` (`{ "when": "...", "do": "..." }`), `stopCondition`, and `sourceIds`. Optional Atlas fields follow the same verified-share-URL rule as acquisition routes. A playbook does not become a recommendation by itself: a source-backed `league_mechanic` acquisition route must link it to an exact build item/base goal.
 

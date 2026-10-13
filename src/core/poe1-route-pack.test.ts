@@ -7,11 +7,11 @@ const SOURCE = { id: "wiki", title: "PoE Wiki guide", url: "https://example.org/
 type TestMatch = { itemNames?: string[]; baseTypes?: string[]; anyTags?: string[] };
 type TestAcquisitionRoute = {
   id: string; match: TestMatch; stage: string; method: string; title: string; steps: string[];
-  atlasTreeName?: string; atlasNodeNames?: string[]; atlasShareUrl?: string; mechanicPlanId?: string; sourceIds: string[];
+  atlasTreeName?: string; atlasNodeNames?: string[]; atlasShareUrl?: string; mechanicPlanId?: string; yieldSamples?: Array<Record<string, unknown>>; sourceIds: string[];
 };
 type TestCraftPlan = {
   id: string; match: TestMatch; stage: string; title: string; baseType: string; requiredItemLevel?: number;
-  prerequisites: string[]; materials: Array<{ name: string; quantity: number }>; steps: string[]; stopCondition: string; sourceIds: string[];
+  prerequisites: string[]; materials: Array<{ name: string; quantity: number }>; steps: string[]; stopCondition: string; estimate?: Record<string, unknown>; sourceIds: string[];
 };
 type TestMechanicPlan = {
   id: string; mechanicId: string; name: string; match: TestMatch; stage: string; objective: string;
@@ -334,6 +334,113 @@ describe("PoE 1 route knowledge packs", () => {
     const value = structuredClone(VALID_PACK);
     value.acquisitionRoutes[0].sourceIds = ["missing"];
     expect(() => parsePoe1RouteKnowledgePack(serialize(value))).toThrow(/not declared in sources/);
+  });
+
+  it("preserves patch-scoped farm samples and craft calculations or simulations", () => {
+    const value = structuredClone(VALID_PACK);
+    value.acquisitionRoutes[0].yieldSamples = [{
+      id: "sample-1",
+      outcome: "Fixture item",
+      aggregation: "total",
+      value: 2,
+      unit: "items",
+      sampleSize: 80,
+      sampleUnit: "maps",
+      league: "Fixture league",
+      mode: "ssf",
+      patchVersion: "3.29.3b",
+      strategy: "Synthetic route only.",
+      collectionMethod: "Synthetic fixture tally.",
+      conditions: ["Fixture condition."],
+      observedOn: "2026-10-13",
+      sourceIds: ["wiki"],
+    }];
+    value.craftPlans[0].estimate = {
+      method: "simulation",
+      targetOutcome: "Fixture craft result",
+      attemptDefinition: "One synthetic attempt.",
+      successes: 8,
+      trials: 1_000,
+      engine: "Synthetic simulator",
+      engineVersion: "fixture-1",
+      assumptions: ["Fixture assumption."],
+      sourceIds: ["wiki"],
+    };
+
+    const pack = parsePoe1RouteKnowledgePack(serialize(value));
+    expect(pack.acquisitionRoutes[0].yieldSamples?.[0]).toMatchObject({
+      value: 2,
+      sampleSize: 80,
+      mode: "ssf",
+      patchVersion: "3.29.3b",
+    });
+    expect(pack.craftPlans[0].estimate).toMatchObject({ method: "simulation", successes: 8, trials: 1_000 });
+
+    value.craftPlans[0].estimate = {
+      method: "calculated",
+      targetOutcome: "Fixture craft result",
+      attemptDefinition: "One synthetic attempt.",
+      probability: 0.125,
+      engine: "Synthetic calculator",
+      assumptions: ["Fixture assumption."],
+      sourceIds: ["wiki"],
+    };
+    expect(parsePoe1RouteKnowledgePack(serialize(value)).craftPlans[0].estimate)
+      .toMatchObject({ method: "calculated", probability: 0.125 });
+  });
+
+  it("rejects invalid quantitative sample context, source references, and bounds", () => {
+    const invalidYield = structuredClone(VALID_PACK);
+    invalidYield.acquisitionRoutes[0].yieldSamples = [{
+      id: "sample-1",
+      outcome: "Fixture item",
+      aggregation: "total",
+      value: 1.5,
+      unit: "items",
+      sampleSize: 0,
+      sampleUnit: "maps",
+      league: "Fixture league",
+      mode: "unknown",
+      patchVersion: "3.29",
+      strategy: "Synthetic only.",
+      collectionMethod: "Synthetic only.",
+      conditions: [],
+      sourceIds: ["missing"],
+    }];
+    expect(() => parsePoe1RouteKnowledgePack(serialize(invalidYield))).toThrow(/integer when aggregation is total/);
+
+    const invalidSourceReference = structuredClone(VALID_PACK);
+    invalidSourceReference.acquisitionRoutes[0].yieldSamples = [{
+      id: "sample-1",
+      outcome: "Fixture item",
+      aggregation: "total",
+      value: 1,
+      unit: "items",
+      sampleSize: 10,
+      sampleUnit: "maps",
+      league: "Fixture league",
+      mode: "unknown",
+      patchVersion: "3.29",
+      strategy: "Synthetic only.",
+      collectionMethod: "Synthetic only.",
+      conditions: [],
+      sourceIds: ["missing"],
+    }];
+    expect(() => parsePoe1RouteKnowledgePack(serialize(invalidSourceReference)))
+      .toThrow(/yieldSamples\[0\]\.sourceIds references a source that is not declared/);
+
+    const invalidSimulation = structuredClone(VALID_PACK);
+    invalidSimulation.craftPlans[0].estimate = {
+      method: "simulation",
+      targetOutcome: "Fixture outcome",
+      attemptDefinition: "One synthetic attempt.",
+      successes: 4,
+      trials: 3,
+      engine: "Synthetic simulator",
+      assumptions: ["Fixture only."],
+      sourceIds: ["wiki"],
+    };
+    expect(() => parsePoe1RouteKnowledgePack(serialize(invalidSimulation))).toThrow(/successes must be an integer from 0 through trials/);
   });
 
   it("accepts source-backed mechanic playbooks linked to exact league-mechanic routes", () => {
