@@ -12,11 +12,12 @@
 
 1. Keep game, league, character, build, and route stage visible as compact context. League precedes Character.
 2. Present one clear next step and its status in the central canvas.
-3. Keep remaining steps in a scannable ordered list joined by a fine route spine; use waypoint numbers and a selected-step marker so the progression reads as a connected path. Selection and completion remain distinguishable without color alone. The route summary's data-gap total counts every unresolved required-data item, including personal and curated requirements.
-4. Show the complete action text in each route row so players can scan the route without opening every step. Keep the selected step's best available evidence source/version, missing requirements, and relevant setup/import actions together; the evidence inspector holds longer source and prerequisite detail.
-5. If evidence is absent or a reviewed guide does not match, show the unknown and available next action instead of inventing advice.
-6. Keep human-readable evidence and requirements visible; tuck opaque machine references into a disclosure labeled "Technical reference."
-7. Keep a player's completion check-in visually and semantically separate from the evidence-derived route status. Preserve the step and source-data versions in local history, and label the note as unverified by the game.
+3. Place a collapsed **Build target goals** disclosure after the next-step summary. It lets players review goal source, local relevance, and 1–5 priority without crowding the route. Label that choices are local and reversible, and that a target PoB item does not confirm current gear or an upgrade.
+4. Keep remaining steps in a scannable ordered list joined by a fine route spine; use waypoint numbers and a selected-step marker so the progression reads as a connected path. Selection and completion remain distinguishable without color alone. The route summary's data-gap total counts every unresolved required-data item, including personal and curated requirements.
+5. Show the complete action text in each route row so players can scan the route without opening every step. Keep the selected step's best available evidence source/version, missing requirements, and relevant setup/import actions together; the evidence inspector holds longer source and prerequisite detail.
+6. If evidence is absent or a reviewed guide does not match, show the unknown and available next action instead of inventing advice.
+7. Keep human-readable evidence and requirements visible; tuck opaque machine references into a disclosure labeled "Technical reference."
+8. Keep a player's completion check-in visually and semantically separate from the evidence-derived route status. Preserve the step and source-data versions in local history, and label the note as unverified by the game.
 
 ## First route
 

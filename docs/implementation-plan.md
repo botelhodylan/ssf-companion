@@ -71,6 +71,7 @@ See [Pohx RF reference route and source map](pohx-rf-reference.md) for the revie
 - **Partially delivered:** Turn saved PoB specs into an inspectable graph traversal when the player imports matching local tree topology. This ordering is not a PoB-authored or optimized leveling guide. Source-backed level checkpoints can now reference a named target spec, but the app does not derive node levels, quest points, or respec timing; reviewed class/tree guidance remains future data work.
 - Model campaign-to-mapping checkpoints, map sustain, resistance/life/defense readiness, boss readiness, and build-transition readiness.
 - Make each item/route inspectable with current gap, reason, prerequisites, source, patch, confidence, and “not relevant” feedback.
+- **Partially delivered:** Review imported and player-pinned goals per target build. Local relevance and 1–5 priority choices shape that build's route and loot relevance, while imported manifest facts remain unchanged. Pinned goals now enter the route; exact reviewed data is still required for an acquisition or craft recommendation.
 
 ## Phase 6 — FilterBlade/NeverSink handoff
 
