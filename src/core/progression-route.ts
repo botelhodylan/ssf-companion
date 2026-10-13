@@ -2,10 +2,11 @@ import { poe1Provider } from "./game-provider";
 import { countStashMatches, type StashCoverage } from "./stash-snapshot";
 import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeDataset } from "./passive-tree-data";
 import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1BuildMechanicsProfile, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan, type Poe1RouteKnowledgeReference } from "./poe1-route-pack";
+import { resolvePoe1ItemModifiers, type Poe1ModifierLineResolution, type Poe1ModifierReferenceDataset, type Poe1ModifierReferenceSource } from "./poe1-modifier-reference";
 import type { BuildGemFact, BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.17.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.18.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -14,7 +15,8 @@ export type RouteEvidenceSource =
   | "player_annotation"
   | "stash_snapshot"
   | "local_tree_export"
-  | "route_knowledge_pack";
+  | "route_knowledge_pack"
+  | "modifier_reference";
 
 export type RouteConfidence = "high" | "medium" | "low";
 
@@ -86,6 +88,16 @@ export interface EquipmentSlotComparison {
       readonly activeLine: string;
       readonly targetLine: string;
     }[];
+  };
+  /** Optional exact-template matches from a player-imported, patch-pinned local snapshot. */
+  readonly modifierReferenceResolution?: {
+    readonly datasetId: string;
+    readonly patchVersion: string;
+    readonly sources: readonly Poe1ModifierReferenceSource[];
+    readonly activeItemTextComplete: boolean;
+    readonly active: readonly Poe1ModifierLineResolution[];
+    readonly targetItemTextComplete: boolean;
+    readonly target: readonly Poe1ModifierLineResolution[];
   };
 }
 
@@ -236,6 +248,10 @@ export interface ProgressionRouteInput {
   readonly stash?: RouteStashSnapshot | null;
   readonly passiveTreeData?: PassiveTreeDataset | null;
   readonly routeKnowledgePack?: Poe1RouteKnowledgePack | null;
+  /** Player-imported local data. Patch use must be explicitly confirmed by the caller for this build pair. */
+  readonly modifierReferenceDataset?: Poe1ModifierReferenceDataset | null;
+  /** The patch version explicitly confirmed for both compared saved builds. */
+  readonly modifierReferencePatchVersion?: string;
   /** Required when multiple equally specific route-pack paths match the target build. */
   readonly selectedProgressionPlanId?: string;
   /** Player-assigned level labels for imported target PoB passive specs. */
@@ -282,7 +298,18 @@ function stageLabel(stage: ProgressionStage | "unknown"): string {
  * patch-versioned player-selected knowledge pack.
  */
 export function buildProgressionRoute(input: ProgressionRouteInput): ProgressionRoute {
-  const { build, currentBuild, progression, stash, passiveTreeData, routeKnowledgePack, selectedProgressionPlanId, passiveSpecLevels } = input;
+  const {
+    build,
+    currentBuild,
+    progression,
+    stash,
+    passiveTreeData,
+    routeKnowledgePack,
+    modifierReferenceDataset,
+    modifierReferencePatchVersion,
+    selectedProgressionPlanId,
+    passiveSpecLevels,
+  } = input;
   const dataVersion: ProgressionRouteDataVersion = {
     routeRules: POE1_ROUTE_RULES_VERSION,
     buildManifestSchema: build.schemaVersion,
@@ -501,6 +528,8 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     dataVersion,
     routeEvidence,
     progressionEvidence,
+    modifierReferenceDataset,
+    modifierReferencePatchVersion,
   });
   const skillTransitionSteps = buildSkillTransitionSteps({
     build,
@@ -808,8 +837,18 @@ function buildEquipmentComparisonSteps(input: {
   readonly dataVersion: ProgressionRouteDataVersion;
   readonly routeEvidence: RouteEvidence;
   readonly progressionEvidence: RouteEvidence;
+  readonly modifierReferenceDataset?: Poe1ModifierReferenceDataset | null;
+  readonly modifierReferencePatchVersion?: string;
 }): Omit<ProgressionRouteStep, "order">[] {
-  const { build, currentBuild, dataVersion, routeEvidence, progressionEvidence } = input;
+  const {
+    build,
+    currentBuild,
+    dataVersion,
+    routeEvidence,
+    progressionEvidence,
+    modifierReferenceDataset,
+    modifierReferencePatchVersion,
+  } = input;
   if (
     build.role === "ACTIVE" ||
     currentBuild?.role !== "ACTIVE" ||
@@ -870,6 +909,12 @@ function buildEquipmentComparisonSteps(input: {
         dataVersion,
         evidence: [
           routeEvidence,
+          ...(modifierReferenceDataset ? [{
+            source: "modifier_reference" as const,
+            version: `${modifierReferenceDataset.id}@${modifierReferenceDataset.patchVersion}`,
+            reference: modifierReferenceDataset.id,
+            detail: `Player-imported local modifier reference for PoE ${modifierReferenceDataset.patchVersion}; exact text matches are evidence only and do not rate this build's gear.`,
+          }] : []),
           {
             source: "build_manifest",
             version: `build-manifest-schema-${currentBuild.schemaVersion}`,
@@ -893,7 +938,7 @@ function buildEquipmentComparisonSteps(input: {
           {
             category: "curated",
             key: "poe1_item_modifier_and_build_value_rules",
-            description: "PoB item property and modifier-like text is preserved when available, but reviewed patch-versioned affix, defense, and build-value rules are needed before ranking an upgrade or prescribing a craft.",
+            description: "A local reference may identify exact modifier IDs, but reviewed patch-versioned tier, defense, and build-value rules are still needed to rank an upgrade or prescribe a craft.",
           },
         ],
         target: slotName,
@@ -903,6 +948,21 @@ function buildEquipmentComparisonSteps(input: {
           ...(activeFact ? { activeItem: activeFact } : {}),
           ...(targetFact ? { targetItem: targetFact } : {}),
           modifierLineComparison: compareEquipmentModifierLines(activeItem, targetItem),
+          ...(modifierReferenceDataset ? {
+            modifierReferenceResolution: {
+              datasetId: modifierReferenceDataset.id,
+              patchVersion: modifierReferenceDataset.patchVersion,
+              sources: modifierReferenceDataset.sources,
+              activeItemTextComplete: activeItem?.detailTextComplete === true,
+              active: activeItem
+                ? resolvePoe1ItemModifiers(activeItem, modifierReferencePatchVersion, modifierReferenceDataset)
+                : [],
+              targetItemTextComplete: targetItem?.detailTextComplete === true,
+              target: targetItem
+                ? resolvePoe1ItemModifiers(targetItem, modifierReferencePatchVersion, modifierReferenceDataset)
+                : [],
+            },
+          } : {}),
         },
       });
     }

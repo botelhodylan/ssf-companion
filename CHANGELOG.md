@@ -5,7 +5,7 @@ This project follows a simple release history. Changes are grouped by version; G
 ## Unreleased
 
 - Rank selected activity's verified-below ACTIVE checks by exact cited SSF route availability, then linked-route inputs, then missing route coverage; preserve guide order for ties and keep target-PoB comparison separate.
-- Begin the itemization-analysis foundation: retain PoB item class and add a patch-scoped modifier-reference resolver with explicit ambiguity, missing-context, and provenance states. It currently uses synthetic fixtures only and does not change route recommendations.
+- Connect the patch-scoped modifier resolver to saved ACTIVE-versus-target equipment comparisons. Players can import a local, source-linked JSON snapshot up to 1 MB, confirm its patch for the selected build pair, and review exact-text match, candidate-review, and source-reuse states separately. The synthetic fixtures validate the integration; no PoE modifier dataset is bundled, and candidates do not affect build-value judgments or route ranking.
 - Show separate, role-labeled ACTIVE and NEXT/INTERESTED saved-PoB results for comparable guide activity checks; keep missing facts unassessed and preserve ACTIVE-based route diagnosis.
 - Add a Pohx RF Chieftain T16 guide-reference profile: compare its cited 7,000+ Life value with saved ACTIVE PoB Life and show defense/map-mod checks for player review without claiming overall T16 readiness.
 - Pair unambiguous same-wording numeric modifier-line changes between complete ACTIVE and target PoB item records; keep ambiguous lines separate and make no upgrade judgment.

@@ -8,6 +8,7 @@ export const ROUTE_EVIDENCE_SOURCE_LABELS: Record<RouteEvidenceSource, string> =
   stash_snapshot: "League stash snapshot",
   local_tree_export: "GGG passive-tree export",
   route_knowledge_pack: "Reviewed guide",
+  modifier_reference: "Local modifier reference",
 };
 
 export const ROUTE_STEP_LABELS: Record<ProgressionRouteStep["kind"], string> = {
