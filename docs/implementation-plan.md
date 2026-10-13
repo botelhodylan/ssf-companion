@@ -26,6 +26,7 @@
 - Define an ordered typed route with stable step IDs, goal links, prerequisites, evidence, confidence, and a game-data version.
 - Generate only steps supported by imported state or curated versioned data; show “needs data” for everything else.
 - **Delivered:** Add a route view to the desktop navigation showing the next steps by progression stage and a “Why this step?” explanation. The first-run route distinguishes imported build facts, local character/stash/Atlas evidence, curated route-pack facts, and unknowns.
+- **Partially delivered:** Add a deterministic diagnosis summary that prioritizes a matching cited guide checkpoint, then cited craft/farm actions by stored target-goal priority. It surfaces missing inputs or uncovered targets and opens the existing evidence inspector; it does not estimate build value, drop odds, or farming time.
 - Keep the character snapshot, league snapshot, and one or more build manifests separate.
 - Export route JSON alongside existing priority-plan JSON/CSV.
 

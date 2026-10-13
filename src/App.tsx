@@ -21,6 +21,7 @@ import {
 import type { BuildManifest, BuildRole, EquippedItemFact, EquipmentItemDetailFacts, ItemGoal, ProgressionStage } from "./core/types";
 import { normalizeBuildInput } from "./core/build-import";
 import { buildProgressionRoute, POE1_ROUTE_RULES_VERSION } from "./core/progression-route";
+import { diagnoseProgressionRoute } from "./core/route-diagnosis";
 import {
   latestRouteProgressEvent,
   recordRouteProgressAction,
@@ -52,6 +53,7 @@ import { AccountSyncStrip } from "./components/AccountSyncStrip";
 import { AtlasTreesPage } from "./components/AtlasTreesPage";
 import { ExplanationPanel } from "./components/ExplanationPanel";
 import { RouteExamplePreview } from "./components/RouteExamplePreview";
+import { RouteDiagnosisSummary, ROUTE_DIAGNOSIS_STATUS_LABELS } from "./components/RouteDiagnosisSummary";
 import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
 import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
 import pohxRfChiefRoutePackData from "../data/packs/pohx-rf-chief-3.29.json";
@@ -435,6 +437,24 @@ export default function App() {
   }, [selectedBuild, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, savedPassiveSpecLevels]);
   const exampleProgressionRoute = SAMPLE_PROGRESSION_ROUTE;
   const visibleProgressionRoute = sampleMode ? undefined : progressionRoute;
+  const routeDiagnosis = visibleProgressionRoute ? diagnoseProgressionRoute(visibleProgressionRoute, [
+    ...(selectedBuild?.itemGoals ?? []),
+    ...savedGoals.filter((entry) => entry.buildId === selectedBuild?.id).map((entry) => entry.goal),
+  ]) : undefined;
+  const routeDiagnosisKey = routeDiagnosis
+    ? [
+      routeDiagnosis.status,
+      routeDiagnosis.focusStep?.id ?? "no-focus-step",
+      routeDiagnosis.reason,
+      ...routeDiagnosis.missingRequirements.map((requirement) => `${requirement.key}:${requirement.description}`),
+    ].join("|")
+    : "";
+  const routeDiagnosisAnnouncementText = routeDiagnosis
+    ? `Route diagnosis updated: ${ROUTE_DIAGNOSIS_STATUS_LABELS[routeDiagnosis.status]}. ${routeDiagnosis.focusStep ? `${routeDiagnosis.focusStep.title}. ` : ""}${routeDiagnosis.missingRequirements[0]?.description ?? routeDiagnosis.reason}`
+    : "";
+  const [routeDiagnosisAnnouncement, setRouteDiagnosisAnnouncement] = useState("");
+  const hasMountedRouteDiagnosisRef = useRef(false);
+  const previousRouteDiagnosisKeyRef = useRef("");
   const selectedRouteStep = visibleProgressionRoute?.steps.find((step) => step.id === selectedRouteStepId)
     ?? visibleProgressionRoute?.steps[0];
   const routeProgressBuildIsSaved = Boolean(selectedLeague && selectedCharacter && selectedBuild
@@ -454,6 +474,14 @@ export default function App() {
     route: undefined,
     stepId: "",
   });
+
+  useEffect(() => {
+    if (hasMountedRouteDiagnosisRef.current && routeDiagnosisKey && routeDiagnosisKey !== previousRouteDiagnosisKeyRef.current) {
+      setRouteDiagnosisAnnouncement(routeDiagnosisAnnouncementText);
+    }
+    hasMountedRouteDiagnosisRef.current = true;
+    previousRouteDiagnosisKeyRef.current = routeDiagnosisKey;
+  }, [routeDiagnosisAnnouncementText, routeDiagnosisKey]);
 
   useEffect(() => {
     const steps = visibleProgressionRoute?.steps ?? [];
@@ -1827,46 +1855,18 @@ export default function App() {
               <p className="route-context-note">{snapshotNote}</p>
             </section>
 
-            <section className="route-coverage" aria-labelledby="route-coverage-heading">
-              <details className="route-coverage-details">
-                <summary>
-                  <span className="route-coverage-summary-copy">
-                    <h2 id="route-coverage-heading">Guide coverage</h2>
-                    <span>{coverageSummary}</span>
-                  </span>
-                  <ChevronDown size={15} aria-hidden="true" />
-                </summary>
-                <div className="route-coverage-content">
-                  {!routeKnowledgePack ? (
-                    <p>No guide pack is loaded. Build facts and local snapshots can still shape this route, but source-backed leveling, farming, crafting, and Atlas guidance is not available yet.</p>
-                  ) : matchingRoutePlans.length === 0 ? (
-                    <p>No progression plan in “{routeKnowledgePack.name}” matches this build’s exact class, ascendancy, or main-skill selectors. Build facts remain available; no guide steps are inferred.</p>
-                  ) : matchingRoutePlans.map((plan) => (
-                    <div className="route-coverage-plan" key={plan.id}>
-                      <p className="route-coverage-scope">{plan.name} · guide data scope PoE {routeKnowledgePack.contentVersion}. This is not a live game-version check.</p>
-                      <dl className="route-coverage-list">
-                        {POE1_ROUTE_COVERAGE_DOMAINS.map((domain) => {
-                          const rows = routeCoverageRowsForDomain(plan.coverage, domain);
-                          return (
-                            <div className="route-coverage-row" key={domain}>
-                              <dt>{POE1_ROUTE_COVERAGE_DOMAIN_LABELS[domain]}</dt>
-                              <dd>{rows.map((row) => (
-                                <span className={`route-coverage-claim${row.covered ? "" : " is-uncovered"}`} key={row.id}>
-                                  <strong>{coverageScopeLabel(row.scope)} · {row.covered
-                                    ? row.support === "in_app_steps" ? "In-app steps" : "Source reference"
-                                    : "Not covered"}</strong>
-                                  <span>{row.summary ?? "No reviewed guidance for this scope is included in the pack."}</span>
-                                </span>
-                              ))}</dd>
-                            </div>
-                          );
-                        })}
-                      </dl>
-                    </div>
-                  ))}
-                </div>
-              </details>
-            </section>
+            {routeDiagnosis && (
+              <RouteDiagnosisSummary
+                diagnosis={routeDiagnosis}
+                onOpenStep={(stepId) => {
+                  const step = route.steps.find((candidate) => candidate.id === stepId);
+                  if (!step) return;
+                  setSelectedRouteStepId(step.id);
+                  setRouteSelectionAnnouncement(`Step ${step.order} selected: ${step.title}. ${ROUTE_STATUS_LABELS[step.status]}.`);
+                  document.getElementById(`route-step-${step.id}`)?.focus();
+                }}
+              />
+            )}
 
             <div className="route-layout">
               <section className="route-step-list" aria-label="Ordered progression steps">
@@ -1897,6 +1897,7 @@ export default function App() {
                   return (
                     <div className="route-step-entry" key={step.id}>
                       <button
+                        id={`route-step-${step.id}`}
                         type="button"
                         className={`route-step-card ${isSelected ? "is-selected" : ""}`}
                         aria-pressed={isSelected}
@@ -2250,6 +2251,47 @@ export default function App() {
                 ) : null}
               </aside>
             </div>
+
+            <section className="route-coverage" aria-labelledby="route-coverage-heading">
+              <details className="route-coverage-details">
+                <summary>
+                  <span className="route-coverage-summary-copy">
+                    <h2 id="route-coverage-heading">Guide coverage</h2>
+                    <span>{coverageSummary}</span>
+                  </span>
+                  <ChevronDown size={15} aria-hidden="true" />
+                </summary>
+                <div className="route-coverage-content">
+                  {!routeKnowledgePack ? (
+                    <p>No guide pack is loaded. Build facts and local snapshots can still shape this route, but source-backed leveling, farming, crafting, and Atlas guidance is not available yet.</p>
+                  ) : matchingRoutePlans.length === 0 ? (
+                    <p>No progression plan in “{routeKnowledgePack.name}” matches this build’s exact class, ascendancy, or main-skill selectors. Build facts remain available; no guide steps are inferred.</p>
+                  ) : matchingRoutePlans.map((plan) => (
+                    <div className="route-coverage-plan" key={plan.id}>
+                      <p className="route-coverage-scope">{plan.name} · guide data scope PoE {routeKnowledgePack.contentVersion}. This is not a live game-version check.</p>
+                      <dl className="route-coverage-list">
+                        {POE1_ROUTE_COVERAGE_DOMAINS.map((domain) => {
+                          const rows = routeCoverageRowsForDomain(plan.coverage, domain);
+                          return (
+                            <div className="route-coverage-row" key={domain}>
+                              <dt>{POE1_ROUTE_COVERAGE_DOMAIN_LABELS[domain]}</dt>
+                              <dd>{rows.map((row) => (
+                                <span className={`route-coverage-claim${row.covered ? "" : " is-uncovered"}`} key={row.id}>
+                                  <strong>{coverageScopeLabel(row.scope)} · {row.covered
+                                    ? row.support === "in_app_steps" ? "In-app steps" : "Source reference"
+                                    : "Not covered"}</strong>
+                                  <span>{row.summary ?? "No reviewed guidance for this scope is included in the pack."}</span>
+                                </span>
+                              ))}</dd>
+                            </div>
+                          );
+                        })}
+                      </dl>
+                    </div>
+                  ))}
+                </div>
+              </details>
+            </section>
 
             <section id="route-progress-history" className="route-progress-history" aria-labelledby="route-progress-history-heading" data-testid="route-progress-history">
               <div className="route-progress-history-heading">
@@ -2689,6 +2731,7 @@ export default function App() {
 
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{pageAnnouncement}</div>
       <div className="sr-only route-selection-announcement" role="status" aria-live="polite" aria-atomic="true">{routeSelectionAnnouncement}</div>
+      <div className="sr-only route-diagnosis-announcement" role="status" aria-live="polite" aria-atomic="true">{routeDiagnosisAnnouncement}</div>
       <main id="main-content" className={`app-content${toast ? " app-content-has-toast" : ""}`} tabIndex={-1}>
         {renderPage()}
         {toast && (

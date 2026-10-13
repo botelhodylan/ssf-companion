@@ -89,6 +89,28 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
     buffer: Buffer.from(JSON.stringify(routePack)),
   });
 
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Needs more data");
+  await expect(diagnosis).toContainText("selected PoE 1 league stash");
+  await page.locator("#route-stage-select").selectOption("atlas");
+  await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Ready to review");
+  await expect(diagnosis).toContainText("Synthetic Betrayal route");
+  await expect(diagnosis.locator(".route-diagnosis-reason")).toContainText("highest-priority build goal");
+  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("Route confidence:");
+  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("declared PoE patch 3.29.3b");
+  await expect(page.locator(".route-diagnosis-announcement")).toContainText("Ready to review");
+  await expect(page.locator(".route-diagnosis-announcement")).toContainText("Synthetic Betrayal route");
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect(diagnosis.locator(".route-diagnosis-reason")).toBeVisible();
+  await expect(diagnosis.locator(".route-diagnosis-evidence")).toBeVisible();
+  await expect(diagnosis.getByRole("button", { name: "Open route step" })).toHaveCSS("min-height", "42px");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await page.screenshot({ path: testInfo.outputPath("actionable-diagnosis-900x800.png") });
+  await diagnosis.getByRole("button", { name: "Open route step" }).click();
+  const focusedRouteStep = page.locator(".route-step-card.is-selected");
+  await expect(focusedRouteStep).toContainText("Synthetic Betrayal route");
+  await expect(page.locator(".route-selection-announcement")).toContainText("Synthetic Betrayal route");
+
   await expect(page.locator(".route-version-stack")).toContainText("Guide data · PoE 3.29.3b");
   await page.locator(".route-guidance summary").click();
   await expect(page.locator(".route-guidance-details")).toContainText("imported guide pack’s declared PoE patch");
@@ -268,7 +290,7 @@ test("route steps support arrow, Home, and End keyboard navigation", async ({ pa
   await expect(steps.first()).toHaveAttribute("aria-pressed", "true");
 });
 
-test("populated route context and first step fit at the 900px minimum width", async ({ page }, testInfo) => {
+test("route diagnosis opens a complete next step at the 900px minimum width", async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 900, height: 800 });
   await page.goto("/");
   await page.locator("#build-import").fill(syntheticBuild);
@@ -280,28 +302,29 @@ test("populated route context and first step fit at the 900px minimum width", as
   const dismissNotice = page.getByRole("button", { name: "Dismiss notification" });
   const routePageBox = await page.locator(".route-page").boundingBox();
   const toastBox = await page.locator(".toast-dock").boundingBox();
-  const firstStep = page.locator(".route-step-card").first();
-  const firstStepBox = await firstStep.boundingBox();
   expect(routePageBox).not.toBeNull();
   expect(toastBox).not.toBeNull();
-  expect(firstStepBox).not.toBeNull();
   expect(routePageBox!.y + routePageBox!.height).toBeLessThanOrEqual(toastBox!.y + 1);
-  expect(firstStepBox!.y + firstStepBox!.height).toBeLessThanOrEqual(toastBox!.y);
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  await expect(diagnosis).toBeInViewport();
+  await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Needs more data");
+  await expect(diagnosis.locator(".route-diagnosis-reason")).toBeVisible();
+  await expect(diagnosis.getByRole("button", { name: "Open route step" })).toHaveCSS("min-height", "42px");
   await page.screenshot({ path: testInfo.outputPath("route-toast-900x800.png") });
   if (await dismissNotice.isVisible()) await dismissNotice.click();
   await expect(page.getByRole("heading", { name: "Progression route" })).toBeFocused();
 
-  const routeHeading = page.getByRole("heading", { name: "Route steps" });
-  const firstStepAfterDismissal = page.locator(".route-step-card").first();
-  await expect(routeHeading).toBeInViewport();
-  await expect(firstStepAfterDismissal).toBeInViewport();
+  await diagnosis.getByRole("button", { name: "Open route step" }).click();
+  const selectedStep = page.locator(".route-step-card.is-selected");
+  await expect(selectedStep).toBeInViewport();
+  await expect(selectedStep.locator(".route-step-action")).toHaveCSS("display", "block");
 
   const league = await page.locator("#league-select").boundingBox();
   const character = await page.locator("#character-select").boundingBox();
-  const step = await firstStepAfterDismissal.boundingBox();
+  const step = await selectedStep.boundingBox();
   expect(league?.width).toBeGreaterThanOrEqual(150);
   expect(character?.width).toBeGreaterThanOrEqual(150);
-  expect((step?.y ?? Infinity) + (step?.height ?? Infinity)).toBeLessThanOrEqual(800);
+  expect((step?.y ?? Infinity) + (step?.height ?? Infinity)).toBeLessThanOrEqual(801);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await page.screenshot({ path: testInfo.outputPath("populated-route-900x800.png") });

@@ -1,0 +1,133 @@
+import { describe, expect, it } from "vitest";
+import { diagnoseProgressionRoute } from "./route-diagnosis";
+import { POE1_ROUTE_RULES_VERSION, type ProgressionRoute, type ProgressionRouteStep } from "./progression-route";
+import type { ItemGoal } from "./types";
+
+const DATA_VERSION: ProgressionRoute["dataVersion"] = {
+  routeRules: POE1_ROUTE_RULES_VERSION,
+  buildManifestSchema: 1,
+  progressionSnapshot: "manual-v1",
+  stashSnapshot: null,
+  atlasProgressSnapshot: null,
+  curatedData: "guide@3.29.0",
+};
+
+function makeStep(overrides: Partial<ProgressionRouteStep> = {}): ProgressionRouteStep {
+  return {
+    id: "step-1",
+    order: 1,
+    kind: "gear_gap",
+    status: "ready",
+    title: "Review a gear target",
+    action: "Review the target.",
+    confidence: "low",
+    dataVersion: DATA_VERSION,
+    evidence: [],
+    requiredData: [],
+    ...overrides,
+  };
+}
+
+function makeRoute(steps: readonly ProgressionRouteStep[]): ProgressionRoute {
+  return {
+    schemaVersion: 1,
+    game: "poe1",
+    rulesVersion: POE1_ROUTE_RULES_VERSION,
+    build: { id: "target", name: "Target build", role: "NEXT" },
+    currentStage: "atlas",
+    targetStage: "endgame",
+    dataVersion: DATA_VERSION,
+    steps,
+  };
+}
+
+function citedStep(overrides: Partial<ProgressionRouteStep> = {}): ProgressionRouteStep {
+  return makeStep({
+    kind: "farming_atlas",
+    knowledgePlan: { heading: "Farm the target", stage: "atlas", steps: ["Run the cited route."] },
+    evidence: [{ source: "route_knowledge_pack", version: "guide@3.29.0", title: "Build guide", detail: "Cited route steps." }],
+    ...overrides,
+  });
+}
+
+const goal = (id: string, priority: ItemGoal["priority"]): ItemGoal => ({
+  id,
+  kind: "equip",
+  priority,
+  match: { itemNames: [id] },
+});
+
+describe("build-aware route diagnosis", () => {
+  it("puts the next cited route-guide checkpoint before gear goals", () => {
+    const gear = citedStep({ id: "farm-unique", order: 2, goalId: "unique", target: "Unique" });
+    const checkpoint = makeStep({
+      id: "level-checkpoint",
+      order: 1,
+      kind: "progression_checkpoint",
+      title: "Next checkpoint: campaign setup",
+      evidence: [{ source: "route_knowledge_pack", version: "guide@3.29.0", detail: "Guide checkpoint." }],
+      progressionCheckpoint: {
+        id: "campaign-setup",
+        level: 28,
+        title: "Campaign setup",
+        objective: "Follow the campaign transition.",
+        steps: ["Use the guide's skill setup."],
+        sourceIds: ["guide"],
+        planName: "Target build guide",
+        isNextCheckpoint: true,
+        origin: "route_pack",
+      },
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([gear, checkpoint]), [goal("unique", 5)]);
+
+    expect(result).toMatchObject({ status: "actionable", focusStep: { id: "level-checkpoint" } });
+    expect(result.reason).toContain("next level checkpoint");
+  });
+
+  it("ranks cited goal actions by stored target priority and then route order", () => {
+    const lower = citedStep({ id: "lower", order: 1, goalId: "lower-goal" });
+    const firstHigh = citedStep({ id: "first-high", order: 3, goalId: "high-goal" });
+    const secondHigh = citedStep({ id: "second-high", order: 4, goalId: "high-goal" });
+
+    const result = diagnoseProgressionRoute(
+      makeRoute([lower, firstHigh, secondHigh]),
+      [goal("lower-goal", 2), goal("high-goal", 5)],
+    );
+
+    expect(result.focusStep?.id).toBe("first-high");
+    expect(result.reason).toContain("highest-priority build goal");
+  });
+
+  it("does not promote unsourced, incomplete, or non-actionable comparisons", () => {
+    const unsourced = citedStep({ id: "unsourced", evidence: [] });
+    const unresolved = citedStep({ id: "missing-stage", status: "needs_personal_data", requiredData: [
+      { category: "personal", key: "stage", description: "Choose the current stage." },
+    ] });
+    const comparison = makeStep({ id: "comparison", kind: "equipment_comparison" });
+
+    const result = diagnoseProgressionRoute(makeRoute([unsourced, unresolved, comparison]));
+
+    expect(result.status).toBe("needs_data");
+    expect(result.focusStep?.id).toBe("missing-stage");
+    expect(result.missingRequirements[0]?.description).toBe("Choose the current stage.");
+  });
+
+  it("surfaces an uncovered target rather than inventing an acquisition action", () => {
+    const missingRoute = makeStep({ id: "unique-gap", kind: "gear_gap", target: "Unique", goalId: "unique" });
+
+    const result = diagnoseProgressionRoute(makeRoute([missingRoute]), [goal("unique", 4)]);
+
+    expect(result.status).toBe("uncovered");
+    expect(result.focusStep?.id).toBe("unique-gap");
+    expect(result.reason).toContain("no cited acquisition or craft action");
+  });
+
+  it("distinguishes a route with no open progression steps from an empty route", () => {
+    const complete = makeStep({ status: "complete" });
+    const aligned = makeStep({ id: "aligned", order: 2, status: "already_aligned" });
+
+    expect(diagnoseProgressionRoute(makeRoute([complete, aligned])).status).toBe("caught_up");
+    expect(diagnoseProgressionRoute(makeRoute([])).status).toBe("empty");
+  });
+});

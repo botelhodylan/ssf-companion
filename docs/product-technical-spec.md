@@ -59,6 +59,8 @@ After this app receives approval for a public OAuth client and configures it, ac
 
 This slice is a foundation for the full route planner, not yet a complete end-to-end progression guide. It can import a PoB build, preserve its saved passive specs, rank known item goals, and explain why. It now accepts an optional local, patch-versioned knowledge pack for exact item/base acquisition routes, craft plans, and linked mechanic playbooks with required HTTPS citations and validated GGG Atlas share links. The importer does not verify source facts, and no gameplay pack is bundled; complete farm routes, recipes, mechanic strategies, or new skill-tree paths remain unavailable until data has been curated and reviewed. See the [route pack format](route-knowledge-packs.md).
 
+The route workspace also selects one next supported step from the deterministic route: a matching cited progression checkpoint takes precedence, followed by cited craft/farm actions ordered by the target goal's stored priority. If none is ready, the summary surfaces a missing input or an uncovered target and opens the existing step details. This is a route-focus rule, not a build-value or farming-efficiency optimizer; PoB differences remain observations, imported citations are not independently verified, and unresolved coverage stays explicit.
+
 ### V1 completion target: build-aware SSF route
 
 - Import a current character snapshot and/or one or more target PoB builds. Account data uses GGG's official OAuth API only after a public client is approved and configured; until then, PoB import and explicit local character state remain usable.
