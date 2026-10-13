@@ -40,7 +40,7 @@ import { buildPriorityPlan, serializePriorityPlan, type PriorityPlanFormat } fro
 import { rankItemsByRelevance } from "./core/relevance";
 import { shouldShowSampleBuilds } from "./core/sample-mode";
 import { parseAtlasProgressReport, type ParsedAtlasProgressReport } from "./core/atlas-progress";
-import { parsePoe1RouteKnowledgePack, progressionPlansForBuild, POE1_ROUTE_COVERAGE_DOMAINS, POE1_ROUTE_COVERAGE_DOMAIN_LABELS, type Poe1RouteCoverageScope } from "./core/poe1-route-pack";
+import { parsePoe1RouteKnowledgePack, progressionPlansForBuild, selectedProgressionPlansForBuild, POE1_ROUTE_COVERAGE_DOMAINS, POE1_ROUTE_COVERAGE_DOMAIN_LABELS, type Poe1RouteCoverageScope } from "./core/poe1-route-pack";
 import { routeCoverageRowsForDomain } from "./core/route-coverage";
 import {
   countStashMatches,
@@ -54,6 +54,7 @@ import { AtlasTreesPage } from "./components/AtlasTreesPage";
 import { ExplanationPanel } from "./components/ExplanationPanel";
 import { RouteExamplePreview } from "./components/RouteExamplePreview";
 import { RouteDiagnosisSummary, ROUTE_DIAGNOSIS_STATUS_LABELS } from "./components/RouteDiagnosisSummary";
+import { ProgressionPlanSelection } from "./components/ProgressionPlanSelection";
 import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
 import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
 import pohxRfChiefRoutePackData from "../data/packs/pohx-rf-chief-3.29.json";
@@ -64,6 +65,7 @@ import { goalsForBuilds, SAMPLE_BUILD_SET } from "./demo-data";
 type Page = "Builds" | "Progression route" | "Atlas trees" | "Loot filter" | "Account";
 type DialogKind = "connect" | "league" | "character" | "build-review" | null;
 type StoredLeague = { id: string; name: string };
+type StoredRoutePlanChoice = { buildId: string; packId: string; contentVersion: string; planId: string };
 type StoredCharacter = {
   id: string;
   leagueId: string;
@@ -120,6 +122,7 @@ const STORAGE = {
   atlasTrees: "ssf-companion:atlas-trees:v1",
   atlasTreeData: "ssf-companion:atlas-tree-data:v1",
   routeKnowledgePack: "ssf-companion:route-knowledge-pack:v1",
+  routePlanChoices: "ssf-companion:route-plan-choices:v1",
 };
 
 const ROLE_LABELS: readonly BuildRole[] = ["ACTIVE", "NEXT", "INTERESTED"];
@@ -160,6 +163,26 @@ function useStoredValue<T>(key: string, initial: T): [T, React.Dispatch<React.Se
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Keep the current session usable if storage is full. */ }
   }, [key, value]);
   return [value, setValue];
+}
+
+function parseStoredRoutePlanChoices(value: unknown): StoredRoutePlanChoice[] {
+  if (!Array.isArray(value)) return [];
+  const choices = new globalThis.Map<string, StoredRoutePlanChoice>();
+  for (const candidate of value.slice(-100)) {
+    if (!candidate || typeof candidate !== "object") continue;
+    const choice = candidate as Record<string, unknown>;
+    if ([choice.buildId, choice.packId, choice.contentVersion, choice.planId].some((field) =>
+      typeof field !== "string" || field.trim().length === 0 || field.length > 160,
+    )) continue;
+    const normalized = {
+      buildId: (choice.buildId as string).trim(),
+      packId: (choice.packId as string).trim(),
+      contentVersion: (choice.contentVersion as string).trim(),
+      planId: (choice.planId as string).trim(),
+    };
+    choices.set(JSON.stringify([normalized.buildId, normalized.packId, normalized.contentVersion]), normalized);
+  }
+  return [...choices.values()];
 }
 
 function formatStage(stage?: ProgressionStage): string {
@@ -245,6 +268,7 @@ export default function App() {
   const [page, setPage] = useState<Page>("Progression route");
   const [pageAnnouncement, setPageAnnouncement] = useState("");
   const [routeSelectionAnnouncement, setRouteSelectionAnnouncement] = useState("");
+  const [routePlanAnnouncement, setRoutePlanAnnouncement] = useState("");
   const previousPageRef = useRef(page);
   const [leagues, setLeagues] = useStoredValue<StoredLeague[]>(STORAGE.leagues, []);
   const [characters, setCharacters] = useStoredValue<StoredCharacter[]>(STORAGE.characters, []);
@@ -264,6 +288,8 @@ export default function App() {
   const [routeProgressHistory, setRouteProgressHistory] = useStoredValue<LocalRouteProgressEvent[]>(STORAGE.routeProgressHistory, []);
   const [atlasTreeDataset, setAtlasTreeDataset] = useStoredValue<AtlasTreeDataset | null>(STORAGE.atlasTreeData, null);
   const [storedRouteKnowledgePack, setRouteKnowledgePack] = useStoredValue<unknown>(STORAGE.routeKnowledgePack, null);
+  const [storedRoutePlanChoicesValue, setStoredRoutePlanChoices] = useStoredValue<unknown>(STORAGE.routePlanChoices, []);
+  const storedRoutePlanChoices = useMemo(() => parseStoredRoutePlanChoices(storedRoutePlanChoicesValue), [storedRoutePlanChoicesValue]);
   const routeKnowledgePack = useMemo(() => {
     if (!storedRouteKnowledgePack) return null;
     try {
@@ -396,6 +422,23 @@ export default function App() {
     : passiveTreeVersionOptions[0] ?? "";
   const roleBuilds = visibleBuilds.filter((build) => build.role === roleTab);
   const selectedBuild = roleBuilds.find((build) => build.id === selectedBuildId) ?? roleBuilds[0];
+  const routePlanCandidates = selectedBuild && routeKnowledgePack
+    ? progressionPlansForBuild(selectedBuild, routeKnowledgePack)
+    : [];
+  const savedRoutePlanChoice = selectedBuild && routeKnowledgePack
+    ? storedRoutePlanChoices.find((choice) =>
+      choice.buildId === selectedBuild.id
+      && choice.packId === routeKnowledgePack.id
+      && choice.contentVersion === routeKnowledgePack.contentVersion
+      && routePlanCandidates.some((plan) => plan.id === choice.planId),
+    )
+    : undefined;
+  const selectedRoutePlanId = routePlanCandidates.length === 1
+    ? routePlanCandidates[0]?.id
+    : savedRoutePlanChoice?.planId;
+  const activeRoutePlans = selectedBuild
+    ? selectedProgressionPlansForBuild(selectedBuild, routeKnowledgePack, selectedRoutePlanId)
+    : [];
   const canLoadPohxRfRoute = Boolean(selectedBuild && progressionPlansForBuild(selectedBuild, BUILT_IN_POHX_RF_ROUTE_PACK).length);
   const currentStage = selectedCharacter?.progressionStage ?? progressionOverride;
   const routeStage = selectedCharacter?.progressionStage
@@ -417,6 +460,7 @@ export default function App() {
       stash: selectedLeagueStash,
       passiveTreeData,
       routeKnowledgePack,
+      selectedProgressionPlanId: selectedRoutePlanId,
       passiveSpecLevels: savedPassiveSpecLevels
         .filter((assignment) => assignment.buildId === selectedBuild.id)
         .map(({ specId, level }) => ({ specId, level })),
@@ -434,7 +478,7 @@ export default function App() {
         } : {}),
       },
     });
-  }, [selectedBuild, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, savedPassiveSpecLevels]);
+  }, [selectedBuild, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, selectedRoutePlanId, savedPassiveSpecLevels]);
   const exampleProgressionRoute = SAMPLE_PROGRESSION_ROUTE;
   const visibleProgressionRoute = sampleMode ? undefined : progressionRoute;
   const routeDiagnosis = visibleProgressionRoute ? diagnoseProgressionRoute(visibleProgressionRoute, [
@@ -1683,11 +1727,30 @@ export default function App() {
     );
   }
 
+  function selectRoutePlan(planId: string) {
+    if (!selectedBuild || !routeKnowledgePack) return;
+    const plan = routePlanCandidates.find((candidate) => candidate.id === planId);
+    if (!plan) return;
+    const choice: StoredRoutePlanChoice = {
+      buildId: selectedBuild.id,
+      packId: routeKnowledgePack.id,
+      contentVersion: routeKnowledgePack.contentVersion,
+      planId: plan.id,
+    };
+    setStoredRoutePlanChoices((current: unknown) => [
+      ...parseStoredRoutePlanChoices(current).filter((saved) =>
+        saved.buildId !== choice.buildId
+        || saved.packId !== choice.packId
+        || saved.contentVersion !== choice.contentVersion,
+      ),
+      choice,
+    ].slice(-100));
+    setRoutePlanAnnouncement(`${plan.name} selected. The route now uses only this path's checkpoints, coverage, and Atlas strategies.`);
+  }
+
   function renderProgressionRoutePage() {
     const route = sampleMode ? undefined : progressionRoute;
-    const matchingRoutePlans = route && selectedBuild
-      ? progressionPlansForBuild(selectedBuild, routeKnowledgePack)
-      : [];
+    const matchingRoutePlans = route ? activeRoutePlans : [];
     const routePackTotals = routeKnowledgePack?.progressionPlans.reduce((totals, plan) => ({
       checkpoints: totals.checkpoints + plan.checkpoints.length,
       coverage: totals.coverage + plan.coverage.length,
@@ -1704,7 +1767,9 @@ export default function App() {
     const uncoveredScopeCount = matchingCoverageRows.length - coveredScopeCount;
     const coverageSummary = !routeKnowledgePack
       ? "No guide pack loaded"
-      : matchingRoutePlans.length === 0
+      : routePlanCandidates.length > 1 && matchingRoutePlans.length === 0
+        ? "Choose a guide path"
+        : matchingRoutePlans.length === 0
         ? "No exact build match"
         : uncoveredScopeCount > 0
           ? `Partial guide coverage · ${coveredScopeCount} supported scopes · ${uncoveredScopeCount} uncovered scopes`
@@ -1865,6 +1930,15 @@ export default function App() {
               </div>
               <p className="route-context-note">{snapshotNote}</p>
             </section>
+
+            {routePlanCandidates.length > 1 && routeKnowledgePack && (
+              <ProgressionPlanSelection
+                plans={routePlanCandidates}
+                selectedPlanId={selectedRoutePlanId}
+                packVersion={routeKnowledgePack.contentVersion}
+                onSelectPlan={selectRoutePlan}
+              />
+            )}
 
             {routeDiagnosis && (
               <RouteDiagnosisSummary
@@ -2275,6 +2349,8 @@ export default function App() {
                 <div className="route-coverage-content">
                   {!routeKnowledgePack ? (
                     <p>No guide pack is loaded. Build facts and local snapshots can still shape this route, but source-backed leveling, farming, crafting, and Atlas guidance is not available yet.</p>
+                  ) : routePlanCandidates.length > 1 && matchingRoutePlans.length === 0 ? (
+                    <p>Choose one of the equally matched guide paths above to review its coverage. No candidate path is treated as selected yet.</p>
                   ) : matchingRoutePlans.length === 0 ? (
                     <p>No progression plan in “{routeKnowledgePack.name}” matches this build’s exact class, ascendancy, or main-skill selectors. Build facts remain available; no guide steps are inferred.</p>
                   ) : matchingRoutePlans.map((plan) => (
@@ -2742,6 +2818,7 @@ export default function App() {
 
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{pageAnnouncement}</div>
       <div className="sr-only route-selection-announcement" role="status" aria-live="polite" aria-atomic="true">{routeSelectionAnnouncement}</div>
+      <div className="sr-only route-plan-announcement" role="status" aria-live="polite" aria-atomic="true">{routePlanAnnouncement}</div>
       <div className="sr-only route-diagnosis-announcement" role="status" aria-live="polite" aria-atomic="true">{routeDiagnosisAnnouncement}</div>
       <main id="main-content" className={`app-content${toast ? " app-content-has-toast" : ""}`} tabIndex={-1}>
         {renderPage()}

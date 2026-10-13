@@ -509,6 +509,51 @@ describe("buildProgressionRoute", () => {
     expect(checkpoints.map((step) => step.progressionCheckpoint?.origin)).toEqual(["route_pack", "route_pack"]);
   });
 
+  it("withholds equally matched route variants until one path is selected", () => {
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      role: "NEXT",
+      skills: { mainSkillName: "Winter Orb", gemRoleMethod: "name_suffix_heuristic", supportGemNames: [], groups: [] },
+    };
+    const makePlan = (id: string, name: string, title: string) => ({
+      id,
+      name,
+      match: { className: "Witch", ascendancy: "Elementalist", mainSkillName: "Winter Orb" },
+      checkpoints: [{
+        id: "level-90",
+        level: 90,
+        title,
+        objective: "Keep this fixture path separate from alternatives.",
+        steps: [`Use ${name} instructions only.`],
+        sourceIds: ["guide"],
+      }],
+    });
+    const pack = parsePoe1RouteKnowledgePack(JSON.stringify({
+      ...PROGRESSION_PACK,
+      progressionPlans: [
+        makePlan("winter-orb-standard", "Standard path", "Standard checkpoint"),
+        makePlan("winter-orb-low-life", "Low-life path", "Low-life checkpoint"),
+      ],
+    }));
+    const input = { build: targetBuild, progression: PROGRESSION, routeKnowledgePack: pack };
+    const unresolvedRoute = buildProgressionRoute(input);
+    const selectedRoute = buildProgressionRoute({ ...input, selectedProgressionPlanId: "winter-orb-low-life" });
+    const unresolvedCheckpoints = unresolvedRoute.steps.filter((step) => step.kind === "progression_checkpoint");
+    const selectedCheckpoints = selectedRoute.steps.filter((step) => step.kind === "progression_checkpoint");
+
+    expect(unresolvedCheckpoints).toEqual([]);
+    expect(unresolvedRoute.progressionPlan).toBeUndefined();
+    expect(selectedRoute.progressionPlan).toEqual({ id: "winter-orb-low-life", name: "Low-life path" });
+    expect(selectedCheckpoints).toHaveLength(1);
+    expect(selectedCheckpoints[0]).toMatchObject({
+      title: "Next checkpoint: Low-life checkpoint",
+      progressionCheckpoint: expect.objectContaining({
+        steps: ["Use Low-life path instructions only."],
+      }),
+    });
+    expect(selectedCheckpoints[0]?.progressionCheckpoint?.steps).not.toContain("Use Standard path instructions only.");
+  });
+
   it("attaches the cited mechanic playbook to its exact farm route and explains the mechanic loop", () => {
     const pack = parsePoe1RouteKnowledgePack(JSON.stringify({
       schemaVersion: 1,

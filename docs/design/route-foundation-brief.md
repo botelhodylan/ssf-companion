@@ -106,7 +106,7 @@ Write action-first and name the condition: “Use the cited 40-point starter Atl
 | P1 | A pack's patch label can be mistaken for the installed game version. | A player may apply mismatched gameplay advice. | Label it “Guide data · PoE x”; state that no live version check occurs. |
 | P1 | There is no data model for guide-only references versus in-app instructions. | A citation can look like an operationalized recommendation. | Encode and render support level explicitly. |
 | P2 | Farming and Atlas strategies are not currently independent of exact item-goal routes. | Build-wide SSF plans can omit useful stage strategies. | Add build-matched, stage-scoped strategy records with milestones and cautions. |
-| P2 | Multiple matching plans can each claim the next checkpoint. | Alternative guide variants may compete without an explicit choice. | Keep this as a known limitation; future plan selection must resolve equal matches explicitly before broad pack expansion. |
+| P2 | Multiple matching plans can each claim the next checkpoint. | Alternative guide variants may compete without an explicit choice. | Addressed by [route variant selection](route-variant-selection.md): equal best matches prompt a local, pack-version-scoped player choice before path-specific checkpoints, coverage, or Atlas strategies are applied. |
 
 These are repository/UI observations, not player research findings.
 
@@ -130,7 +130,7 @@ These are repository/UI observations, not player research findings.
 | Missing character/stash/Atlas | State “unknown”; offer relevant local input and a safe continue path. |
 | Patch scope absent or incomparable | State that compatibility is unverified; do not infer an installed version. |
 | Invalid import or broken source URL | Preserve the prior pack/route, name the invalid field, and allow retry or removal. |
-| Multiple equally matching variants | Do not choose silently; require a player selection before claiming a single next checkpoint. |
+| Multiple equally matching variants | Show each path's name and selectors; withhold its route content until the player chooses a path for this build and pack version. |
 | Level 100 reached | Mark the selected level goal reached only from the player-supplied level; do not infer boss completion or in-game verification. |
 
 ### Accessibility guardrails
@@ -155,7 +155,7 @@ The route foundation is ready for broader content authoring when:
 ## Implementation outcome — 2026-10-12
 
 - Automated route review found that session save scope and cited step rationale were visible, but the no-profile flow could not identify a next checkpoint without a current level. Add a 1–100 session-only starting-level field, clear it when context changes or the app reloads, show player-provided provenance, and replace the stale “select a stage” note with context-aware guidance. This is an automated assessment, not a participant study.
-- The importer now accepts explicit domain coverage, inclusive level ranges or progression stages, source-only versus in-app support, and independent build-matched Atlas/farming strategies. It rejects overlapping claims and ambiguous equally specific plans.
+- The importer now accepts explicit domain coverage, inclusive level ranges or progression stages, source-only versus in-app support, and independent build-matched Atlas/farming strategies. It rejects overlapping coverage claims; equally specific progression variants are accepted and resolved by the explicit path chooser.
 - The coverage summary computes uncovered level intervals and missing progression stages instead of treating a partial claim as complete. Its details are collapsible so the first route action remains visible at minimum desktop size.
 - The first RF reference pack has eight level checkpoints, two early-map options, and a Harvest Lifeforce path toward two guide-named crafting targets. The harvest steps are not item drops or recipes; no full RF route or all-build coverage is claimed.
 - The follow-up 3.29 pack review adds a conditional SSF target-farm loop for Elder/Shaper influenced bases, Maven-witnessed maps, and Harvest Reforge Influence, with explicit drop uncertainty and a warning not to apply the Elder RF helmet recipe to the standard RF + Fire Trap variant. No complete RF 1–100 route or all-build coverage is claimed.

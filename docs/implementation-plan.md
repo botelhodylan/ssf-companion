@@ -27,6 +27,7 @@
 - Generate only steps supported by imported state or curated versioned data; show “needs data” for everything else.
 - **Delivered:** Add a route view to the desktop navigation showing the next steps by progression stage and a “Why this step?” explanation. The first-run route distinguishes imported build facts, local character/stash/Atlas evidence, curated route-pack facts, and unknowns.
 - **Partially delivered:** Add a deterministic diagnosis summary that prioritizes a matching cited guide checkpoint, then cited craft/farm actions by stored target-goal priority. It surfaces missing inputs or uncovered targets and opens the existing evidence inspector; it does not estimate build value, drop odds, or farming time.
+- **Delivered:** Allow distinct guide variants to share equally specific build selectors. One best match applies automatically; equally matched paths require a named player choice, scoped locally to the target build and pack content version. Until chosen, only those paths' checkpoints, Atlas strategies, and coverage are withheld; independent item-goal routes remain available.
 - Keep the character snapshot, league snapshot, and one or more build manifests separate.
 - Export route JSON alongside existing priority-plan JSON/CSV.
 
@@ -54,6 +55,7 @@ See [Pohx RF reference route and source map](pohx-rf-reference.md) for the revie
 - Pin each pack to a PoE patch/content version, preserve upstream sources/licenses and reviewed timestamps, and make stale data visible.
 - Treat GGG's public skill-tree export as player-supplied local data unless GGG provides redistribution terms; the export itself does not declare its patch version.
 - Build automated pack validation for unknown IDs, missing prerequisites, invalid recipe cycles, overlapping/ambiguous coverage, dangling evidence references, and tree/version mismatch.
+- **Delivered:** Permit equally specific matching progression plans and require explicit local path selection instead of rejecting the pack or blending alternative recommendations.
 - Ship reviewed data incrementally. Never publish unsupported farm/drop claims as complete routes.
 
 ## Phase 5 — Route modules
@@ -93,11 +95,13 @@ See [Pohx RF reference route and source map](pohx-rf-reference.md) for the revie
 
 With a current character, league stash/Atlas snapshot, and imported target PoB, the app produces an ordered plan from current state to the target build. Each step names what to look for, where to farm, which Atlas setup to use, how to craft the item, which passive milestones to take, and which items the loot filter should emphasize. Every game-specific recommendation cites its versioned data source and shows uncertainty or missing inputs. The plan exports from the downloadable desktop app, and a customized filter output preserves the player's FilterBlade/NeverSink presentation.
 
-## Historical verification records (through 2026-10-11)
+## Historical verification records (through 2026-10-13)
 
 Latest local verification on 2026-10-05: `pnpm test` passed 110 tests across 15 files, including HTTP cache and `sprintf-js` security regression checks; `pnpm build` passed TypeScript and the Vite production build; `pnpm test:e2e` passed all four desktop/UI workflows. The stash flow imports a player-authored league snapshot, marks an exact gear goal complete, and carries partial-coverage uncertainty into the route. The Atlas flow previews a pasted `/atlaspassives` report, stores counts under the selected league without retaining the original text, and adds the snapshot version to route evidence. The public Windows portable build is `0.2.4`, 101,388,104 bytes, and Authenticode `NotSigned`; its SHA-256 is `342944742ca7f11f38cbc128e6afa4fa2c3239dfb5bebb0fefe4b01d842ac577`.
 
 Latest local verification on 2026-10-11: `pnpm test` passed 111 tests across 15 files, including the bundled Pohx pack's schema and exact-match checks; `pnpm build` passed; `pnpm test:e2e` passed all 12 workflows, including the built-in RF route import and a 900×760 overflow assertion. Rendered QA confirmed the route inspector and evidence links at 1440×1000 and checked compact layout at 900×760. The app remains local-first and the new pack stores only normalized facts and source URLs, not guide prose or PoB payloads.
+
+Route-variant selection verification on 2026-10-13: `pnpm test` passed all 129 tests across 18 files; `pnpm build` and `pnpm build-storybook` passed; `pnpm test:e2e` passed all 25 desktop/UI workflows. The new workflow verifies that equal best matches remain unselected until a player chooses, only the chosen path drives checkpoints, diagnosis, Atlas strategy, and coverage, independent item-goal routes remain available, the choice survives navigation, and a changed pack content version asks again. The 900px screenshot shows the entire choice and no horizontal overflow. The Impeccable detector reports no findings for the changed app, selection component, and stylesheet. This is automated/synthetic review, not player research.
 
 The Playwright 1.63.0 workflow launches Electron with an isolated profile to verify the desktop window, preload bridge, and package version; exercises league-first PoB XML import and local current-character creation; imports a partial stash snapshot and checks exact gear coverage; previews and stores league-scoped Atlas progress; verifies player-assigned PoB tree levels, route checkpoints, and a synthetic exact-match mechanic playbook; and inspects a second target PoB plus synthetic tree topology with an eleven-node traversal shown as two review checkpoints. GitHub Actions runs these browser checks in a dedicated Windows job, uploads screenshots after success, and saves Playwright diagnostics after failure. UI flows report no browser errors or unexpected network requests. Test fixtures contain no game advice.
 

@@ -1,7 +1,7 @@
 import { poe1Provider } from "./game-provider";
 import { countStashMatches, type StashCoverage } from "./stash-snapshot";
 import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeDataset } from "./passive-tree-data";
-import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan } from "./poe1-route-pack";
+import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan } from "./poe1-route-pack";
 import type { BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 
 export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.10.0" as const;
@@ -196,6 +196,8 @@ export interface ProgressionRouteInput {
   readonly stash?: RouteStashSnapshot | null;
   readonly passiveTreeData?: PassiveTreeDataset | null;
   readonly routeKnowledgePack?: Poe1RouteKnowledgePack | null;
+  /** Required when multiple equally specific route-pack paths match the target build. */
+  readonly selectedProgressionPlanId?: string;
   /** Player-assigned level labels for imported target PoB passive specs. */
   readonly passiveSpecLevels?: readonly PassiveSpecLevelAssignment[];
 }
@@ -209,6 +211,7 @@ export interface ProgressionRoute {
     readonly name: string;
     readonly role: BuildRole;
   };
+  readonly progressionPlan?: { readonly id: string; readonly name: string };
   readonly currentStage: ProgressionStage | "unknown";
   readonly targetStage: ProgressionStage;
   readonly dataVersion: ProgressionRouteDataVersion;
@@ -237,7 +240,7 @@ function stageLabel(stage: ProgressionStage | "unknown"): string {
  * patch-versioned player-selected knowledge pack.
  */
 export function buildProgressionRoute(input: ProgressionRouteInput): ProgressionRoute {
-  const { build, currentBuild, progression, stash, passiveTreeData, routeKnowledgePack, passiveSpecLevels } = input;
+  const { build, currentBuild, progression, stash, passiveTreeData, routeKnowledgePack, selectedProgressionPlanId, passiveSpecLevels } = input;
   const dataVersion: ProgressionRouteDataVersion = {
     routeRules: POE1_ROUTE_RULES_VERSION,
     buildManifestSchema: build.schemaVersion,
@@ -299,7 +302,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     });
   };
 
-  const matchedProgressionPlans = progressionPlansForBuild(build, routeKnowledgePack);
+  const matchedProgressionPlans = selectedProgressionPlansForBuild(build, routeKnowledgePack, selectedProgressionPlanId);
   const progressionCheckpointSteps = buildProgressionCheckpointSteps({
     build,
     progression,
@@ -672,6 +675,12 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     game: "poe1",
     rulesVersion: POE1_ROUTE_RULES_VERSION,
     build: { id: build.id, name: build.name, role: build.role },
+    ...(matchedProgressionPlans[0] ? {
+      progressionPlan: {
+        id: matchedProgressionPlans[0].id,
+        name: matchedProgressionPlans[0].name,
+      },
+    } : {}),
     currentStage: progression.stage,
     targetStage: build.progressionStage,
     dataVersion,
