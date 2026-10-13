@@ -21,6 +21,7 @@ const profiles: readonly Poe1ReadinessProfile[] = [{
   checks: [
     { id: "six-link", type: "main_skill_support_count_at_least", minimum: 5, label: "Six-link main skill", rationale: "Synthetic requirement.", sourceIds: ["guide"] },
     { id: "quality", type: "main_skill_support_quality_at_least", minimum: 20, label: "Supports at 20% quality", rationale: "Synthetic requirement.", sourceIds: ["guide"] },
+    { id: "life", type: "pob_metric_at_least", metric: "life", minimum: 5200, label: "Saved PoB life threshold", rationale: "Synthetic threshold for visual review only.", sourceIds: ["guide"] },
     { id: "manual", type: "player_check", label: "Review a player-controlled setup", rationale: "Synthetic manual check.", sourceIds: ["guide"] },
   ],
 }];
@@ -55,11 +56,24 @@ const activeBuild: BuildManifest = {
   itemGoals: [],
 };
 
+const activeBuildWithCalculation: BuildManifest = {
+  ...activeBuild,
+  calculationSnapshot: {
+    schemaVersion: 1,
+    engine: "Path of Building Community",
+    engineVersion: "2.67.2",
+    treeDataVersion: "3.29.0",
+    calculatedAt: "2026-10-13T12:00:00.000Z",
+    scope: "imported_pob_configuration",
+    metrics: { life: 4900 },
+  },
+};
+
 const meta = {
   title: "Route/Guide activity checks",
   component: ReadinessProfilePanel,
   args: {
-    assessments: evaluateReadinessProfiles(profiles, activeBuild),
+    assessments: evaluateReadinessProfiles(profiles, activeBuildWithCalculation),
     packVersion: "3.29",
     sources,
     onOpenSource: () => undefined,
@@ -74,4 +88,8 @@ export const ActiveBuildComparison: Story = {};
 
 export const NoActiveBuild: Story = {
   args: { assessments: evaluateReadinessProfiles(profiles) },
+};
+
+export const MissingCalculationSnapshot: Story = {
+  args: { assessments: evaluateReadinessProfiles(profiles, activeBuild) },
 };
