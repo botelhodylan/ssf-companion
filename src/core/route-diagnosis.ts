@@ -3,9 +3,26 @@ import type { ProgressionRoute, ProgressionRouteStep, RouteDataRequirement } fro
 
 export type RouteDiagnosisStatus = "actionable" | "needs_data" | "uncovered" | "caught_up" | "empty";
 
+export type RankedRouteGapStatus = "actionable" | "needs_data" | "uncovered";
+
+export interface RankedRouteGap {
+  readonly id: string;
+  readonly goalId: string;
+  readonly title: string;
+  readonly priority?: ItemGoal["priority"];
+  readonly status: RankedRouteGapStatus;
+  /** First step to open for this goal; same-goal route options remain grouped below. */
+  readonly step: ProgressionRouteStep;
+  readonly routeOptions: readonly ProgressionRouteStep[];
+  readonly missingRequirements: readonly RouteDataRequirement[];
+  readonly reason: string;
+}
+
 export interface RouteDiagnosis {
   readonly status: RouteDiagnosisStatus;
   readonly focusStep?: ProgressionRouteStep;
+  /** Open, goal-level comparisons ordered by route availability and explicit goal priority. */
+  readonly rankedGaps: readonly RankedRouteGap[];
   readonly missingRequirements: readonly RouteDataRequirement[];
   readonly reason: string;
 }
@@ -27,6 +44,9 @@ export function diagnoseProgressionRoute(
   ));
   const isSupersededAcquisition = (step: ProgressionRouteStep) =>
     step.kind === "farming_atlas" && step.goalId !== undefined && coveredGearGoalIds.has(step.goalId);
+  const gearGapByGoalId = new Map(route.steps.flatMap((step) =>
+    step.kind === "gear_gap" && step.goalId ? [[step.goalId, step] as const] : [],
+  ));
   const routePackEvidence = (step: ProgressionRouteStep) =>
     step.evidence.some((evidence) => evidence.source === "route_knowledge_pack");
   const isNextGuideCheckpoint = (step: ProgressionRouteStep) =>
@@ -47,6 +67,74 @@ export function diagnoseProgressionRoute(
     || left.id.localeCompare(right.id);
 
   const citedActions = route.steps.filter(isCitedAction);
+  const goalIds = new Set([
+    ...goals.map((goal) => goal.id),
+    ...route.steps.flatMap((step) => step.goalId && step.kind !== "loot_filter_priority" ? [step.goalId] : []),
+  ]);
+  const rankedGaps = [...goalIds].flatMap((goalId): RankedRouteGap[] => {
+    const goalSteps = route.steps.filter((step) => step.goalId === goalId && step.kind !== "loot_filter_priority");
+    const openSteps = goalSteps.filter((step) =>
+      step.status !== "complete"
+      && step.status !== "already_aligned"
+      && !isSupersededAcquisition(step),
+    );
+    if (!openSteps.length) return [];
+
+    const routeOptions = openSteps.filter(isCitedAction).sort((left, right) =>
+      left.order - right.order || left.id.localeCompare(right.id),
+    );
+    const hasRequiredData = openSteps.some((step) => step.requiredData.length > 0 || step.status.startsWith("needs_"));
+    const status: RankedRouteGapStatus = hasRequiredData
+      ? "needs_data"
+      : routeOptions.length
+        ? "actionable"
+        : "uncovered";
+    const step = status === "actionable"
+      ? routeOptions[0]!
+      : [...openSteps].sort((left, right) =>
+        Number(right.requiredData.length > 0 || right.status.startsWith("needs_"))
+          - Number(left.requiredData.length > 0 || left.status.startsWith("needs_"))
+        || Number(right.kind === "gear_gap") - Number(left.kind === "gear_gap")
+        || left.order - right.order
+        || left.id.localeCompare(right.id),
+      )[0]!;
+    const goal = goalById.get(goalId);
+    const title = step.target
+      ?? goal?.match.itemNames?.[0]
+      ?? goal?.match.baseTypes?.[0]
+      ?? goal?.match.anyTags?.join(" or ")
+      ?? step.title;
+    const gearGap = gearGapByGoalId.get(goalId);
+    const gearGapNeedsInput = gearGap && (gearGap.status.startsWith("needs_") || gearGap.requiredData.length > 0);
+    const reason = status === "actionable"
+      ? `${routeOptions.length} cited route ${routeOptions.length === 1 ? "step is" : "steps are"} available for this goal; same-goal steps are grouped, not efficiency-ranked.`
+      : status === "needs_data"
+        ? routeOptions.length > 0
+          ? "Review the missing input below before treating this target as a confirmed gap."
+          : "Supplied character or guide data is needed before this goal can be treated as an actionable gap."
+        : "No cited acquisition or craft action for this goal is available in the loaded route data.";
+
+    return [{
+      id: goalId,
+      goalId,
+      title,
+      ...(goal ? { priority: goal.priority } : {}),
+      status,
+      step,
+      routeOptions,
+      missingRequirements: [...new Map(
+        [...step.requiredData, ...(gearGapNeedsInput ? gearGap!.requiredData : [])]
+          .map((requirement) => [`${requirement.category}:${requirement.key}`, requirement] as const),
+      ).values()],
+      reason,
+    }];
+  }).sort((left, right) => {
+    const statusOrder: Record<RankedRouteGapStatus, number> = { actionable: 0, needs_data: 1, uncovered: 2 };
+    return statusOrder[left.status] - statusOrder[right.status]
+      || (right.priority ?? 0) - (left.priority ?? 0)
+      || left.step.order - right.step.order
+      || left.id.localeCompare(right.id);
+  });
   const nextGuideCheckpoint = citedActions
     .filter(isNextGuideCheckpoint)
     .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id))[0];
@@ -78,6 +166,7 @@ export function diagnoseProgressionRoute(
     return {
       status: "actionable",
       focusStep: focusAction,
+      rankedGaps,
       missingRequirements: [],
       reason,
     };
@@ -87,6 +176,7 @@ export function diagnoseProgressionRoute(
   if (!progressionSteps.length) {
     return {
       status: "empty",
+      rankedGaps,
       missingRequirements: [],
       reason: "No progression route steps are available for this build yet.",
     };
@@ -100,6 +190,7 @@ export function diagnoseProgressionRoute(
   if (!openSteps.length) {
     return {
       status: "caught_up",
+      rankedGaps,
       missingRequirements: [],
       reason: "No open progression steps remain based on the supplied data. This is not an in-game completion check.",
     };
@@ -116,6 +207,7 @@ export function diagnoseProgressionRoute(
     return {
       status: "needs_data",
       focusStep,
+      rankedGaps,
       missingRequirements: focusStep.requiredData,
       reason: "This step needs the following input before it can be treated as a supported action.",
     };
@@ -124,6 +216,7 @@ export function diagnoseProgressionRoute(
   return {
     status: "uncovered",
     focusStep,
+    rankedGaps,
     missingRequirements: [],
     reason: focusStep.goalId
       ? `This target appears in the build, but the loaded route data has no cited acquisition or craft action for ${focusStep.target ?? focusStep.title} yet.`
