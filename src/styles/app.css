@@ -1063,6 +1063,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-knowledge-plan p { margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }
 .route-knowledge-plan b, .route-knowledge-plan > div > b { color: var(--text); font-size: var(--type-label); }
 .route-knowledge-plan ul, .route-knowledge-plan ol { display: flex; flex-direction: column; gap: 5px; margin: 5px 0 0; padding-left: 18px; color: var(--muted); font-size: var(--type-supporting); line-height: 1.48; }
+.route-quantitative-evidence { display: grid; gap: 8px; margin: 4px 0; }
+.route-quantitative-evidence > h3 { margin: 0; color: var(--text); font: 700 12px/1.25 var(--display); }
+.route-quantitative-card { display: grid; gap: 7px; min-width: 0; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+.route-quantitative-card > h4 { margin: 0; color: var(--text); font-size: var(--type-body); line-height: 1.4; overflow-wrap: anywhere; }
+.route-quantitative-card p { overflow-wrap: anywhere; }
+.route-quantitative-kind { width: fit-content; padding: 3px 7px; border: 1px solid var(--border-bright); border-radius: 999px; color: var(--info); font-size: var(--type-label); font-weight: 700; }
+.route-quantitative-card b, .route-quantitative-sources > b { color: var(--text); font-size: var(--type-label); }
+.route-quantitative-note { color: var(--dim) !important; }
+.route-quantitative-sources { display: grid; gap: 4px; }
+.route-quantitative-sources > div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.route-quantitative-sources .route-evidence-link { min-height: 32px; text-align: left; }
+.route-quantitative-card ul { margin-top: 1px; }
 .route-mechanic-playbook { display: flex; flex-direction: column; gap: 7px; margin-top: 6px; padding: 10px; border: 1px solid var(--border); border-radius: 4px; background: var(--rail); }
 .route-mechanic-playbook > b { color: var(--gold-bright); }
 .route-evidence code, .route-version-detail code { display: block; overflow-wrap: anywhere; margin-top: 5px; color: var(--muted); font: var(--type-code)/1.5 var(--code); }

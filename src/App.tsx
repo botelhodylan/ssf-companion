@@ -62,6 +62,7 @@ import { ExplanationPanel } from "./components/ExplanationPanel";
 import { RouteExamplePreview } from "./components/RouteExamplePreview";
 import { RouteDiagnosisSummary, ROUTE_DIAGNOSIS_STATUS_LABELS } from "./components/RouteDiagnosisSummary";
 import { EquipmentModifierLineDiff } from "./components/EquipmentModifierLineDiff";
+import { RouteQuantitativeEvidence } from "./components/RouteQuantitativeEvidence";
 import { BuildGoalReview } from "./components/BuildGoalReview";
 import { ProgressionPlanSelection } from "./components/ProgressionPlanSelection";
 import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
@@ -532,6 +533,21 @@ export default function App() {
   const previousRouteDiagnosisKeyRef = useRef("");
   const selectedRouteStep = visibleProgressionRoute?.steps.find((step) => step.id === selectedRouteStepId)
     ?? visibleProgressionRoute?.steps[0];
+  const quantitativeEvidenceSources = useMemo(() => {
+    if (!selectedRouteStep?.knowledgePlan) return [];
+    const referencedSourceIds = new Set([
+      ...(selectedRouteStep.knowledgePlan.craftEstimate?.sourceIds ?? []),
+      ...(selectedRouteStep.knowledgePlan.farmYieldSamples?.flatMap((sample) => sample.sourceIds) ?? []),
+    ]);
+    const sources = new globalThis.Map<string, { id: string; title: string; url: string }>();
+    for (const evidence of selectedRouteStep.evidence) {
+      const id = evidence.reference?.split("/").pop() ?? "";
+      if (evidence.source === "route_knowledge_pack" && id && referencedSourceIds.has(id) && evidence.url) {
+        sources.set(id, { id, title: evidence.title ?? "Route evidence source", url: evidence.url });
+      }
+    }
+    return [...sources.values()];
+  }, [selectedRouteStep]);
   const routeProgressBuildIsSaved = Boolean(selectedLeague && selectedCharacter && selectedBuild
     && savedBuilds.some((record) => record.manifest.id === selectedBuild.id
       && record.leagueId === selectedLeague.id
@@ -2305,6 +2321,13 @@ export default function App() {
                         {selectedRouteStep.knowledgePlan.appliesWhen && <p><b>Applies when:</b> {selectedRouteStep.knowledgePlan.appliesWhen}</p>}
                         {selectedRouteStep.knowledgePlan.farmFocus?.length ? <p><b>Farm focus:</b> {selectedRouteStep.knowledgePlan.farmFocus.join(", ")}</p> : null}
                         {selectedRouteStep.knowledgePlan.baseType && <p><b>Craft base:</b> {selectedRouteStep.knowledgePlan.baseType}{selectedRouteStep.knowledgePlan.requiredItemLevel ? ` · item level ${selectedRouteStep.knowledgePlan.requiredItemLevel}+` : ""}</p>}
+                        <RouteQuantitativeEvidence
+                          farmYieldSamples={selectedRouteStep.knowledgePlan.farmYieldSamples}
+                          craftEstimate={selectedRouteStep.knowledgePlan.craftEstimate}
+                          packContentVersion={selectedRouteStep.knowledgePlan.packContentVersion}
+                          sources={quantitativeEvidenceSources}
+                          onOpenSource={(url) => { void openTrustedLink(url); }}
+                        />
                         {selectedRouteStep.knowledgePlan.atlasTreeName && <p><b>Atlas setup:</b> {selectedRouteStep.knowledgePlan.atlasTreeName}</p>}
                         {selectedRouteStep.knowledgePlan.atlasNodeNames?.length ? <p><b>Atlas nodes:</b> {selectedRouteStep.knowledgePlan.atlasNodeNames.join(", ")}</p> : null}
                         {selectedRouteStep.knowledgePlan.atlasShareUrl && <button className="text-link route-evidence-link" type="button" onClick={() => void openTrustedLink(selectedRouteStep.knowledgePlan!.atlasShareUrl!)}>Open Atlas tree share <ExternalLink size={12} /></button>}

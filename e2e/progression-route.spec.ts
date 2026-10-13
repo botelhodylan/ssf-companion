@@ -29,10 +29,49 @@ const routePack = {
       title: "Synthetic Betrayal route",
       steps: ["Fixture route step; not in-game advice."],
       mechanicPlanId: "fixture-playbook",
+      yieldSamples: [{
+        id: "synthetic-yield",
+        outcome: "Synthetic fixture outcome; not game data.",
+        aggregation: "total",
+        value: 2,
+        unit: "fixture drops",
+        sampleSize: 40,
+        sampleUnit: "fixture maps",
+        league: "Synthetic league",
+        mode: "unknown",
+        patchVersion: "3.29.3b",
+        strategy: "Synthetic route only; not farming advice.",
+        collectionMethod: "Synthetic fixture tally.",
+        conditions: ["Fixture only."],
+        observedOn: "2026-10-13",
+        sourceIds: ["route-source"],
+      }],
       sourceIds: ["route-source"],
     },
   ],
-  craftPlans: [],
+  craftPlans: [{
+    id: "fixture-craft",
+    match: { baseTypes: ["Torturer's Mask"] },
+    stage: "atlas",
+    title: "Synthetic craft plan",
+    baseType: "Torturer's Mask",
+    prerequisites: ["Fixture only; no game advice."],
+    materials: [],
+    steps: ["Synthetic craft step; not in-game advice."],
+    stopCondition: "Stop after the fixture assertion.",
+    estimate: {
+      method: "simulation",
+      targetOutcome: "Synthetic result only; not a PoE outcome.",
+      attemptDefinition: "One synthetic craft attempt.",
+      successes: 7,
+      trials: 100,
+      engine: "Synthetic simulator",
+      engineVersion: "fixture-1",
+      assumptions: ["Synthetic assumptions; not Path of Exile rules."],
+      sourceIds: ["playbook-source"],
+    },
+    sourceIds: ["route-source"],
+  }],
   mechanicPlans: [
     {
       id: "fixture-playbook",
@@ -197,7 +236,7 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await page.locator(".route-guidance summary").click();
 
   await expect(page.getByRole("region", { name: "Path of Exile 1 route guide data" }).getByRole("status"))
-    .toContainText("Playwright UI fixture · PoE 3.29.3b · 0 progression paths · 0 checkpoints · 0 coverage claims · 0 Atlas strategies · 1 acquisition route · 0 craft plans · 1 mechanic playbook · 2 sources");
+    .toContainText("Playwright UI fixture · PoE 3.29.3b · 0 progression paths · 0 checkpoints · 0 coverage claims · 0 Atlas strategies · 1 acquisition route · 1 craft plan · 1 mechanic playbook · 2 sources");
   const routeStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
   await expect(routeStep).toBeVisible();
   await routeStep.click();
@@ -211,7 +250,28 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await expect(inspector).toContainText("Fixture execution step.");
   await expect(inspector).toContainText("Fixture condition.");
   await expect(inspector).toContainText("Stop condition: Stop when the UI assertion is complete.");
+  await expect(inspector).toContainText("Quantitative evidence");
+  await expect(inspector).toContainText("Observed farm sample");
+  await expect(inspector).toContainText("Synthetic fixture outcome; not game data.");
+  await expect(inspector).toContainText("40 fixture maps");
+  await expect(inspector).toContainText("Mode unknown");
+  await expect(inspector).toContainText("not a predicted drop rate or a guarantee");
+  await expect(inspector.getByRole("button", { name: "Synthetic route source" })).toBeVisible();
   await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(2);
+  await inspector.locator(".route-quantitative-evidence").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("farm-sample-quantitative-evidence.png") });
+
+  const craftStep = page.getByRole("button", { name: /Plan crafting for.*Torturer's Mask/ });
+  await expect(craftStep).toBeVisible();
+  await craftStep.click();
+  await expect(inspector).toContainText("Simulation result");
+  await expect(inspector).toContainText("Simulation result: 7 successes in 100 attempts (7% observed)");
+  await expect(inspector).toContainText("Approx. 95% Wilson interval");
+  await expect(inspector).toContainText("Synthetic simulator · fixture-1");
+  await expect(inspector).toContainText("not a guaranteed in-game outcome");
+  await expect(inspector.getByRole("button", { name: "Synthetic playbook source" })).toBeVisible();
+  await inspector.locator(".route-quantitative-evidence").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("craft-simulation-quantitative-evidence.png") });
   expect(browserErrors).toEqual([]);
 
   await page.getByRole("button", { name: "Dismiss notification" }).click();
@@ -307,6 +367,7 @@ test("announces the fallback step when a route update replaces the selected step
 });
 
 test("selected route step reveals its full action at the 900px minimum width", async ({ page }, testInfo) => {
+  const packWithoutCraftPlan = { ...routePack, craftPlans: [] };
   await page.goto("/");
   await page.locator("#build-import").fill(syntheticBuild);
   await page.getByRole("button", { name: "Review import" }).click();
@@ -317,7 +378,7 @@ test("selected route step reveals its full action at the 900px minimum width", a
   await page.getByTestId("route-pack-input").setInputFiles({
     name: "playwright-ui-fixture.json",
     mimeType: "application/json",
-    buffer: Buffer.from(JSON.stringify(routePack)),
+    buffer: Buffer.from(JSON.stringify(packWithoutCraftPlan)),
   });
 
   await page.setViewportSize({ width: 900, height: 700 });
@@ -373,6 +434,8 @@ test("selected route step reveals its full action at the 900px minimum width", a
     buffer: Buffer.from(JSON.stringify(routePack)),
   });
   await expect(page.getByRole("status").filter({ hasText: "Loaded Playwright UI fixture for PoE 3.29.3b" })).toBeVisible();
+  await expect(craftingStep.locator(".route-status")).toHaveText("Needs your data");
+  await expect(craftingEntry.getByRole("button", { name: "Import reviewed guide" })).toHaveCount(0);
   await page.getByRole("button", { name: "Dismiss notification" }).click();
   await craftingStep.evaluate((element) => element.scrollIntoView({ block: "start" }));
   await expect(craftingStep).toBeInViewport();
