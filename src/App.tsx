@@ -72,6 +72,7 @@ import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_L
 import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
 import pohxRfChiefRoutePackData from "../data/packs/pohx-rf-chief-3.29.json";
 import thySrsGuardianRoutePackData from "../data/packs/thy-srs-guardian-3.29.json";
+import pathOfChoresLuminaryRoutePackData from "../data/packs/path-of-chores-luminary-3.29.json";
 import { Modal } from "./components/Modal";
 import { PriorityTable, type PriorityRow } from "./components/PriorityTable";
 import { goalsForBuilds, SAMPLE_BUILD_SET } from "./demo-data";
@@ -120,6 +121,7 @@ type PendingBuildImport = {
 const GITHUB_ISSUES_URL = "https://github.com/botelhodylan/ssf-companion/issues";
 const BUILT_IN_POHX_RF_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pohxRfChiefRoutePackData));
 const BUILT_IN_THY_SRS_GUARDIAN_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(thySrsGuardianRoutePackData));
+const BUILT_IN_PATH_OF_CHORES_LUMINARY_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pathOfChoresLuminaryRoutePackData));
 
 const STORAGE = {
   leagues: "ssf-companion:leagues:v1",
@@ -469,9 +471,12 @@ export default function App() {
     : [];
   const canLoadPohxRfRoute = Boolean(selectedBuild && progressionPlansForBuild(selectedBuild, BUILT_IN_POHX_RF_ROUTE_PACK).length);
   const canLoadThySrsGuardianRoute = Boolean(selectedBuild && progressionPlansForBuild(selectedBuild, BUILT_IN_THY_SRS_GUARDIAN_ROUTE_PACK).length);
-  const matchingBuiltInGuideLabel = canLoadPohxRfRoute
-    ? "Pohx Righteous Fire"
-    : canLoadThySrsGuardianRoute
+  const canLoadPathOfChoresLuminaryRoute = Boolean(selectedBuild && progressionPlansForBuild(selectedBuild, BUILT_IN_PATH_OF_CHORES_LUMINARY_ROUTE_PACK).length);
+  const matchingBuiltInGuideLabel = canLoadPathOfChoresLuminaryRoute
+    ? "Path of Chores Luminary"
+    : canLoadPohxRfRoute
+      ? "Pohx Righteous Fire"
+      : canLoadThySrsGuardianRoute
       ? "Thy's SRS Guardian"
       : undefined;
   const currentStage = selectedCharacter?.progressionStage ?? progressionOverride;
@@ -555,6 +560,7 @@ export default function App() {
     if (!selectedRouteStep?.knowledgePlan) return [];
     const referencedSourceIds = new Set([
       ...(selectedRouteStep.knowledgePlan.craftEstimate?.sourceIds ?? []),
+      ...(selectedRouteStep.knowledgePlan.routeEstimate?.sourceIds ?? []),
       ...(selectedRouteStep.knowledgePlan.farmYieldSamples?.flatMap((sample) => sample.sourceIds) ?? []),
     ]);
     const sources = new globalThis.Map<string, { id: string; title: string; url: string }>();
@@ -1106,8 +1112,18 @@ export default function App() {
     notify("Thy's 3.29 SRS Guardian guide checkpoints and activity profiles loaded.");
   }
 
+  function loadBuiltInPathOfChoresLuminaryRoutePack() {
+    if (!canLoadPathOfChoresLuminaryRoute) {
+      notify("Import a Scion · Luminary build with Flame Link in its active skill set to use this route.");
+      return;
+    }
+    setRouteKnowledgePack(BUILT_IN_PATH_OF_CHORES_LUMINARY_ROUTE_PACK);
+    notify("Path of Chores 3.29 Luminary guide data loaded (partial).");
+  }
+
   function loadMatchingBuiltInGuidePack() {
-    if (canLoadPohxRfRoute) loadBuiltInPohxRfRoutePack();
+    if (canLoadPathOfChoresLuminaryRoute) loadBuiltInPathOfChoresLuminaryRoutePack();
+    else if (canLoadPohxRfRoute) loadBuiltInPohxRfRoutePack();
     else if (canLoadThySrsGuardianRoute) loadBuiltInThySrsGuardianRoutePack();
     else routeKnowledgePackFileInputRef.current?.click();
   }
@@ -2404,6 +2420,7 @@ export default function App() {
                           key={`${selectedRouteStep.id}-quantitative-evidence`}
                           farmYieldSamples={selectedRouteStep.knowledgePlan.farmYieldSamples}
                           craftEstimate={selectedRouteStep.knowledgePlan.craftEstimate}
+                          routeEstimate={selectedRouteStep.knowledgePlan.routeEstimate}
                           ownedAttemptBudget={craftOwnedAttemptBudget}
                           packContentVersion={selectedRouteStep.knowledgePlan.packContentVersion}
                           sources={quantitativeEvidenceSources}
@@ -2602,11 +2619,12 @@ export default function App() {
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">REVIEWED GUIDE DATA</span>
                   <strong>Build-matched PoE 1 guide profiles</strong>
-                  <p>Load bundled, source-linked 3.29 route data for a matching Pohx RF Chieftain or Thy SRS Guardian build, or import another reviewed guide. The SRS guide adds separate 2- and 4-Voidstone checkpoints, with PoB-comparable facts kept apart from in-game checks.</p>
+                  <p>Load bundled, source-linked 3.29 route data for a matching Pohx RF Chieftain, Thy SRS Guardian, or Path of Chores Luminary build, or import another reviewed guide. The profiles include partial campaign guidance, separate source-reported milestones, and item-specific SSF routes.</p>
                 </div>
                 <div className="route-tree-data-controls">
                   <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInThySrsGuardianRoutePack} disabled={!canLoadThySrsGuardianRoute}>Load Thy SRS Guardian 3.29 guide data</button>
+                  <button className="button button-outline" type="button" onClick={loadBuiltInPathOfChoresLuminaryRoutePack} disabled={!canLoadPathOfChoresLuminaryRoute}>Load Path of Chores Luminary 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={() => routeKnowledgePackFileInputRef.current?.click()}>Import route data</button>
                   {routeKnowledgePack && (
                     <div className="route-tree-data-status" role="status">
@@ -2616,7 +2634,7 @@ export default function App() {
                   )}
                 </div>
                 <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-                <p className="route-tree-data-note">Pohx RF provides partial campaign and early-Atlas guidance. Thy's SRS profile compares selected guide conditions with imported PoB fields, and marks Voidstone progress and spectre setup for in-game review. These packs do not cover every build or activity; each loaded path matches class, ascendancy, and main skill and links to its source.</p>
+                <p className="route-tree-data-note">Pohx RF provides partial campaign and early-Atlas guidance. Thy's SRS profile compares selected guide conditions with imported PoB fields, and marks Voidstone progress and spectre setup for in-game review. Path of Chores adds a Luminary level-41 Nycta's Lantern checkpoint and sourced routes for Nycta's Lantern and Enmity's Embrace. These partial packs do not cover every build or activity; each path matches its class and ascendancy, plus its main skill or required active gem names, and links to its source.</p>
               </section>
             </section>
           </>

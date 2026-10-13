@@ -400,6 +400,14 @@ describe("buildProgressionRoute", () => {
           conditions: ["Fixture only."],
           sourceIds: ["wiki"],
         }],
+        estimate: {
+          method: "source_reported",
+          targetOutcome: "Synthetic unique; not game data.",
+          attemptDefinition: "One synthetic encounter.",
+          probability: 0.08,
+          assumptions: ["Synthetic source claim.", "Independent equivalent attempts."],
+          sourceIds: ["wiki"],
+        },
         sourceIds: ["wiki"],
       }],
       craftPlans: [{
@@ -457,6 +465,7 @@ describe("buildProgressionRoute", () => {
         heading: "Collect the card set",
         packContentVersion: "3.28.0",
         farmYieldSamples: [{ outcome: "Synthetic card sample; not game data.", sampleSize: 80, mode: "unknown" }],
+        routeEstimate: { method: "source_reported", probability: 0.08, targetOutcome: "Synthetic unique; not game data." },
         atlasTreeName: "Card Atlas",
         atlasNodeNames: ["Card Chance"],
         atlasShareUrl: "https://www.pathofexile.com/atlas-skill-tree/AAAABgAAAfdPAAA=",

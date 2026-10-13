@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ExternalLink } from "lucide-react";
-import type { Poe1CraftEstimate, Poe1FarmYieldSample } from "../core/poe1-route-pack";
+import type { Poe1CraftEstimate, Poe1FarmYieldSample, Poe1RouteEstimate } from "../core/poe1-route-pack";
 import { averageAttemptsPerSuccess, probabilityAtLeastOne, wilsonScoreInterval } from "../core/statistical-estimates";
 
 export interface QuantitativeEvidenceSource {
@@ -12,6 +12,7 @@ export interface QuantitativeEvidenceSource {
 interface RouteQuantitativeEvidenceProps {
   readonly farmYieldSamples?: readonly Poe1FarmYieldSample[];
   readonly craftEstimate?: Poe1CraftEstimate;
+  readonly routeEstimate?: Poe1RouteEstimate;
   /** Exact attempt count derived only from a complete saved stash snapshot. */
   readonly ownedAttemptBudget?: number;
   readonly packContentVersion?: string;
@@ -169,15 +170,76 @@ function CraftEstimateCard({
   );
 }
 
+function SourceReportedRouteEstimateCard({
+  estimate,
+  packContentVersion,
+  sources,
+  onOpenSource,
+}: {
+  readonly estimate: Poe1RouteEstimate;
+  readonly packContentVersion?: string;
+  readonly sources: readonly QuantitativeEvidenceSource[];
+  readonly onOpenSource: (url: string) => void;
+}) {
+  const [attemptBudgetInput, setAttemptBudgetInput] = useState<string>();
+  const attemptBudgetText = attemptBudgetInput ?? "1";
+  const attemptBudget = Number(attemptBudgetText);
+  const validAttemptBudget = Number.isSafeInteger(attemptBudget) && attemptBudget >= 0;
+  const chanceWithinBudget = validAttemptBudget ? probabilityAtLeastOne(estimate.probability, attemptBudget) : undefined;
+  const averageAttempts = averageAttemptsPerSuccess(estimate.probability);
+
+  return (
+    <article className="route-quantitative-card" aria-label="Source-reported route estimate">
+      <span className="route-quantitative-kind">Source-reported rate</span>
+      <h4>{estimate.targetOutcome}</h4>
+      <p><b>Chance per attempt:</b> {percentText(estimate.probability)}</p>
+      <p><b>Attempt:</b> {estimate.attemptDefinition}</p>
+      <div className="route-attempt-calculator">
+        <label htmlFor="route-source-estimate-attempt-budget">Attempts in your scenario</label>
+        <input
+          id="route-source-estimate-attempt-budget"
+          aria-describedby="route-source-estimate-attempt-help"
+          aria-invalid={!validAttemptBudget}
+          type="number"
+          min={0}
+          step={1}
+          value={attemptBudgetText}
+          onChange={(event) => setAttemptBudgetInput(event.currentTarget.value)}
+        />
+        <p id="route-source-estimate-attempt-help" className="route-quantitative-note">
+          Enter how many equivalent encounters you want to estimate.
+        </p>
+      </div>
+      {!validAttemptBudget ? (
+        <p className="route-attempt-error" role="alert">Enter a non-negative whole number.</p>
+      ) : (
+        <div className="route-attempt-result" aria-live="polite">
+          <p><b>Estimated chance in {attemptBudget} {attemptBudget === 1 ? "attempt" : "attempts"}:</b> {percentText(chanceWithinBudget!)}</p>
+          {averageAttempts !== undefined && (
+            <p><b>Estimated average attempts per success:</b> {numberText(averageAttempts)}</p>
+          )}
+        </div>
+      )}
+      {packContentVersion && <p><b>Pack patch:</b> PoE {packContentVersion}</p>}
+      <div>
+        <b>Assumptions</b>
+        <ul>{estimate.assumptions.map((assumption, index) => <li key={`${assumption}-${index}`}>{assumption}</li>)}</ul>
+      </div>
+      {sourceLinks(estimate.sourceIds, sources, onOpenSource)}
+    </article>
+  );
+}
+
 export function RouteQuantitativeEvidence({
   farmYieldSamples = [],
   craftEstimate,
+  routeEstimate,
   ownedAttemptBudget,
   packContentVersion,
   sources,
   onOpenSource,
 }: RouteQuantitativeEvidenceProps) {
-  if (!farmYieldSamples.length && !craftEstimate) return null;
+  if (!farmYieldSamples.length && !craftEstimate && !routeEstimate) return null;
 
   return (
     <section className="route-quantitative-evidence" aria-label="Quantitative route evidence">
@@ -186,6 +248,14 @@ export function RouteQuantitativeEvidence({
         <CraftEstimateCard
           estimate={craftEstimate}
           ownedAttemptBudget={ownedAttemptBudget}
+          packContentVersion={packContentVersion}
+          sources={sources}
+          onOpenSource={onOpenSource}
+        />
+      )}
+      {routeEstimate && (
+        <SourceReportedRouteEstimateCard
+          estimate={routeEstimate}
           packContentVersion={packContentVersion}
           sources={sources}
           onOpenSource={onOpenSource}

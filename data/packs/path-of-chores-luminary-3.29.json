@@ -1,0 +1,134 @@
+{
+  "schemaVersion": 1,
+  "game": "poe1",
+  "id": "path-of-chores-luminary-3.29-partial",
+  "name": "Path of Chores Luminary 3.29 guide data (partial)",
+  "contentVersion": "3.29",
+  "sources": [
+    {
+      "id": "pathofchores-luminary-guide",
+      "title": "Path of Chores: SSF Luminary bot build guide",
+      "url": "https://docs.google.com/document/d/1ssZKi-RZm29n53LDat-T5xxuRsJk6uPc/edit?usp=sharing",
+      "checkedOn": "2026-10-13"
+    }
+  ],
+  "acquisitionRoutes": [
+    {
+      "id": "nyctas-lantern-level-41-gamble",
+      "match": { "itemNames": ["Nycta's Lantern"] },
+      "stage": "campaign",
+      "method": "gambling",
+      "title": "Level-41 Sceptre gamble",
+      "steps": [
+        "At level 41, use gold from Charts and Voyages to gamble for a Sceptre and look for Nycta's Lantern.",
+        "If it does not appear, keep the build on its cited rare or unique alternatives and target the card route after entering maps."
+      ],
+      "sourceIds": ["pathofchores-luminary-guide"]
+    },
+    {
+      "id": "nyctas-lantern-light-and-truth",
+      "match": { "itemNames": ["Nycta's Lantern"] },
+      "stage": "early_mapping",
+      "method": "divination_card",
+      "title": "Farm Light and Truth in Palace or Ivory Temple",
+      "steps": [
+        "The guide lists Palace (natural Tier 9) and Ivory Temple (natural Tier 13) as Light and Truth farming options, preferring Ivory Temple's layout.",
+        "Use the guide's first Atlas-tree notes for its divination-card focus and add the card to the loot filter."
+      ],
+      "sourceIds": ["pathofchores-luminary-guide"]
+    },
+    {
+      "id": "enmitys-embrace-incarnation-of-fear",
+      "match": { "itemNames": ["Enmity's Embrace"] },
+      "stage": "endgame",
+      "method": "boss",
+      "title": "Target Memory of Trauma and defeat Incarnation of Fear",
+      "steps": [
+        "Use the guide's second Atlas-tree strategy to target Memory of Trauma, then defeat Incarnation of Fear.",
+        "The author describes Enmity's Embrace as an endgame goal and reports reaching four Voidstones without it; keep the merc's listed alternatives while farming."
+      ],
+      "estimate": {
+        "method": "source_reported",
+        "targetOutcome": "Enmity's Embrace drop",
+        "attemptDefinition": "One Incarnation of Fear encounter defeated.",
+        "probability": 0.08,
+        "assumptions": [
+          "The creator reports an 8% drop chance per Incarnation of Fear encounter; the guide does not provide a sample size or calculation method.",
+          "The multi-attempt estimate treats attempts as independent and equally eligible with the same source-reported chance."
+        ],
+        "sourceIds": ["pathofchores-luminary-guide"]
+      },
+      "sourceIds": ["pathofchores-luminary-guide"]
+    }
+  ],
+  "craftPlans": [],
+  "mechanicPlans": [],
+  "progressionPlans": [
+    {
+      "id": "luminary-flame-link-route",
+      "name": "Path of Chores Luminary · 3.29 progression references (partial)",
+      "match": {
+        "className": "Scion",
+        "ascendancy": "Luminary",
+        "requiredSkillNames": ["Flame Link"]
+      },
+      "checkpoints": [
+        {
+          "id": "nyctas-lantern-level-41",
+          "level": 41,
+          "title": "Level-41 Sceptre gamble",
+          "objective": "Try for Nycta's Lantern while keeping the guide's rare and unique alternatives available.",
+          "steps": [
+            "Use gold earned from Charts and Voyages to gamble for a Sceptre and look for Nycta's Lantern.",
+            "If it does not appear, continue with a usable rare or the guide's other cited options; target Light and Truth cards in Palace or Ivory Temple after reaching maps.",
+            "Treat this as one sourced checkpoint, not a complete campaign leveling route."
+          ],
+          "sourceIds": ["pathofchores-luminary-guide"]
+        }
+      ],
+      "coverage": [
+        {
+          "id": "level-41-gamble",
+          "domain": "gear",
+          "scope": { "fromLevel": 41, "toLevel": 41 },
+          "support": "in_app_steps",
+          "summary": "One level-41 Sceptre gamble checkpoint; it is not a full campaign gear route.",
+          "sourceIds": ["pathofchores-luminary-guide"]
+        },
+        {
+          "id": "gem-setup-references",
+          "domain": "skill_setup",
+          "scope": { "stages": ["campaign", "early_mapping", "atlas", "endgame"] },
+          "support": "source_reference",
+          "summary": "The source describes Flame Link and mercenary skill setups; they are not yet encoded as in-app checkpoints.",
+          "sourceIds": ["pathofchores-luminary-guide"]
+        },
+        {
+          "id": "target-item-routes",
+          "domain": "farming",
+          "scope": { "stages": ["campaign", "early_mapping", "endgame"] },
+          "support": "in_app_steps",
+          "summary": "Specific Nycta's Lantern and Enmity's Embrace routes only; other gear upgrades and farm loops remain uncovered.",
+          "sourceIds": ["pathofchores-luminary-guide"]
+        },
+        {
+          "id": "atlas-strategy-reference",
+          "domain": "atlas",
+          "scope": { "stages": ["early_mapping", "endgame"] },
+          "support": "source_reference",
+          "summary": "The guide contains Atlas-tree alternatives; their node-by-node strategies are not yet encoded in this pack.",
+          "sourceIds": ["pathofchores-luminary-guide"]
+        },
+        {
+          "id": "readiness-reference",
+          "domain": "boss_readiness",
+          "scope": { "stages": ["atlas", "endgame"] },
+          "support": "source_reference",
+          "summary": "The guide reports its own two- and four-Voidstone and Uber outcomes; those are creator observations, not readiness checks for this build snapshot.",
+          "sourceIds": ["pathofchores-luminary-guide"]
+        }
+      ],
+      "atlasStrategies": []
+    }
+  ]
+}

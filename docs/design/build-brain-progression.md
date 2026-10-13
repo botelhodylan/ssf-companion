@@ -100,9 +100,11 @@ Use Path of Building calculations where practical instead of rebuilding a second
 - If data is incomplete, still show a source-backed range or community estimate with its method and date when available. If no evidence exists, let the player supply an estimate or show “not estimated” for that one calculation; do not bury the whole route in disclaimers.
 - The UI's first slice is the repeat-attempt calculator in `RouteQuantitativeEvidence`. It transforms an imported probability/simulation into a cumulative chance and can prefill attempts from a complete local stash snapshot. It does not yet derive the base probability from modifier data.
 
-### First source-profile implementation
+### First source-profile implementations
 
 The bundled Thy SRS Guardian 3.29 profile distinguishes the guide's reported level-90/five-link 2-Voidstone checkpoint from the guide-stated 4-Voidstone conditions. The route compares saved ACTIVE PoB level and main-skill support facts/quality with those source claims. Boss progress and selected spectre bodies remain player checks. This establishes the source-claim versus imported-build contract; it does not assess damage, defense, sustain, map modifiers, comfort, or a boss kill.
+
+The bundled Path of Chores Luminary profile tests a different part of the brain: match on Scion/Luminary and enabled Flame Link, expose one source-backed level-41 gear checkpoint, and connect exact item goals to Nycta's Lantern and Enmity's Embrace SSF routes. For the latter, the app computes a cumulative chance from the guide's source-reported 8% per Incarnation of Fear attempt. The guide supplies no sample size or calculation method, so this remains a source-reported estimate with an explicit equivalent-independent-attempt assumption. The plan does not infer why a player's build is weak, compare comfort, or claim complete Luminary coverage.
 
 ### Public guide ingestion
 
@@ -144,7 +146,7 @@ Use a small formative study with newer and experienced SSF players. Give each pa
 
 1. **Estimate UX (implemented):** calculate cumulative odds from a supplied per-attempt probability or simulation, carry the simulation interval through, allow a player budget, and use complete local stash materials to prefill when possible. Deriving the underlying probability from game data remains future work.
 2. **First activity profile (implemented):** keep the SRS Guardian guide's 2-Voidstone checkpoint separate from its 4-Voidstone conditions, compare only supported ACTIVE PoB facts, and label unobservable checks for player review.
-3. **Expand 3.29 source profiles:** structure additional SSF guides such as Luminary and a gear-transition guide; add map tiers, named boss goals, Atlas/farm loops, mod exclusions, and source update history. Keep each profile's patch and evidence scope explicit.
+3. **Expand 3.29 source profiles:** structure additional SSF guides such as gear-transition routes; add map tiers, named boss goals, Atlas/farm loops, mod exclusions, and source update history. Keep each profile's patch and evidence scope explicit. The first Luminary slice establishes active skill-name selectors and source-reported acquisition chances; it is not a full-build diagnosis yet.
 4. **Patch-data adapter:** fetch or import a patch-pinned public game-data snapshot without sending player data. Resolve item lines to zero/one/multiple affix candidates; keep rights, source hash, and review state in the record.
 5. **PoB calculation adapter (first vertical slice implemented):** pin Path of Building Community v2.67.2, call its supported headless wrapper locally, pass XML through standard input, and retain only a compact versioned set of summary metrics. A panel can compare two saved setups without declaring one better. This official release includes PoE 3.29 support. The current Windows preview does not bundle the engine; licensing/runtime packaging and comparison against representative GUI builds remain release gates. See [`pob-calculation-adapter.md`](../pob-calculation-adapter.md). Next, broaden mechanic-specific outputs and use them only inside exact activity profiles.
 6. **Craft simulation:** model a small validated set of common SSF recipes against the patch snapshot; compare exact calculation/simulation outputs with Craft of Exile as an independent reference. Expand only after regression examples are reviewed.

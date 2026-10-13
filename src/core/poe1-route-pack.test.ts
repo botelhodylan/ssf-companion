@@ -7,7 +7,7 @@ const SOURCE = { id: "wiki", title: "PoE Wiki guide", url: "https://example.org/
 type TestMatch = { itemNames?: string[]; baseTypes?: string[]; anyTags?: string[] };
 type TestAcquisitionRoute = {
   id: string; match: TestMatch; stage: string; method: string; title: string; steps: string[];
-  atlasTreeName?: string; atlasNodeNames?: string[]; atlasShareUrl?: string; mechanicPlanId?: string; yieldSamples?: Array<Record<string, unknown>>; sourceIds: string[];
+  atlasTreeName?: string; atlasNodeNames?: string[]; atlasShareUrl?: string; mechanicPlanId?: string; yieldSamples?: Array<Record<string, unknown>>; estimate?: Record<string, unknown>; sourceIds: string[];
 };
 type TestCraftPlan = {
   id: string; match: TestMatch; stage: string; title: string; baseType: string; requiredItemLevel?: number;
@@ -220,6 +220,55 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
   });
 
+  it("matches the bundled Luminary route only when Flame Link is in the active skill set", () => {
+    const source = readFileSync(new URL("../../data/packs/path-of-chores-luminary-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const build: BuildManifest = {
+      schemaVersion: 1,
+      game: "poe1",
+      id: "luminary-fixture",
+      name: "Luminary fixture",
+      className: "Scion",
+      ascendancy: "Luminary",
+      role: "NEXT",
+      progressionStage: "campaign",
+      source: { kind: "pob_code", importState: "complete" },
+      skills: {
+        mainSkillName: "Animate Guardian of Smiting",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: [],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Animate Guardian of Smiting",
+          supportGemNames: [],
+          gems: [
+            { name: "Animate Guardian of Smiting", role: "other", enabled: true },
+            { name: "Flame Link", role: "other", enabled: true },
+          ],
+        }],
+      },
+      itemGoals: [],
+    };
+
+    expect(pack.progressionPlans[0]).toMatchObject({
+      id: "luminary-flame-link-route",
+      match: { className: "Scion", ascendancy: "Luminary", requiredSkillNames: ["Flame Link"] },
+      checkpoints: [{ level: 41, id: "nyctas-lantern-level-41" }],
+    });
+    expect(progressionPlansForBuild(build, pack).map((plan) => plan.id)).toEqual(["luminary-flame-link-route"]);
+    expect(progressionPlansForBuild({
+      ...build,
+      skills: { ...build.skills!, groups: [{ ...build.skills!.groups[0], gems: build.skills!.groups[0].gems.map((gem) => ({ ...gem, enabled: false })) }] },
+    }, pack)).toEqual([]);
+
+    const enmityGoal: ItemGoal = { id: "enmity-goal", kind: "equip", priority: 5, match: { itemNames: ["Enmity’s Embrace"] } };
+    expect(acquisitionRoutesForGoal(enmityGoal, pack)).toMatchObject([{
+      id: "enmitys-embrace-incarnation-of-fear",
+      estimate: { method: "source_reported", probability: 0.08, sourceIds: ["pathofchores-luminary-guide"] },
+    }]);
+  });
+
   it("rejects readiness profiles with unsupported activities, thresholds, or unknown source IDs", () => {
     const plan = {
       id: "minion-plan",
@@ -368,7 +417,7 @@ describe("PoE 1 route knowledge packs", () => {
     expect(() => parsePoe1RouteKnowledgePack(serialize({
       ...VALID_PACK,
       progressionPlans: [{ ...progressionPlan, match: {} }],
-    }))).toThrow(/needs a className, ascendancy, or mainSkillName/);
+    }))).toThrow(/needs a className, ascendancy, mainSkillName/);
     expect(() => parsePoe1RouteKnowledgePack(serialize({
       ...VALID_PACK,
       progressionPlans: [{ ...progressionPlan, checkpoints: [checkpoint, { ...checkpoint, id: "level-35", level: 35 }] }],
@@ -396,6 +445,35 @@ describe("PoE 1 route knowledge packs", () => {
     expect(() => parsePoe1RouteKnowledgePack(serialize(value))).toThrow(/not declared in sources/);
   });
 
+  it("validates a source-reported acquisition chance and its evidence", () => {
+    const routeEstimate = {
+      method: "source_reported",
+      targetOutcome: "Fixture unique",
+      attemptDefinition: "One synthetic encounter.",
+      probability: 0.08,
+      assumptions: ["Synthetic fixture only."],
+      sourceIds: ["wiki"],
+    };
+    const valid = structuredClone(VALID_PACK);
+    valid.acquisitionRoutes[0].method = "gambling";
+    valid.acquisitionRoutes[0].estimate = routeEstimate;
+    expect(parsePoe1RouteKnowledgePack(serialize(valid)).acquisitionRoutes[0]).toMatchObject({
+      method: "gambling",
+      estimate: routeEstimate,
+    });
+
+    for (const invalidEstimate of [
+      { ...routeEstimate, method: "calculated" },
+      { ...routeEstimate, probability: 1.01 },
+      { ...routeEstimate, assumptions: [] },
+      { ...routeEstimate, sourceIds: ["missing"] },
+    ]) {
+      const invalid = structuredClone(VALID_PACK);
+      invalid.acquisitionRoutes[0].estimate = invalidEstimate;
+      expect(() => parsePoe1RouteKnowledgePack(serialize(invalid))).toThrow();
+    }
+  });
+
   it("preserves patch-scoped farm samples and craft calculations or simulations", () => {
     const value = structuredClone(VALID_PACK);
     value.acquisitionRoutes[0].yieldSamples = [{
@@ -415,6 +493,14 @@ describe("PoE 1 route knowledge packs", () => {
       observedOn: "2026-10-13",
       sourceIds: ["wiki"],
     }];
+    value.acquisitionRoutes[0].estimate = {
+      method: "source_reported",
+      targetOutcome: "Fixture unique",
+      attemptDefinition: "One synthetic encounter.",
+      probability: 0.08,
+      assumptions: ["Synthetic assumption.", "Treat attempts as independent."],
+      sourceIds: ["wiki"],
+    };
     value.craftPlans[0].estimate = {
       method: "simulation",
       targetOutcome: "Fixture craft result",
@@ -433,6 +519,11 @@ describe("PoE 1 route knowledge packs", () => {
       sampleSize: 80,
       mode: "ssf",
       patchVersion: "3.29.3b",
+    });
+    expect(pack.acquisitionRoutes[0].estimate).toMatchObject({
+      method: "source_reported",
+      probability: 0.08,
+      assumptions: ["Synthetic assumption.", "Treat attempts as independent."],
     });
     expect(pack.craftPlans[0].estimate).toMatchObject({ method: "simulation", successes: 8, trials: 1_000 });
 
