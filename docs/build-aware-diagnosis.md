@@ -19,6 +19,10 @@ When a matched local route pack includes activity profiles, the player can choos
 
 This makes one specific content goal the question being answered; it does not turn the profile into an aggregate readiness score or claim that matching checks guarantee comfort or success. A selected profile only covers checks that the loaded guide supplies, and readiness breadth remains limited by reviewed guide data.
 
+### Compare the current build with the selected target
+
+When the route is showing a separate NEXT or INTERESTED PoB, the activity profile shows each comparable check for both saved setups. The ACTIVE result remains the current-build input to route diagnosis; the target result shows whether that imported setup meets the same source check. Each side names its role and snapshot evidence, and missing fields remain unassessed. Player checks do not get duplicated as if the target PoB could answer them. This comparison does not rate the target as an upgrade or replace the existing route-action rules.
+
 The Pohx RF Chieftain 3.29 pack adds a T16 guide-reference profile, not a T16 readiness verdict. It compares the guide's 7,000+ Life reference only when a saved ACTIVE PoB calculation snapshot reports Life, and otherwise leaves that check unassessed. Its other listed defense layers and map-mod cautions require player review; a below Life value has no linked correction route yet. This is a narrow first step toward activity-specific defensive evidence, not a comfort guarantee.
 
 ### Confirmed issue: repeated target gear

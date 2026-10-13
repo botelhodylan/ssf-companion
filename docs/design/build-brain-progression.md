@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, and one T16 RF defense reference compared with saved PoB Life are implemented. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, and separate ACTIVE-versus-target activity-check comparisons are implemented. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -90,6 +90,15 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **Placement:** Put a native activity selector above the build-specific guide checks. Show only the chosen profile while selected; retain the all-profiles view when no target is chosen.
 - **Interpretation:** Remember the choice locally per build, guide pack version, and progression variant. A below check steers diagnosis only through an exact linked route-pack action. Missing facts become data needs; an unlinked gap stays uncovered. A target is not an aggregate readiness score or a guarantee of comfort.
 - **Acceptance:** Changing the target updates the diagnosis, direct remediation opens the linked route step, clearing the target restores the generic route focus and all profiles, and the choice is isolated from other builds or guide variants.
+
+### Current implementation slice — current and target activity evidence
+
+- **Gap observed:** A selected route plan is matched to the NEXT/INTERESTED PoB, but its activity checks reported only the ACTIVE setup. Players could not tell whether the imported target itself met the guide's same cited criteria.
+- **User need:** Compare the current setup with the selected target against one named source check without confusing either with live game state.
+- **Scope:** Keep the ACTIVE check as the input to the existing route diagnosis. When a separate NEXT or INTERESTED build is selected, independently evaluate comparable level, gem, and saved PoB check facts for that target and show both role-labeled results together.
+- **Interpretation:** Target comparisons are saved setup observations. They do not become current character evidence, fulfill in-game player checks, declare an upgrade, or override the route's ACTIVE-based remediation behavior. Missing or unsupported target facts remain not assessed.
+- **Acceptance:** A target that meets a check can be distinguished from an ACTIVE setup below it; the reverse is also clear; no duplicate target result appears when the ACTIVE build itself is selected; player checks remain singular; the extra row fits desktop and the 900px minimum width.
+- **Implementation status:** Implemented for guide activity profiles. Broader checks still require patch-scoped evidence, and no player study has validated the wording.
 
 ### Core journey
 

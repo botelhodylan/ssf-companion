@@ -94,7 +94,13 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                   <h3>{profile.title}</h3>
                 </div>
                 <span className="route-readiness-comparison">
-                  {profile.comparedWith === "active_build_snapshot" ? "Compared with ACTIVE build" : "No ACTIVE build to compare"}
+                  {profile.comparedWith === "active_build_snapshot"
+                    ? profile.targetBuild
+                      ? `Comparing ACTIVE and ${profile.targetBuild.role} target`
+                      : "Compared with ACTIVE build"
+                    : profile.targetBuild
+                      ? `No ACTIVE build · comparing ${profile.targetBuild.role} target`
+                      : "No ACTIVE build to compare"}
                 </span>
               </div>
               <p className="route-readiness-summary">{profile.summary}</p>
@@ -103,10 +109,28 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                   const linkedSteps = check.status === "below" ? relatedRouteStepsForCheck(check, routeSteps) : [];
                   return (
                     <li className={`route-readiness-check route-readiness-check-${check.status}`} key={check.id}>
-                      <span className="route-readiness-check-status">{STATUS_LABELS[check.status]}</span>
+                      <div className="route-readiness-check-statuses">
+                        <div className="route-readiness-check-status-row">
+                          {check.status !== "player_check" && <span className="route-readiness-check-subject">ACTIVE build</span>}
+                          <span className={`route-readiness-check-status route-readiness-check-status-${check.status}`}>
+                            {STATUS_LABELS[check.status]}
+                          </span>
+                        </div>
+                        {check.targetComparison && (
+                          <div className="route-readiness-check-status-row">
+                            <span className="route-readiness-check-subject">Target {check.targetComparison.role} · {check.targetComparison.buildName}</span>
+                            <span className={`route-readiness-check-status route-readiness-check-status-${check.targetComparison.status}`}>
+                              {STATUS_LABELS[check.targetComparison.status]}
+                            </span>
+                          </div>
+                        )}
+                      </div>
                       <div className="route-readiness-check-copy">
                         <strong>{check.label}</strong>
                         {check.observedText && <span>{check.observedText}</span>}
+                        {check.targetComparison?.observedText && (
+                          <span className="route-readiness-target-comparison-text">{check.targetComparison.observedText}</span>
+                        )}
                         {check.rationale && <small>{check.rationale}</small>}
                         {check.status === "below" && (
                           <div className="route-readiness-gap-routes">

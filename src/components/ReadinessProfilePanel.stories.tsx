@@ -85,6 +85,17 @@ const activeBuildWithCalculation: BuildManifest = {
   },
 };
 
+const nextBuildWithCalculation: BuildManifest = {
+  ...activeBuildWithCalculation,
+  id: "synthetic-next",
+  name: "Synthetic target build",
+  role: "NEXT",
+  calculationSnapshot: {
+    ...activeBuildWithCalculation.calculationSnapshot!,
+    metrics: { life: 5_600 },
+  },
+};
+
 const meta = {
   title: "Route/Guide activity checks",
   component: ReadinessProfilePanel,
@@ -104,6 +115,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const ActiveBuildComparison: Story = {};
+
+export const ActiveAndTargetComparison: Story = {
+  args: { assessments: evaluateReadinessProfiles(profiles, activeBuildWithCalculation, nextBuildWithCalculation) },
+};
 
 export const SelectedActivityTarget: Story = {
   args: { selectedProfileId: "synthetic-four-stone-profile" },

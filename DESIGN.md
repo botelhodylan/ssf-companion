@@ -161,7 +161,7 @@ The minimum supported Electron window is 900px wide. Build at that width without
 
 ## Activity-profile results
 
-Keep every profile scoped to a named build path, activity, and declared PoE patch. Label guide-reported checkpoints separately from guide-stated requirements. Compare only the imported ACTIVE build fields named by each check; show unsupported or missing fields as **Not assessed**, and show conditions outside the import as **Check in game**. Use text status labels alongside semantic colors. Do not combine checks into a universal readiness score or let a guide's checkpoint read as a guarantee of comfort or a boss outcome.
+Keep every profile scoped to a named build path, activity, and declared PoE patch. Label guide-reported checkpoints separately from guide-stated requirements and guide references. Show the ACTIVE result as the current-build comparison; when a separate NEXT or INTERESTED target is selected, show its saved-PoB check beside it with the target role named. Missing data stays **Not assessed**, and conditions outside the import stay **Check in game**. Keep the target comparison separate from the ACTIVE-based diagnosis and route recommendation. Use text status labels alongside semantic colors. Do not combine checks into a universal readiness score or let a guide's checkpoint read as a guarantee of comfort or a boss outcome.
 - In dialogs with constrained height, keep the title and action footer visible while only the dialog content area scrolls.
 - Keep current, complete, waiting, informational, and error states distinguishable without color alone.
 - Preserve the system font bundle locally so the downloadable app does not depend on a network font request.
