@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a deterministic route-diagnosis summary that surfaces the next cited guide checkpoint or highest-priority cited craft/farm step, explains its ranking basis and guide source/declared patch, and identifies missing inputs or uncovered targets. Diagnosis changes and opened route steps are announced separately; PoB comparisons remain observations, not upgrade claims.
 - Make build-checkpoint steps easier to scan: show their guide source beside the recommendation, tell players to enter their current level to find the next checkpoint, and keep full rationale and ordered instructions in the selected-step details.
 - Keep partial route-pack coverage explicit in the collapsed guide summary and shorten the pack-loaded notice.
 - Add a player-entered, session-only current level to the route workspace so fresh level-1 characters can reach their first matching guide checkpoint without creating a saved profile. Label the source, save scope, and validation state explicitly.

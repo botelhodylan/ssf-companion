@@ -1,0 +1,59 @@
+# Build-aware route diagnosis
+
+**Status:** First implementation slice implemented on `feature/build-aware-diagnosis`; route ranking is deterministic and source-bounded
+
+**Audience:** PoE 1 SSF players comparing a current PoB setup with a chosen target build
+**Product promise:** Make the next supported route step easy to find, explain why it is surfaced, and show what prevents stronger guidance.
+
+## Problem
+
+The route page already shows build goals, route steps, evidence, confidence, and missing data. The player still has to infer which step is the useful next move. A numbered route order alone does not say which recommendation is currently supported, and differences between two saved PoB setups do not prove that the target item or setup is an upgrade.
+
+This slice adds a concise diagnosis focus above the route. It prioritizes only guidance already present in the deterministic route. It does not calculate DPS or defenses, estimate farming time or drop odds, or turn an imported PoB into a live character snapshot.
+
+## User context and inputs
+
+The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is a saved setup for comparison and is not a live game read. The route may also use a player-provided level and stage, local league stash and Atlas snapshots, and a local patch-versioned route pack. Each input retains the provenance and limitations already defined by the route engine.
+
+## Journey
+
+1. The player selects a target build and optionally supplies current character, stash, Atlas, and route-guide context.
+2. SSF Companion builds the deterministic route from those facts.
+3. A central **Next route step** panel selects the next available cited action. A matching route-pack checkpoint marked next takes precedence; otherwise, cited crafting or farming steps are ordered by the target's existing goal priority, with route order as the stable tie-breaker.
+4. If no cited action is ready, the panel identifies the highest-priority unresolved goal and says whether personal data, guide data, or both are needed. If a goal has no matching cited route, it says so directly.
+5. The player opens the selected step to review its full instructions, sources, patch scope, confidence, and prerequisites in the existing route details.
+
+## Selection rules and trust
+
+- “Actionable” means the route step has no required data and contains a cited craft/farm plan, or is the next checkpoint from a matching route pack.
+- A source citation means the pack points to a source; the app's pack importer does not establish that the source is accurate or current. Preserve the existing low-confidence label and source-review warning.
+- Never rank an `equipment_comparison` as an upgrade. It compares saved PoB facts only.
+- Never rank a `skill_transition` as ready to execute without current socket/gem facts and reviewed acquisition data.
+- Do not present an unavailable route as zero progress, a completed build, or a farming recommendation.
+- Do not estimate build value, expected outcome, probability, or time. This is route focus, not an optimizer.
+- Selection must be deterministic: next cited progression checkpoint first; then goal priority descending; then existing route order; stable step ID as final tie-breaker.
+
+## Screen behavior
+
+The panel sits between route context and the route list. It has one clear title, the selected step, its route confidence, a short ranking reason, the guide source and declared PoE patch when a guide-backed action is selected, a text status, and an **Open route step** action. Diagnosis changes and step selection use separate polite announcements so opening a step does not repeat the status update. The action selects the corresponding existing route step. The panel uses the active TypeUI tokens and does not add another navigation surface.
+
+States:
+
+- **Action ready:** Show the selected cited route step, its confidence, and why this step is next.
+- **Needs data:** Show the highest-priority relevant step and its first missing requirement; do not label it actionable.
+- **No route coverage:** Name the target and state that no cited in-app acquisition/craft guidance matches it.
+- **No open steps:** Say that no open route steps remain based on supplied data; do not claim the character or build is complete in game.
+- **Empty route:** Explain that the imported build has not produced route steps yet.
+
+## Acceptance criteria
+
+- A player can identify the next available cited step without scanning the full route list.
+- If there is no ready cited step, the panel names the relevant missing input or explicitly identifies the uncovered target.
+- Current/target PoB differences remain observations, not upgrade claims.
+- Source, declared patch, confidence, and missing-data detail are visible in the diagnosis or existing inspector before the player acts.
+- Keyboard selection and screen-reader announcement work; the layout remains usable at the 900px minimum window width.
+- The selection is reproducible for identical route facts and does not depend on hidden account or game data.
+
+## Evidence limits and follow-up research
+
+The route model and current screen provide evidence about what the app can know, but no PoE SSF player session has validated whether this ranking matches player judgment. The next research check should ask SSF players to complete an import → current/target comparison → next-step task and explain whether the selected action and its rationale are trustworthy. Broader build-value calculations remain a later milestone requiring a reviewed PoB calculation/data integration decision.
