@@ -1,6 +1,7 @@
 import type { BuildManifest, BuildSkillGroup, BuildGemFact } from "./types";
-import type { Poe1ReadinessCheck, Poe1ReadinessProfile } from "./poe1-route-pack";
+import type { Poe1ReadinessCheck, Poe1ReadinessProfile, Poe1RouteKnowledgeReference } from "./poe1-route-pack";
 import { formatPobMetric, POB_METRIC_DEFINITIONS } from "./pob-calculation";
+import type { ProgressionRouteStep } from "./progression-route";
 
 export type ReadinessCheckStatus = "matches" | "below" | "not_assessed" | "player_check";
 
@@ -13,6 +14,35 @@ export type ReadinessProfileAssessment = Omit<Poe1ReadinessProfile, "checks"> & 
   readonly comparedWith: "active_build_snapshot" | "no_active_build";
   readonly checks: readonly ReadinessCheckAssessment[];
 };
+
+type ReadinessLinkedRouteStep = Pick<ProgressionRouteStep, "id" | "title" | "routeKnowledgeRef" | "kind" | "status" | "goalId">;
+
+function sameRouteReference(left: Poe1RouteKnowledgeReference, right: Poe1RouteKnowledgeReference): boolean {
+  if (left.type !== right.type || left.id !== right.id) return false;
+  if (left.type === "acquisition_route" || left.type === "craft_plan") return true;
+  return (right.type === "progression_checkpoint" || right.type === "atlas_strategy")
+    && left.progressionPlanId === right.progressionPlanId;
+}
+
+/** Resolve only the exact knowledge-pack actions declared by a readiness check. */
+export function relatedRouteStepsForCheck(
+  check: Pick<Poe1ReadinessCheck, "routeReferences">,
+  routeSteps: readonly ReadinessLinkedRouteStep[],
+): readonly ReadinessLinkedRouteStep[] {
+  const coveredGearGoalIds = new Set(routeSteps.flatMap((step) =>
+    step.kind === "gear_gap" && (step.status === "complete" || step.status === "already_aligned") && step.goalId
+      ? [step.goalId]
+      : [],
+  ));
+  return (check.routeReferences ?? []).flatMap((reference) => {
+    const step = routeSteps.find((candidate) =>
+      candidate.routeKnowledgeRef !== undefined && sameRouteReference(reference, candidate.routeKnowledgeRef),
+    );
+    if (!step || step.status === "complete" || step.status === "already_aligned") return [];
+    if (reference.type === "acquisition_route" && step.goalId && coveredGearGoalIds.has(step.goalId)) return [];
+    return [step];
+  });
+}
 
 function activeMainSkillGroup(build: BuildManifest): BuildSkillGroup | undefined {
   return build.skills?.groups.find((group) => group.isMainSkillGroup)

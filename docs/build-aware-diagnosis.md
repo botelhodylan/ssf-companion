@@ -1,6 +1,6 @@
 # Build-aware route diagnosis
 
-**Status:** `main` contains the single-focus diagnosis and exact acquisition alignment. This slice adds a goal-level ranked gap list, grouped by target and ordered by route availability and explicit build priority.
+**Status:** `main` contains the single-focus diagnosis, exact acquisition alignment, and ranked goal gaps. This slice connects a below source-backed activity check to exact route-pack actions when a curator has linked them.
 
 **Audience:** PoE 1 SSF players comparing a current PoB setup with a chosen target build
 **Product promise:** Make the next supported route step easy to find, explain why it is surfaced, and show what prevents stronger guidance.
@@ -13,6 +13,8 @@ This slice adds a concise diagnosis focus and ranked open-goal list above the ro
 
 The separate PoB calculation panel can display selected PoB Community metrics for imported setups when a local engine is configured. The route diagnosis does not currently use those values to rank goals or claim content readiness. The panel keeps source setup, engine version, and live-character limitations visible.
 
+This follow-up closes one gap between activity checks and the progression route. A route pack may declare exact farm, craft, progression-checkpoint, or Atlas-step references on a readiness check. The importer verifies that each reference exists, route steps retain stable pack-entry identities, and a below check can open the matching materialized step. If no action is linked, or if the referenced action cannot be generated for the selected build's goals or stage, the panel says so instead of fabricating a route. Current bundled activity checks do not yet have corrective-route links; additional reviewed pack content is needed before players see those actions for the bundled profiles.
+
 ## User context and inputs
 
 The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is a saved setup for comparison and is not a live game read. The route may also use a player-provided level and stage, local league stash and Atlas snapshots, and a local patch-versioned route pack. Each input retains the provenance and limitations already defined by the route engine.
@@ -24,6 +26,7 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 3. A central **Next route step** panel selects the next available cited action. A matching route-pack checkpoint marked next takes precedence; otherwise, the highest-priority actionable goal comes first, with route order as the stable tie-breaker.
 4. A **Ranked open build goals** list shows each target once, groups multiple cited steps for the same goal, and separates goals with a ready route from goals waiting on data or guide coverage.
 5. The player opens a goal's route step to review its full instructions, sources, patch scope, confidence, prerequisites, and any supported estimate in the existing route details.
+6. When a saved ACTIVE build is below a guide check, the player can open a route step explicitly linked to that check, or see that the loaded pack does not provide one.
 
 ## Selection rules and trust
 
@@ -67,6 +70,7 @@ States:
 - A target item/base already present in the ACTIVE build is not recommended for duplicate acquisition; its source build and the live-equipment limitation are visible.
 - A cited farming route for a gear goal marked complete or already aligned is not surfaced as an open recommendation; a craft plan for an acquired base and other goals remain eligible.
 - Source, declared patch, confidence, and missing-data detail are visible in the diagnosis or existing inspector before the player acts.
+- A below activity check opens only an exact, importer-validated route-pack reference; an unlinked or unmaterialized route remains an explicit coverage gap.
 - Keyboard selection and screen-reader announcement work; the layout remains usable at the 900px minimum window width.
 - The selection is reproducible for identical route facts and does not depend on hidden account or game data.
 

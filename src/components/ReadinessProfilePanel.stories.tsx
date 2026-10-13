@@ -21,7 +21,7 @@ const profiles: readonly Poe1ReadinessProfile[] = [{
   checks: [
     { id: "six-link", type: "main_skill_support_count_at_least", minimum: 5, label: "Six-link main skill", rationale: "Synthetic requirement.", sourceIds: ["guide"] },
     { id: "quality", type: "main_skill_support_quality_at_least", minimum: 20, label: "Supports at 20% quality", rationale: "Synthetic requirement.", sourceIds: ["guide"] },
-    { id: "life", type: "pob_metric_at_least", metric: "life", minimum: 5200, label: "Saved PoB life threshold", rationale: "Synthetic threshold for visual review only.", sourceIds: ["guide"] },
+    { id: "life", type: "pob_metric_at_least", metric: "life", minimum: 5200, label: "Saved PoB life threshold", rationale: "Synthetic threshold for visual review only.", sourceIds: ["guide"], routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "synthetic-route", id: "t16-checkpoint" }] },
     { id: "manual", type: "player_check", label: "Review a player-controlled setup", rationale: "Synthetic manual check.", sourceIds: ["guide"] },
   ],
   searchSnippets: [{
@@ -33,6 +33,14 @@ const profiles: readonly Poe1ReadinessProfile[] = [{
     sourceIds: ["guide"],
   }],
 }];
+
+const routeSteps = [{
+  id: "synthetic-t16-route-step",
+  title: "Synthetic T16 checkpoint",
+  routeKnowledgeRef: { type: "progression_checkpoint", progressionPlanId: "synthetic-route", id: "t16-checkpoint" },
+  kind: "progression_checkpoint",
+  status: "ready",
+}] as const;
 
 const activeBuild: BuildManifest = {
   schemaVersion: 1,
@@ -84,7 +92,9 @@ const meta = {
     assessments: evaluateReadinessProfiles(profiles, activeBuildWithCalculation),
     packVersion: "3.29",
     sources,
+    routeSteps,
     onOpenSource: () => undefined,
+    onOpenRouteStep: () => undefined,
   },
   parameters: { layout: "padded" },
 } satisfies Meta<typeof ReadinessProfilePanel>;

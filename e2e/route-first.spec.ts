@@ -7,7 +7,7 @@ test("fresh launch makes build import primary and keeps profile setup optional",
   await expect(page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" })).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "Plan a Path of Exile 1 SSF route" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Add a build or guide" })).toBeVisible();
-  await expect(page.locator(".route-version-stack")).toContainText("Route rules · v1.12.0");
+  await expect(page.locator(".route-version-stack")).toContainText("Route rules · v1.13.0");
   await expect(page.locator(".route-version-stack")).toContainText("Guide data · patch not supplied");
   await expect(page.getByRole("main")).toContainText("Path of Exile");
   const exampleRoute = page.getByRole("region", { name: "Illustrative route preview for Demo: Winter Orb Elementalist" });

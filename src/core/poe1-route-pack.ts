@@ -167,6 +167,16 @@ export interface Poe1ReadinessProfile {
   readonly searchSnippets?: readonly Poe1GuideSearchSnippet[];
 }
 
+/** An exact local knowledge-pack entry that can help resolve a failed check. */
+export type Poe1ReadinessRouteReference =
+  | { readonly type: "acquisition_route"; readonly id: string }
+  | { readonly type: "craft_plan"; readonly id: string }
+  | { readonly type: "progression_checkpoint"; readonly progressionPlanId: string; readonly id: string }
+  | { readonly type: "atlas_strategy"; readonly progressionPlanId: string; readonly id: string };
+
+/** Stable identity for a route step materialized from a local knowledge pack. */
+export type Poe1RouteKnowledgeReference = Poe1ReadinessRouteReference;
+
 export interface Poe1GuideSearchSnippet {
   readonly id: string;
   readonly label: string;
@@ -181,6 +191,8 @@ export type Poe1ReadinessCheck = {
   readonly label: string;
   readonly rationale?: string;
   readonly sourceIds: readonly string[];
+  /** Optional exact route-pack entries to open when this check is below its requirement. */
+  readonly routeReferences?: readonly Poe1ReadinessRouteReference[];
 } & (
   | { readonly type: "character_level_at_least"; readonly minimum: number }
   | { readonly type: "main_skill_support_count_at_least"; readonly minimum: number }
@@ -537,6 +549,7 @@ export function parsePoe1RouteKnowledgePack(raw: string): Poe1RouteKnowledgePack
   validateMechanicPlanReferences(acquisitionRoutes, mechanicPlans);
   const craftPlans = parseCraftPlans(input.craftPlans, sourceIds);
   const progressionPlans = parseProgressionPlans(input.progressionPlans, sourceIds);
+  validateReadinessRouteReferences(progressionPlans, acquisitionRoutes, craftPlans);
   return { schemaVersion: 1, game: "poe1", id, name, contentVersion, sources, acquisitionRoutes, craftPlans, mechanicPlans, progressionPlans };
 }
 
@@ -690,11 +703,16 @@ function parseReadinessProfiles(
       if (type !== "player_check" && minimum === undefined) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is required.`);
       }
+      const routeReferences = parseReadinessRouteReferences(check.routeReferences, `${label}[${index}].checks[${checkIndex}].routeReferences`);
+      if (type === "player_check" && routeReferences.length > 0) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].routeReferences are only supported on checks with an assessed threshold.`);
+      }
       const common = {
         id: checkId,
         label: boundedText(check.label, `${label}[${index}].checks[${checkIndex}].label`, 200),
         ...(check.rationale === undefined ? {} : { rationale: boundedText(check.rationale, `${label}[${index}].checks[${checkIndex}].rationale`, 1_000) }),
         sourceIds: sourceIds(check.sourceIds, `${label}[${index}].checks[${checkIndex}].sourceIds`, knownSources),
+        ...(routeReferences.length ? { routeReferences } : {}),
       };
       if (type === "player_check") return { ...common, type };
       if (type === "pob_metric_at_least") return { ...common, type, metric: metric as PobCalculatedMetric, minimum: Number(minimum) };
@@ -711,6 +729,76 @@ function parseReadinessProfiles(
       ...(profile.searchSnippets === undefined ? {} : { searchSnippets }),
     };
   });
+}
+
+function parseReadinessRouteReferences(value: unknown, label: string): readonly Poe1ReadinessRouteReference[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 10) throw new Error(`${label} must be a list with at most 10 entries.`);
+  const seen = new Set<string>();
+  return value.map((rawReference, index): Poe1ReadinessRouteReference => {
+    const reference = record(rawReference, `${label}[${index}]`);
+    const type = reference.type;
+    const id = boundedText(reference.id, `${label}[${index}].id`, 80);
+    if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id)) throw new Error(`${label}[${index}].id is invalid.`);
+    let parsed: Poe1ReadinessRouteReference;
+    if (type === "acquisition_route" || type === "craft_plan") {
+      parsed = { type, id };
+    } else if (type === "progression_checkpoint" || type === "atlas_strategy") {
+      const progressionPlanId = boundedText(reference.progressionPlanId, `${label}[${index}].progressionPlanId`, 80);
+      if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(progressionPlanId)) {
+        throw new Error(`${label}[${index}].progressionPlanId is invalid.`);
+      }
+      parsed = { type, progressionPlanId, id };
+    } else {
+      throw new Error(`${label}[${index}].type is not a supported route reference.`);
+    }
+    const key = JSON.stringify(parsed);
+    if (seen.has(key)) throw new Error(`${label} must not contain duplicate references.`);
+    seen.add(key);
+    return parsed;
+  });
+}
+
+function validateReadinessRouteReferences(
+  progressionPlans: readonly Poe1ProgressionPlan[],
+  acquisitionRoutes: readonly Poe1AcquisitionRoute[],
+  craftPlans: readonly Poe1CraftPlan[],
+): void {
+  const acquisitionIds = new Set(acquisitionRoutes.map((route) => route.id));
+  const craftIds = new Set(craftPlans.map((plan) => plan.id));
+  const progressionPlansById = new Map(progressionPlans.map((plan) => [plan.id, plan]));
+  for (const plan of progressionPlans) {
+    for (const profile of plan.readinessProfiles ?? []) {
+      for (const check of profile.checks) {
+        for (const reference of check.routeReferences ?? []) {
+          if (reference.type === "acquisition_route" && !acquisitionIds.has(reference.id)) {
+            throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} references an acquisition route that is not declared.`);
+          }
+          if (reference.type === "craft_plan" && !craftIds.has(reference.id)) {
+            throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} references a craft plan that is not declared.`);
+          }
+          if (reference.type === "progression_checkpoint") {
+            if (reference.progressionPlanId !== plan.id) {
+              throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} must reference a checkpoint in its own progression plan.`);
+            }
+            const targetPlan = progressionPlansById.get(reference.progressionPlanId);
+            if (!targetPlan?.checkpoints.some((checkpoint) => checkpoint.id === reference.id)) {
+              throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} references a progression checkpoint that is not declared.`);
+            }
+          }
+          if (reference.type === "atlas_strategy") {
+            if (reference.progressionPlanId !== plan.id) {
+              throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} must reference an Atlas strategy in its own progression plan.`);
+            }
+            const targetPlan = progressionPlansById.get(reference.progressionPlanId);
+            if (!targetPlan?.atlasStrategies.some((strategy) => strategy.id === reference.id)) {
+              throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} references an Atlas strategy that is not declared.`);
+            }
+          }
+        }
+      }
+    }
+  }
 }
 
 function parseGuideSearchSnippets(

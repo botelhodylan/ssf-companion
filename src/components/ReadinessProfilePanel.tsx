@@ -2,6 +2,8 @@ import { useState } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import type { Poe1GuideSearchSnippet, Poe1RoutePackSource } from "../core/poe1-route-pack";
 import type { ReadinessCheckStatus, ReadinessProfileAssessment } from "../core/readiness-profile";
+import { relatedRouteStepsForCheck } from "../core/readiness-profile";
+import type { ProgressionRouteStep } from "../core/progression-route";
 
 const STATUS_LABELS: Readonly<Record<ReadinessCheckStatus, string>> = {
   matches: "Matches guide check",
@@ -31,10 +33,12 @@ interface ReadinessProfilePanelProps {
   readonly assessments: readonly ReadinessProfileAssessment[];
   readonly packVersion: string;
   readonly sources: readonly Poe1RoutePackSource[];
+  readonly routeSteps: readonly Pick<ProgressionRouteStep, "id" | "title" | "routeKnowledgeRef" | "kind" | "status" | "goalId">[];
   readonly onOpenSource: (url: string) => void;
+  readonly onOpenRouteStep: (stepId: string) => void;
 }
 
-export function ReadinessProfilePanel({ assessments, packVersion, sources, onOpenSource }: ReadinessProfilePanelProps) {
+export function ReadinessProfilePanel({ assessments, packVersion, sources, routeSteps, onOpenSource, onOpenRouteStep }: ReadinessProfilePanelProps) {
   const [copyFeedback, setCopyFeedback] = useState<{ readonly id: string; readonly message: string; readonly failed: boolean } | null>(null);
   if (!assessments.length) return null;
 
@@ -85,16 +89,36 @@ export function ReadinessProfilePanel({ assessments, packVersion, sources, onOpe
               </div>
               <p className="route-readiness-summary">{profile.summary}</p>
               <ul className="route-readiness-checks">
-                {profile.checks.map((check) => (
-                  <li className={`route-readiness-check route-readiness-check-${check.status}`} key={check.id}>
-                    <span className="route-readiness-check-status">{STATUS_LABELS[check.status]}</span>
-                    <div className="route-readiness-check-copy">
-                      <strong>{check.label}</strong>
-                      {check.observedText && <span>{check.observedText}</span>}
-                      {check.rationale && <small>{check.rationale}</small>}
-                    </div>
-                  </li>
-                ))}
+                {profile.checks.map((check) => {
+                  const linkedSteps = check.status === "below" ? relatedRouteStepsForCheck(check, routeSteps) : [];
+                  return (
+                    <li className={`route-readiness-check route-readiness-check-${check.status}`} key={check.id}>
+                      <span className="route-readiness-check-status">{STATUS_LABELS[check.status]}</span>
+                      <div className="route-readiness-check-copy">
+                        <strong>{check.label}</strong>
+                        {check.observedText && <span>{check.observedText}</span>}
+                        {check.rationale && <small>{check.rationale}</small>}
+                        {check.status === "below" && (
+                          <div className="route-readiness-gap-routes">
+                            <strong>Related SSF route</strong>
+                            {linkedSteps.length > 0 ? linkedSteps.map((step) => (
+                              <span className="route-readiness-linked-step" key={step.id}>
+                                <span className="route-readiness-linked-step-title">{step.title}</span>
+                                <button className="text-link" type="button" aria-label={`Open route step: ${step.title}`} onClick={() => onOpenRouteStep(step.id)}>
+                                  Open route step
+                                </button>
+                              </span>
+                            )) : (
+                              <small>{check.routeReferences?.length
+                                ? "The linked route is not available for the current build goals or route stage."
+                                : "No source-backed route step is linked to this gap in the loaded pack yet."}</small>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
               {profile.searchSnippets && profile.searchSnippets.length > 0 && (
                 <div className="route-readiness-search-snippets" role="group" aria-label={`Guide search snippets for ${profile.title}`}>
