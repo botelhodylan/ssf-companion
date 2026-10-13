@@ -52,6 +52,82 @@ const routePack = {
   progressionPlans: [],
 };
 
+const routeVariantPack = {
+  ...routePack,
+  id: "playwright-route-variants",
+  name: "Playwright route variants",
+  progressionPlans: [
+    {
+      id: "standard-witch-route",
+      name: "Standard Witch route",
+      match: { className: "Witch" },
+      checkpoints: [{
+        id: "standard-campaign",
+        level: 40,
+        title: "Standard campaign checkpoint",
+        objective: "Synthetic standard variant fixture.",
+        steps: ["Review only the standard variant fixture."],
+        sourceIds: ["route-source"],
+      }],
+      coverage: [{
+        id: "standard-leveling",
+        domain: "leveling",
+        scope: { stages: ["campaign"] },
+        support: "in_app_steps",
+        summary: "Standard route fixture coverage.",
+        sourceIds: ["route-source"],
+      }],
+      atlasStrategies: [{
+        id: "standard-atlas",
+        title: "Standard Atlas strategy",
+        stage: "atlas",
+        appliesWhen: "Use this synthetic standard fixture only.",
+        objective: "Test route choice isolation.",
+        farmFocus: ["Fixture maps"],
+        prerequisites: ["Fixture prerequisite"],
+        milestones: [{ atlasPoints: 20, steps: ["Review standard Atlas fixture."] }],
+        cautions: ["This is not game advice."],
+        stopCondition: "Stop after the UI assertion.",
+        sourceIds: ["route-source"],
+      }],
+    },
+    {
+      id: "low-life-witch-route",
+      name: "Low-life Witch route",
+      match: { className: "Witch" },
+      checkpoints: [{
+        id: "low-life-campaign",
+        level: 40,
+        title: "Low-life campaign checkpoint",
+        objective: "Synthetic low-life variant fixture.",
+        steps: ["Review only the low-life variant fixture."],
+        sourceIds: ["route-source"],
+      }],
+      coverage: [{
+        id: "low-life-leveling",
+        domain: "leveling",
+        scope: { stages: ["campaign"] },
+        support: "source_reference",
+        summary: "Low-life route fixture coverage.",
+        sourceIds: ["route-source"],
+      }],
+      atlasStrategies: [{
+        id: "low-life-atlas",
+        title: "Low-life Atlas strategy",
+        stage: "atlas",
+        appliesWhen: "Use this synthetic low-life fixture only.",
+        objective: "Test route choice isolation.",
+        farmFocus: ["Fixture maps"],
+        prerequisites: ["Fixture prerequisite"],
+        milestones: [{ atlasPoints: 20, steps: ["Review low-life Atlas fixture."] }],
+        cautions: ["This is not game advice."],
+        stopCondition: "Stop after the UI assertion.",
+        sourceIds: ["route-source"],
+      }],
+    },
+  ],
+};
+
 const syntheticBuild = `<?xml version="1.0"?>
 <PathOfBuilding>
   <Build name="Route pack fixture" className="Witch" level="70"/>
@@ -374,4 +450,85 @@ test("route diagnosis opens a complete next step at the 900px minimum width", as
   expect(await page.evaluate(() => window.scrollY)).toBe(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await page.screenshot({ path: testInfo.outputPath("populated-route-900x800.png") });
+});
+
+test("equally matched route variants require a local, pack-version-scoped choice", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.locator("#build-import").fill(syntheticBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  const routePackInput = page.getByTestId("route-pack-input");
+  await routePackInput.setInputFiles({
+    name: "route-variants.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(routeVariantPack)),
+  });
+  await page.locator("#route-current-level").fill("1");
+
+  const chooser = page.locator(".route-plan-choice");
+  const routeSteps = page.locator(".route-step-list");
+  await expect(chooser).toBeVisible();
+  await expect(chooser.getByRole("radio", { name: /Standard Witch route/ })).not.toBeChecked();
+  await expect(chooser.getByRole("radio", { name: /Low-life Witch route/ })).not.toBeChecked();
+  await expect(chooser).toContainText("No path is selected");
+  await expect(routeSteps).toContainText("Synthetic Betrayal route");
+  await expect(routeSteps).not.toContainText("Standard campaign checkpoint");
+  await expect(routeSteps).not.toContainText("Low-life campaign checkpoint");
+  await expect(routeSteps).not.toContainText("Standard Atlas strategy");
+  await expect(routeSteps).not.toContainText("Low-life Atlas strategy");
+
+  const coverage = page.locator(".route-coverage");
+  await expect(coverage).toContainText("Choose a guide path");
+  await coverage.locator("summary").click();
+  await expect(coverage.locator(".route-coverage-plan")).toHaveCount(0);
+  await coverage.locator("summary").click();
+
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect(chooser.getByRole("radio", { name: /Low-life Witch route/ })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await chooser.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("route-variant-choice-900.png") });
+
+  await chooser.getByRole("radio", { name: /Low-life Witch route/ }).check();
+  await expect(chooser.getByRole("radio", { name: /Low-life Witch route/ })).toBeFocused();
+  await expect(page.locator(".route-plan-announcement")).toContainText("Low-life Witch route selected");
+  await expect(routeSteps).toContainText("Low-life campaign checkpoint");
+  await expect(routeSteps).toContainText("Synthetic Betrayal route");
+  await expect(routeSteps).not.toContainText("Standard campaign checkpoint");
+  await expect(routeSteps).toContainText("Low-life Atlas strategy");
+  await expect(routeSteps).not.toContainText("Standard Atlas strategy");
+  await expect(chooser).toContainText("Selected: Low-life Witch route");
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  await expect(diagnosis.locator(".route-diagnosis-step-title")).toHaveText("Next checkpoint: Low-life campaign checkpoint");
+  await expect(diagnosis).not.toContainText("Standard campaign checkpoint");
+  await coverage.locator("summary").click();
+  await expect(coverage.locator(".route-coverage-plan")).toHaveCount(1);
+  await expect(coverage.locator(".route-coverage-plan")).toContainText("Low-life Witch route");
+  await expect(coverage.locator(".route-coverage-plan")).toContainText("Low-life route fixture coverage.");
+  await expect(coverage.locator(".route-coverage-plan")).not.toContainText("Standard route fixture coverage.");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ssf-companion:route-plan-choices:v1") ?? "[]")))
+    .toEqual([expect.objectContaining({ packId: "playwright-route-variants", contentVersion: "3.29.3b", planId: "low-life-witch-route" })]);
+
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Builds" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  await expect(chooser.getByRole("radio", { name: /Low-life Witch route/ })).toBeChecked();
+  await expect(routeSteps).toContainText("Low-life campaign checkpoint");
+  await expect(routeSteps).toContainText("Synthetic Betrayal route");
+
+  const updatedPack = { ...routeVariantPack, contentVersion: "3.29.3c" };
+  await routePackInput.setInputFiles({
+    name: "route-variants-updated.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(updatedPack)),
+  });
+  await expect(chooser.getByRole("radio", { name: /Standard Witch route/ })).not.toBeChecked();
+  await expect(chooser.getByRole("radio", { name: /Low-life Witch route/ })).not.toBeChecked();
+  await expect(routeSteps).not.toContainText("Standard campaign checkpoint");
+  await expect(routeSteps).not.toContainText("Low-life campaign checkpoint");
+  await expect(routeSteps).not.toContainText("Standard Atlas strategy");
+  await expect(routeSteps).not.toContainText("Low-life Atlas strategy");
+  await expect(coverage).toContainText("Choose a guide path");
 });

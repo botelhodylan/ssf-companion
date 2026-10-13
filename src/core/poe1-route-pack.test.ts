@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { BuildManifest, ItemGoal } from "./types";
-import { acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack, progressionPlansForBuild } from "./poe1-route-pack";
+import { acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack, progressionPlansForBuild, selectedProgressionPlansForBuild } from "./poe1-route-pack";
 
 const SOURCE = { id: "wiki", title: "PoE Wiki guide", url: "https://example.org/guide", checkedOn: "2026-10-05" };
 type TestMatch = { itemNames?: string[]; baseTypes?: string[]; anyTags?: string[] };
@@ -187,7 +187,7 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
   });
 
-  it("prefers the most specific matching build plan and rejects equally specific overlap", () => {
+  it("prefers the most specific matching plan and exposes equally specific alternatives for explicit choice", () => {
     const makePlan = (id: string, match: Record<string, string>) => ({
       id,
       name: id,
@@ -223,13 +223,21 @@ describe("PoE 1 route knowledge packs", () => {
     };
 
     expect(progressionPlansForBuild(rfBuild, specificPack).map((plan) => plan.id)).toEqual(["rf-chief-plan"]);
-    expect(() => parsePoe1RouteKnowledgePack(serialize({
+    const alternativePack = parsePoe1RouteKnowledgePack(serialize({
       ...VALID_PACK,
       progressionPlans: [
         makePlan("class-and-ascendancy", { className: "Marauder", ascendancy: "Chieftain" }),
         makePlan("class-and-skill", { className: "Marauder", mainSkillName: "Righteous Fire" }),
       ],
-    }))).toThrow(/overlaps another equally specific plan/);
+    }));
+
+    expect(progressionPlansForBuild(rfBuild, alternativePack).map((plan) => plan.id)).toEqual([
+      "class-and-ascendancy",
+      "class-and-skill",
+    ]);
+    expect(selectedProgressionPlansForBuild(rfBuild, alternativePack)).toEqual([]);
+    expect(selectedProgressionPlansForBuild(rfBuild, alternativePack, "class-and-skill").map((plan) => plan.id))
+      .toEqual(["class-and-skill"]);
   });
 
   it("requires scoped, source-backed coverage claims without overlapping same-domain ranges", () => {

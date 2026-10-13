@@ -317,7 +317,6 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > MAX_RECORDS) throw new Error(`progressionPlans must be a list with at most ${MAX_RECORDS} entries.`);
   const planIds = new Set<string>();
-  const selectorSpecs: Poe1ProgressionPlan["match"][] = [];
   return value.map((entry, index) => {
     const input = record(entry, `progressionPlans[${index}]`);
     const id = boundedText(input.id, `progressionPlans[${index}].id`, 80);
@@ -332,23 +331,6 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     if (!match.className && !match.ascendancy && !match.mainSkillName) {
       throw new Error(`progressionPlans[${index}].match needs a className, ascendancy, or mainSkillName selector.`);
     }
-    const normalizedMatch = Object.fromEntries(Object.entries(match)
-      .filter((entry): entry is [string, string] => Boolean(entry[1]))
-      .map(([key, value]) => [key, poe1Provider.normalizeItemIdentity(value)]));
-    const specificity = Object.keys(normalizedMatch).length;
-    const overlapsSameSpecificity = selectorSpecs.some((otherMatch) => {
-      const normalizedOther = Object.fromEntries(Object.entries(otherMatch)
-        .filter((entry): entry is [string, string] => Boolean(entry[1]))
-        .map(([key, value]) => [key, poe1Provider.normalizeItemIdentity(value)]));
-      if (Object.keys(normalizedOther).length !== specificity) return false;
-      return Object.entries(normalizedMatch).every(([key, value]) =>
-        normalizedOther[key] === undefined || normalizedOther[key] === value,
-      );
-    });
-    if (overlapsSameSpecificity) {
-      throw new Error(`progressionPlans[${index}].match overlaps another equally specific plan; add a selector or represent variants within one plan.`);
-    }
-    selectorSpecs.push(match);
     if (!Array.isArray(input.checkpoints) || input.checkpoints.length === 0 || input.checkpoints.length > 100) {
       throw new Error(`progressionPlans[${index}].checkpoints must contain between 1 and 100 entries.`);
     }
@@ -723,4 +705,16 @@ export function progressionPlansForBuild(build: BuildManifest, pack?: Poe1RouteK
   const specificity = (plan: Poe1ProgressionPlan) => Object.values(plan.match).filter(Boolean).length;
   const bestSpecificity = Math.max(...matches.map(specificity));
   return matches.filter((plan) => specificity(plan) === bestSpecificity);
+}
+
+/** Apply one best-matching path; equally specific alternatives need a player choice. */
+export function selectedProgressionPlansForBuild(
+  build: BuildManifest,
+  pack: Poe1RouteKnowledgePack | null | undefined,
+  selectedPlanId?: string,
+): readonly Poe1ProgressionPlan[] {
+  const matches = progressionPlansForBuild(build, pack);
+  if (matches.length <= 1) return matches;
+  const selected = matches.find((plan) => plan.id === selectedPlanId);
+  return selected ? [selected] : [];
 }
