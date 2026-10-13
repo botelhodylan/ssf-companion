@@ -141,6 +141,25 @@ export interface Poe1ProgressionPlan {
   readonly atlasStrategies: readonly Poe1AtlasStrategyPlan[];
   /** Activity-specific source claims and the facts that can be compared with an ACTIVE build snapshot. */
   readonly readinessProfiles?: readonly Poe1ReadinessProfile[];
+  /** A source-authored explanation of how this exact guide build deals damage, survives, and is played. */
+  readonly mechanicsProfile?: Poe1BuildMechanicsProfile;
+}
+
+export interface Poe1BuildMechanicsProfile {
+  readonly id: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly sourceIds: readonly string[];
+  readonly offense: readonly Poe1BuildMechanicsStatement[];
+  readonly defense: readonly Poe1BuildMechanicsStatement[];
+  readonly execution: readonly Poe1BuildMechanicsStatement[];
+}
+
+export interface Poe1BuildMechanicsStatement {
+  readonly id: string;
+  readonly title: string;
+  readonly explanation: string;
+  readonly sourceIds: readonly string[];
 }
 
 export type Poe1ReadinessActivity =
@@ -627,6 +646,7 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     const coverage = parseProgressionCoverage(input.coverage, knownSources, `progressionPlans[${index}].coverage`);
     const atlasStrategies = parseAtlasStrategyPlans(input.atlasStrategies, knownSources, `progressionPlans[${index}].atlasStrategies`);
     const readinessProfiles = parseReadinessProfiles(input.readinessProfiles, knownSources, `progressionPlans[${index}].readinessProfiles`);
+    const mechanicsProfile = parseBuildMechanicsProfile(input.mechanicsProfile, knownSources, `progressionPlans[${index}].mechanicsProfile`);
     return {
       id,
       name: boundedText(input.name, `progressionPlans[${index}].name`, 160),
@@ -635,8 +655,60 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
       coverage,
       atlasStrategies,
       ...(input.readinessProfiles === undefined ? {} : { readinessProfiles }),
+      ...(mechanicsProfile ? { mechanicsProfile } : {}),
     };
   });
+}
+
+function parseBuildMechanicsProfile(
+  value: unknown,
+  knownSources: ReadonlySet<string>,
+  label: string,
+): Poe1BuildMechanicsProfile | undefined {
+  if (value === undefined) return undefined;
+  const profile = record(value, label);
+  const id = boundedText(profile.id, `${label}.id`, 80);
+  if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id)) throw new Error(`${label}.id is invalid.`);
+  const sourceIdsForProfile = sourceIds(profile.sourceIds, `${label}.sourceIds`, knownSources);
+  if (!sourceIdsForProfile.length) throw new Error(`${label}.sourceIds must include at least one source.`);
+
+  const statementIds = new Set<string>();
+  const parseStatements = (raw: unknown, section: "offense" | "defense" | "execution"): readonly Poe1BuildMechanicsStatement[] => {
+    const sectionLabel = `${label}.${section}`;
+    if (!Array.isArray(raw) || raw.length > 20) throw new Error(`${sectionLabel} must be a list with at most 20 entries.`);
+    return raw.map((entry, index) => {
+      const statement = record(entry, `${sectionLabel}[${index}]`);
+      const statementId = boundedText(statement.id, `${sectionLabel}[${index}].id`, 80);
+      if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(statementId) || statementIds.has(statementId)) {
+        throw new Error(`${sectionLabel}[${index}].id is invalid or duplicated.`);
+      }
+      statementIds.add(statementId);
+      const statementSources = sourceIds(statement.sourceIds, `${sectionLabel}[${index}].sourceIds`, knownSources);
+      if (!statementSources.length) throw new Error(`${sectionLabel}[${index}].sourceIds must include at least one source.`);
+      return {
+        id: statementId,
+        title: boundedText(statement.title, `${sectionLabel}[${index}].title`, 160),
+        explanation: boundedText(statement.explanation, `${sectionLabel}[${index}].explanation`, 1_200),
+        sourceIds: statementSources,
+      };
+    });
+  };
+
+  const offense = parseStatements(profile.offense, "offense");
+  const defense = parseStatements(profile.defense, "defense");
+  const execution = parseStatements(profile.execution, "execution");
+  if (offense.length + defense.length + execution.length === 0) {
+    throw new Error(`${label} must include at least one mechanics statement.`);
+  }
+  return {
+    id,
+    title: boundedText(profile.title, `${label}.title`, 180),
+    summary: boundedText(profile.summary, `${label}.summary`, 1_200),
+    sourceIds: sourceIdsForProfile,
+    offense,
+    defense,
+    execution,
+  };
 }
 
 function parseReadinessProfiles(

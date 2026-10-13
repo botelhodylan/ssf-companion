@@ -174,7 +174,55 @@
             }
           ]
         }
-      ]
+      ],
+      "mechanicsProfile": {
+        "id": "srs-guardian-build-model",
+        "title": "How this SRS Guardian guide works",
+        "summary": "This is the guide author's explanation of its 3.29 SRS Guardian setup. It describes the guide's scaling and play pattern; it is not inferred from the imported ACTIVE character and does not establish that the character meets these conditions.",
+        "sourceIds": ["thy-srs-guardian"],
+        "offense": [
+          {
+            "id": "minion-levels-and-flat-damage",
+            "title": "Minion levels establish the damage base",
+            "explanation": "The guide treats SRS gem levels as a major source of flat minion damage, then adds flat damage and buffs before scaling the result further. It calls minion levels important because they strengthen that starting point.",
+            "sourceIds": ["thy-srs-guardian"]
+          },
+          {
+            "id": "layered-minion-scaling",
+            "title": "Several scaling layers multiply together",
+            "explanation": "The guide layers increased minion damage and attack speed with support-gem multipliers, enemy damage modifiers, and enough SRS to reach its 20-minion cap using Unleash. These are guide-specific explanations, not a general upgrade ranking.",
+            "sourceIds": ["thy-srs-guardian"]
+          }
+        ],
+        "defense": [
+          {
+            "id": "layered-defenses-and-upkeep",
+            "title": "Defense comes from layers with upkeep",
+            "explanation": "For this setup, the author describes armour as the base layer, block that depends on Shield Charge every four seconds, and 80% maximum resistances from the tree and eldritch implicits. The block-maintenance action is part of how the guide expects the defense to work.",
+            "sourceIds": ["thy-srs-guardian"]
+          },
+          {
+            "id": "late-energy-shield-package",
+            "title": "The late energy-shield package has gear conditions",
+            "explanation": "The guide presents Mind Over Matter, Wicked Ward, Divine Shield, and Eldritch Battery as a later investment that depends on strong armour and energy-shield gear; it also calls out damage over time as a weakness for that recovery setup.",
+            "sourceIds": ["thy-srs-guardian"]
+          }
+        ],
+        "execution": [
+          {
+            "id": "summon-and-dispatch",
+            "title": "Cast SRS to send autonomous minions",
+            "explanation": "The guide describes SRS as a low-button play pattern: cast toward the cursor to direct spirits into rooms, while they otherwise seek enemies. It uses Shield Charge and Frostblink for movement and treats Vaal Haste as an optional active boost.",
+            "sourceIds": ["thy-srs-guardian"]
+          },
+          {
+            "id": "trigger-wand-operation",
+            "title": "A trigger wand automates support actions",
+            "explanation": "The guide uses a crafted wand to trigger Desecrate and Flesh Offering, with Elemental Weakness also listed in the setup. Socket order matters because the wand triggers from its top socket downward; the guide puts Desecrate before Flesh Offering.",
+            "sourceIds": ["thy-srs-guardian"]
+          }
+        ]
+      }
     }
   ]
 }

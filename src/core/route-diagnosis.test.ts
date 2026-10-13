@@ -38,6 +38,7 @@ function makeRoute(steps: readonly ProgressionRouteStep[]): ProgressionRoute {
     targetStage: "endgame",
     dataVersion: DATA_VERSION,
     readinessProfiles: [],
+    mechanicsProfiles: [],
     steps,
   };
 }

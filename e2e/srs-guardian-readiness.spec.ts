@@ -58,6 +58,15 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await page.setViewportSize({ width: 1440, height: 1000 });
 
   const panel = page.getByRole("region", { name: "Guide checkpoints and requirements" });
+  const mechanics = page.locator(".route-mechanics-panel");
+  await expect(mechanics).toContainText("How this build works");
+  await expect(mechanics.locator("details")).not.toHaveAttribute("open", "");
+  await mechanics.locator("summary").click();
+  await expect(mechanics).toContainText("selected guide author’s explanations of the matched build");
+  await expect(mechanics).toContainText("Minion levels establish the damage base");
+  await expect(mechanics).toContainText("Defense comes from layers with upkeep");
+  await expect(mechanics).toContainText("A trigger wand automates support actions");
+  await expect(mechanics.getByRole("button", { name: /Open source: Thy's SRS Guardian SSF League Starter/ })).toHaveCount(6);
   await expect(panel).toContainText("Creator-reported checkpoint");
   await expect(panel).toContainText("2-Voidstone guide checkpoint");
   await expect(panel).toContainText("Guide-stated requirements");
@@ -92,6 +101,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await page.screenshot({ path: testInfo.outputPath("readiness-1440x1000-viewport.png") });
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await expect(mechanics).toContainText("The late energy-shield package has gear conditions");
   await sixLinkRouteButton.click();
   const selectedRouteStep = page.locator(".route-step-card.is-selected");
   await expect(selectedRouteStep).toContainText("Post-2-Voidstone strongboxes for the 4-Voidstone six-link");
@@ -101,6 +111,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(selectedRouteDetails.locator(".route-evidence-link")).toHaveCount(2);
   await expect(page.locator(".route-selection-announcement")).toHaveText("Linked route step opened from an activity check.");
   await searchableText.scrollIntoViewIfNeeded();
+  await mechanics.screenshot({ path: testInfo.outputPath("build-mechanics-900x800.png") });
   await page.screenshot({ path: testInfo.outputPath("readiness-900x800-viewport.png") });
   await panel.screenshot({ path: testInfo.outputPath("readiness-profiles-900x800.png") });
   expect(pageErrors).toEqual([]);
