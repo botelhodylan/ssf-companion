@@ -8,8 +8,23 @@ export const POB_CALCULATED_METRICS = [
 
 export type PobCalculatedMetric = (typeof POB_CALCULATED_METRICS)[number];
 
-export interface PobCalculationSnapshot {
-  readonly schemaVersion: 1;
+export interface PobDamageBreakdownEntry {
+  /** Display name copied from the pinned PoB output. */
+  readonly name: string;
+  /** PoB's value for this entry, before its separate count multiplier. */
+  readonly dps: number;
+  readonly count: number;
+  readonly trigger?: string;
+  readonly skillPart?: string;
+  readonly source?: string;
+}
+
+export interface PobDamageBreakdown {
+  readonly entries: readonly PobDamageBreakdownEntry[];
+  readonly truncated: boolean;
+}
+
+interface PobCalculationSnapshotBase {
   readonly engine: "Path of Building Community";
   readonly engineVersion: string;
   /** PoB's latest available passive-tree version; not a claim about every game-data patch. */
@@ -18,6 +33,12 @@ export interface PobCalculationSnapshot {
   readonly scope: "imported_pob_configuration";
   readonly metrics: Partial<Record<PobCalculatedMetric, number>>;
 }
+
+/** Version 1 snapshots remain readable; version 2 adds bounded PoB Full DPS entries. */
+export type PobCalculationSnapshot = PobCalculationSnapshotBase & (
+  | { readonly schemaVersion: 1; readonly damageBreakdown?: never }
+  | { readonly schemaVersion: 2; readonly damageBreakdown: PobDamageBreakdown }
+);
 
 export type PobCalculationUnavailableReason =
   | "engine_not_configured"

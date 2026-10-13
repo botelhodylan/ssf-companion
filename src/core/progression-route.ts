@@ -5,7 +5,7 @@ import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressi
 import type { BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.14.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.15.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"

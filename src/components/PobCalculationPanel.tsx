@@ -53,6 +53,74 @@ function formatMetricChange(activeValue: number, targetValue: number, unit?: "dp
   return unit === "dps" ? `${formatted} DPS` : formatted;
 }
 
+function formatDamageValue(value: number): string {
+  return new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(value);
+}
+
+function formatDamageCount(value: number): string {
+  return new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value);
+}
+
+function DamageBreakdownColumn({
+  heading,
+  build,
+}: {
+  readonly heading: string;
+  readonly build: BuildManifest;
+}) {
+  const breakdown = build.calculationSnapshot?.schemaVersion === 2
+    ? build.calculationSnapshot.damageBreakdown
+    : undefined;
+
+  return (
+    <section className="pob-damage-column" aria-label={heading}>
+      <h3>{heading}</h3>
+      {!build.calculationSnapshot ? (
+        <p className="pob-calculation-empty">{missingSnapshotMessage(build, heading)}</p>
+      ) : !breakdown ? (
+        <p className="pob-calculation-empty">This saved snapshot predates PoB damage-entry detail.</p>
+      ) : breakdown.entries.length === 0 ? (
+        <p className="pob-calculation-empty">Path of Building did not report damage entries for this setup.</p>
+      ) : (
+        <>
+          <div className="pob-calculation-table-wrap" role="region" aria-label={`${heading} damage entries`} tabIndex={0}>
+            <table className="pob-calculation-table pob-damage-table">
+              <caption className="sr-only">PoB damage entries for {heading}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Damage entry</th>
+                  <th scope="col">DPS</th>
+                  <th scope="col">PoB count</th>
+                </tr>
+              </thead>
+              <tbody>
+                {breakdown.entries.map((entry, index) => {
+                  const context = [
+                    entry.skillPart ? `Part: ${entry.skillPart}` : undefined,
+                    entry.trigger ? `Trigger: ${entry.trigger}` : undefined,
+                    entry.source ? `Source: ${entry.source}` : undefined,
+                  ].filter((value): value is string => Boolean(value));
+                  return (
+                    <tr key={`${entry.name}-${entry.skillPart ?? ""}-${entry.trigger ?? ""}-${index}`}>
+                      <th scope="row">
+                        {entry.name}
+                        {context.length > 0 && <span className="pob-damage-entry-context">{context.join(" · ")}</span>}
+                      </th>
+                      <td>{formatDamageValue(entry.dps)}</td>
+                      <td>{formatDamageCount(entry.count)}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {breakdown.truncated && <p className="pob-calculation-empty">Showing the first {breakdown.entries.length} entries; Path of Building reported more.</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
 export function PobCalculationPanel({ build, activeBuild }: PobCalculationPanelProps) {
   const targetSnapshot = build.calculationSnapshot;
   const hasSeparateActive = Boolean(activeBuild && activeBuild.id !== build.id);
@@ -135,7 +203,25 @@ export function PobCalculationPanel({ build, activeBuild }: PobCalculationPanelP
           </table>
         </div>
         </>
-      ) : <p className="pob-calculation-empty">Path of Building did not report supported summary metrics for this setup.</p>}
+      ) : null}
+      {hasAnySnapshot && !visibleMetrics.length && (
+        <p className="pob-calculation-empty">Path of Building did not report supported summary metrics. Review the damage breakdown below if it is available.</p>
+      )}
+      {hasAnySnapshot && (
+        <details className="pob-damage-breakdown">
+          <summary>
+            <span>PoB damage breakdown</span>
+            <span className="pob-damage-breakdown-hint">Inspect entries for each saved setup</span>
+          </summary>
+          <p className="pob-calculation-caveat">
+            These are Path of Building output rows for the selected skill and configuration. Some rows summarize overlapping damage components, so read each label rather than adding the rows together.
+          </p>
+          <div className="pob-damage-columns">
+            {hasSeparateActive && activeBuild && <DamageBreakdownColumn heading="ACTIVE setup" build={activeBuild} />}
+            <DamageBreakdownColumn heading={`${build.role} setup`} build={build} />
+          </div>
+        </details>
+      )}
       {hasAnySnapshot && <p className="pob-calculation-caveat">
         Values reflect each displayed saved PoB setup and its selected skill/configuration. They are not live character readings, upgrade judgments, or an activity-readiness verdict.
       </p>}

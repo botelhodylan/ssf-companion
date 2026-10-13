@@ -10,6 +10,8 @@ const MAX_OUTPUT_BYTES = 2_000_000;
 const PROCESS_TIMEOUT_MS = 45_000;
 const PINNED_ENGINE_VERSION = "2.67.2";
 const JSON_MARKER = "SSF_JSON:";
+const MAX_DAMAGE_ENTRIES = 32;
+const MAX_DAMAGE_ENTRY_TEXT_LENGTH = 160;
 const METRIC_KEYS = new Set([
   "hitDps", "combinedDps", "damageOverTimeDps", "life", "energyShield", "mana", "effectiveHitPool",
   "physicalMaximumHit", "fireMaximumHit", "coldMaximumHit", "lightningMaximumHit", "chaosMaximumHit",
@@ -76,9 +78,32 @@ function parseHeadlessOutput(stdout) {
     for (const [key, value] of Object.entries(parsed.metrics)) {
       if (METRIC_KEYS.has(key) && typeof value === "number" && Number.isFinite(value)) metrics[key] = value;
     }
+    const damageBreakdown = Array.isArray(parsed.damageBreakdown)
+      ? {
+          entries: parsed.damageBreakdown.slice(0, MAX_DAMAGE_ENTRIES).flatMap((entry) => {
+            if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+            const name = typeof entry.name === "string" ? entry.name.trim().slice(0, MAX_DAMAGE_ENTRY_TEXT_LENGTH) : "";
+            if (!name || typeof entry.dps !== "number" || !Number.isFinite(entry.dps) || entry.dps < 0) return [];
+            if (typeof entry.count !== "number" || !Number.isFinite(entry.count) || entry.count <= 0 || entry.count > 1_000_000) return [];
+            const textField = (value) => typeof value === "string" && value.trim()
+              ? value.trim().slice(0, MAX_DAMAGE_ENTRY_TEXT_LENGTH)
+              : undefined;
+            return [{
+              name,
+              dps: entry.dps,
+              count: entry.count,
+              ...(textField(entry.trigger) ? { trigger: textField(entry.trigger) } : {}),
+              ...(textField(entry.skillPart) ? { skillPart: textField(entry.skillPart) } : {}),
+              ...(textField(entry.source) ? { source: textField(entry.source) } : {}),
+            }];
+          }),
+          truncated: parsed.damageBreakdownTruncated === true || parsed.damageBreakdown.length > MAX_DAMAGE_ENTRIES,
+        }
+      : undefined;
     return {
       ...(typeof parsed.treeDataVersion === "string" ? { treeDataVersion: parsed.treeDataVersion } : {}),
       metrics,
+      ...(damageBreakdown ? { damageBreakdown } : {}),
     };
   } catch {
     return undefined;
@@ -169,13 +194,14 @@ async function calculatePobBuild(rawInput, options = {}) {
     return {
       status: "ready",
       snapshot: {
-        schemaVersion: 1,
+        schemaVersion: 2,
         engine: "Path of Building Community",
         engineVersion,
         ...(output.treeDataVersion ? { treeDataVersion: output.treeDataVersion } : {}),
         calculatedAt: (options.now || (() => new Date()))().toISOString(),
         scope: "imported_pob_configuration",
         metrics: output.metrics,
+        damageBreakdown: output.damageBreakdown ?? { entries: [], truncated: false },
       },
     };
   } catch (error) {

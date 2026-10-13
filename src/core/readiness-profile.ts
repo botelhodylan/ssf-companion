@@ -93,6 +93,58 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
     };
   }
 
+  if (check.type === "pob_damage_entry_at_least") {
+    const snapshot = build.calculationSnapshot;
+    if (!snapshot) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: "No saved ACTIVE PoB calculation snapshot is available; this damage entry was not assessed.",
+      };
+    }
+    if (snapshot.schemaVersion !== 2) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `Saved ACTIVE PoB v${snapshot.engineVersion} snapshot predates damage-entry detail; this check was not assessed.`,
+      };
+    }
+
+    const matches = snapshot.damageBreakdown.entries.filter((entry) =>
+      entry.name === check.entryName && (check.skillPart === undefined || entry.skillPart === check.skillPart),
+    );
+    if (matches.length > 1) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `Saved ACTIVE PoB v${snapshot.engineVersion} reports multiple “${check.entryName}” entries${check.skillPart ? ` for ${check.skillPart}` : ""}; this check needs a unique entry.`,
+      };
+    }
+    const entry = matches[0];
+    if (!entry) {
+      const omissionNote = snapshot.damageBreakdown.truncated
+        ? " The saved list is truncated, so the entry may have been omitted."
+        : "";
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `Saved ACTIVE PoB v${snapshot.engineVersion} does not report the exact damage entry “${check.entryName}”; this check was not assessed.${omissionNote}`,
+      };
+    }
+
+    const value = check.basis === "count_adjusted" ? entry.dps * entry.count : entry.dps;
+    const formatDps = (amount: number) => `${new Intl.NumberFormat("en", { maximumFractionDigits: 1 }).format(amount)} DPS`;
+    const valueText = check.basis === "count_adjusted"
+      ? formatDps(entry.dps) + " × PoB count " + new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(entry.count) + " = " + formatDps(value)
+      : formatDps(value);
+    const partText = entry.skillPart ? ` · ${entry.skillPart}` : "";
+    return {
+      ...check,
+      status: value >= check.minimum ? "matches" : "below",
+      observedText: `Saved ACTIVE PoB v${snapshot.engineVersion}: “${entry.name}”${partText} · ${check.basis === "count_adjusted" ? "count-adjusted" : "per-instance"} ${valueText} · guide threshold ${formatDps(check.minimum)}`,
+    };
+  }
+
   const group = activeMainSkillGroup(build);
   if (!group) return { ...check, status: "not_assessed" };
 

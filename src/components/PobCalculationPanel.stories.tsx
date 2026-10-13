@@ -3,7 +3,7 @@ import type { BuildManifest } from "../core/types";
 import { PobCalculationPanel } from "./PobCalculationPanel";
 
 const snapshot = {
-  schemaVersion: 1 as const,
+  schemaVersion: 2 as const,
   engine: "Path of Building Community" as const,
   engineVersion: "2.67.2",
   treeDataVersion: "3_29",
@@ -20,6 +20,13 @@ const snapshot = {
     lightningResistance: 75,
     chaosResistance: 12,
     spellSuppressionChance: 100,
+  },
+  damageBreakdown: {
+    entries: [
+      { name: "Summon Raging Spirit", dps: 12_500, count: 20, skillPart: "Normal", source: "Main link" },
+      { name: "Best Ignite DPS", dps: 2_100, count: 1, source: "Summon Raging Spirit" },
+    ],
+    truncated: false,
   },
 };
 
@@ -62,6 +69,13 @@ type Story = StoryObj<typeof meta>;
 
 export const ActiveToTargetComparison: Story = {};
 export const SingleBuildSnapshot: Story = { args: { build: activeBuild } };
+const { damageBreakdown: _damageBreakdown, ...legacySnapshot } = snapshot;
+export const OlderSnapshotWithoutDamageEntries: Story = {
+  args: {
+    build: { ...activeBuild, id: "legacy-snapshot", calculationSnapshot: { ...legacySnapshot, schemaVersion: 1 } },
+    activeBuild: undefined,
+  },
+};
 export const CalculationUnavailable: Story = {
   args: {
     activeBuild: undefined,

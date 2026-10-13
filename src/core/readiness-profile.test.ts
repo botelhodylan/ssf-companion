@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BuildManifest } from "./types";
-import type { Poe1ReadinessProfile } from "./poe1-route-pack";
+import type { Poe1ReadinessCheck, Poe1ReadinessProfile } from "./poe1-route-pack";
 import { evaluateReadinessProfiles } from "./readiness-profile";
 
 const PROFILES: readonly Poe1ReadinessProfile[] = [
@@ -50,6 +50,27 @@ const RESISTANCE_PROFILE: Poe1ReadinessProfile = {
   checks: [
     { id: "fire-resistance", type: "pob_metric_at_least", metric: "fireResistance", minimum: 150.5, label: "Fire resistance threshold", sourceIds: ["guide"] },
   ],
+};
+
+const DAMAGE_CHECK = {
+  id: "srs-normal-damage",
+  type: "pob_damage_entry_at_least",
+  entryName: "Summon Raging Spirit",
+  skillPart: "Normal",
+  basis: "count_adjusted",
+  minimum: 250_000,
+  label: "SRS damage threshold",
+  sourceIds: ["guide"],
+} satisfies Extract<Poe1ReadinessCheck, { readonly type: "pob_damage_entry_at_least" }>;
+
+const DAMAGE_PROFILE: Poe1ReadinessProfile = {
+  id: "damage-entry-requirement",
+  title: "Synthetic PoB damage entry threshold",
+  activity: "pinnacle_boss",
+  claimType: "guide_requirements",
+  summary: "Synthetic profile used to verify a named, source-backed PoB output comparison.",
+  sourceIds: ["guide"],
+  checks: [DAMAGE_CHECK],
 };
 
 function build(overrides: Partial<BuildManifest> = {}): BuildManifest {
@@ -217,6 +238,113 @@ describe("evaluateReadinessProfiles", () => {
     expect(assessment.checks[0]).toMatchObject({
       status: "below",
       observedText: "Saved ACTIVE PoB v2.67.2: Fire resistance 148.25% · guide threshold 150.5%",
+    });
+  });
+
+  it("compares an exact PoB damage entry using the profile's declared basis", () => {
+    const snapshot = {
+      schemaVersion: 2 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      treeDataVersion: "3.29.0",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { hitDps: 500_000 },
+      damageBreakdown: {
+        entries: [
+          { name: "Summon Raging Spirit", skillPart: "Normal", dps: 12_500, count: 20 },
+          { name: "Best Ignite DPS", dps: 2_100, count: 1, source: "Summon Raging Spirit" },
+        ],
+        truncated: false,
+      },
+    };
+    const [matching] = evaluateReadinessProfiles([DAMAGE_PROFILE], build({ calculationSnapshot: snapshot }));
+    const [below] = evaluateReadinessProfiles([{
+      ...DAMAGE_PROFILE,
+      checks: [{ ...DAMAGE_CHECK, minimum: 250_001 }],
+    }], build({ calculationSnapshot: snapshot }));
+    const [perInstance] = evaluateReadinessProfiles([{
+      ...DAMAGE_PROFILE,
+      checks: [{ ...DAMAGE_CHECK, basis: "per_instance", minimum: 12_500 }],
+    }], build({ calculationSnapshot: snapshot }));
+
+    expect(matching.checks[0]).toMatchObject({
+      status: "matches",
+      observedText: "Saved ACTIVE PoB v2.67.2: “Summon Raging Spirit” · Normal · count-adjusted 12,500 DPS × PoB count 20 = 250,000 DPS · guide threshold 250,000 DPS",
+    });
+    expect(below.checks[0]).toMatchObject({
+      status: "below",
+      observedText: expect.stringContaining("guide threshold 250,001 DPS"),
+    });
+    expect(perInstance.checks[0]).toMatchObject({
+      status: "matches",
+      observedText: expect.stringContaining("per-instance 12,500 DPS · guide threshold 12,500 DPS"),
+    });
+  });
+
+  it("leaves ambiguous, missing, and truncated damage entries unassessed", () => {
+    const snapshot = {
+      schemaVersion: 2 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: {},
+      damageBreakdown: {
+        entries: [
+          { name: "Summon Raging Spirit", skillPart: "Normal", dps: 12_500, count: 20 },
+          { name: "Summon Raging Spirit", skillPart: "Vaal", dps: 25_000, count: 1 },
+        ],
+        truncated: true,
+      },
+    };
+    const noPartSelector: Poe1ReadinessProfile = {
+      ...DAMAGE_PROFILE,
+      checks: [{
+        id: DAMAGE_CHECK.id,
+        type: DAMAGE_CHECK.type,
+        entryName: DAMAGE_CHECK.entryName,
+        basis: DAMAGE_CHECK.basis,
+        minimum: DAMAGE_CHECK.minimum,
+        label: DAMAGE_CHECK.label,
+        sourceIds: DAMAGE_CHECK.sourceIds,
+      }],
+    };
+    const [ambiguous] = evaluateReadinessProfiles([noPartSelector], build({ calculationSnapshot: snapshot }));
+    const [truncated] = evaluateReadinessProfiles([{
+      ...DAMAGE_PROFILE,
+      checks: [{ ...DAMAGE_CHECK, entryName: "Missing entry" }],
+    }], build({ calculationSnapshot: snapshot }));
+
+    expect(ambiguous.checks[0]).toMatchObject({
+      status: "not_assessed",
+      observedText: expect.stringContaining("reports multiple"),
+    });
+    expect(truncated.checks[0]).toMatchObject({
+      status: "not_assessed",
+      observedText: expect.stringContaining("list is truncated"),
+    });
+  });
+
+  it("leaves absent and legacy damage breakdowns unassessed", () => {
+    const legacySnapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: {},
+    };
+    const [withoutSnapshot] = evaluateReadinessProfiles([DAMAGE_PROFILE], build());
+    const [withoutBreakdown] = evaluateReadinessProfiles([DAMAGE_PROFILE], build({ calculationSnapshot: legacySnapshot }));
+
+    expect(withoutSnapshot.checks[0]).toMatchObject({
+      status: "not_assessed",
+      observedText: "No saved ACTIVE PoB calculation snapshot is available; this damage entry was not assessed.",
+    });
+    expect(withoutBreakdown.checks[0]).toMatchObject({
+      status: "not_assessed",
+      observedText: "Saved ACTIVE PoB v2.67.2 snapshot predates damage-entry detail; this check was not assessed.",
     });
   });
 

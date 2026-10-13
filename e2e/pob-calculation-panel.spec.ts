@@ -20,7 +20,7 @@ test("keeps a local PoB calculation snapshot with the imported build and labels 
           return {
             status: "ready",
             snapshot: {
-              schemaVersion: 1,
+              schemaVersion: 2,
               engine: "Path of Building Community",
               engineVersion: "2.67.2",
               treeDataVersion: "3_29",
@@ -29,6 +29,16 @@ test("keeps a local PoB calculation snapshot with the imported build and labels 
               metrics: calculationCount === 1
                 ? { hitDps: 1_350_000, life: 4_200, fireResistance: 75 }
                 : { hitDps: 2_100_000, life: 4_500, fireResistance: 75 },
+              damageBreakdown: {
+                entries: [{
+                  name: "Winter Orb",
+                  dps: calculationCount === 1 ? 1_350_000 : 2_100_000,
+                  count: 1,
+                  skillPart: "Hit",
+                  source: "Main skill",
+                }],
+                truncated: false,
+              },
             },
           };
         },
@@ -62,6 +72,10 @@ test("keeps a local PoB calculation snapshot with the imported build and labels 
   await expect(calculations).toContainText("Main skill · Winter Orb");
   await expect(calculations).toContainText("PoB 2.67.2 · tree 3.29 · Calculated Oct 13, 2026");
   await expect(calculations).toContainText("They are not live character readings, upgrade judgments, or an activity-readiness verdict.");
+  const damageBreakdown = calculations.locator("details.pob-damage-breakdown");
+  await damageBreakdown.locator("summary").click();
+  await expect(damageBreakdown.getByRole("table", { name: "PoB damage entries for ACTIVE setup" })).toContainText("Winter Orb");
+  await expect(damageBreakdown).toContainText("PoB count");
   await page.getByRole("button", { name: "Dismiss notification" }).click();
 
   await page.getByRole("button", { name: "Builds" }).click();
@@ -75,6 +89,10 @@ test("keeps a local PoB calculation snapshot with the imported build and labels 
   await expect(calculations).toContainText("2,100,000");
   await expect(calculations).toContainText("Change vs ACTIVE: +750,000 DPS");
   await expect(calculations).toContainText("Change vs ACTIVE: +300");
+  if (!await damageBreakdown.evaluate((element) => element.open)) {
+    await damageBreakdown.locator("summary").click();
+  }
+  await expect(damageBreakdown.getByRole("table", { name: "PoB damage entries for NEXT setup" })).toContainText("2,100,000");
   await page.getByRole("button", { name: "Dismiss notification" }).click();
 
   await page.screenshot({ path: testInfo.outputPath("pob-calculation-panel-desktop.png"), fullPage: true });
