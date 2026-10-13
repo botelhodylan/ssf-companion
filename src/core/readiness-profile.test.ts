@@ -222,6 +222,44 @@ describe("evaluateReadinessProfiles", () => {
     });
   });
 
+  it("shows a separate source-check comparison for a selected NEXT setup without changing ACTIVE diagnosis", () => {
+    const activeSnapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { life: 4800 },
+    };
+    const activeBuild = build({ calculationSnapshot: activeSnapshot });
+    const targetBuild = build({
+      id: "next-build",
+      name: "Next build",
+      role: "NEXT",
+      calculationSnapshot: { ...activeSnapshot, metrics: { life: 5400 } },
+    });
+    const [assessment] = evaluateReadinessProfiles([METRIC_PROFILE], activeBuild, targetBuild);
+
+    expect(assessment).toMatchObject({
+      comparedWith: "active_build_snapshot",
+      targetBuild: { role: "NEXT", name: "Next build" },
+      checks: [{
+        status: "below",
+        observedText: "Saved ACTIVE PoB v2.67.2: Life 4,800 · guide threshold 5,200",
+        targetComparison: {
+          role: "NEXT",
+          buildName: "Next build",
+          status: "matches",
+          observedText: "Saved NEXT target PoB v2.67.2: Life 5,400 · guide threshold 5,200",
+        },
+      }],
+    });
+
+    const [sameSetup] = evaluateReadinessProfiles([METRIC_PROFILE], activeBuild, activeBuild);
+    expect(sameSetup.targetBuild).toBeUndefined();
+    expect(sameSetup.checks[0].targetComparison).toBeUndefined();
+  });
+
   it("keeps a guide reference separate and compares its one supported value without turning it into overall readiness", () => {
     const snapshot = {
       schemaVersion: 1 as const,

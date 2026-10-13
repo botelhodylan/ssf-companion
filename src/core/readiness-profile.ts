@@ -1,4 +1,4 @@
-import type { BuildManifest, BuildSkillGroup, BuildGemFact } from "./types";
+import type { BuildManifest, BuildRole, BuildSkillGroup, BuildGemFact } from "./types";
 import type { Poe1ReadinessCheck, Poe1ReadinessProfile, Poe1RouteKnowledgeReference } from "./poe1-route-pack";
 import { formatPobMetric, POB_METRIC_DEFINITIONS } from "./pob-calculation";
 import type { ProgressionRouteStep } from "./progression-route";
@@ -8,14 +8,29 @@ export type ReadinessCheckStatus = "matches" | "below" | "not_assessed" | "playe
 export type ReadinessCheckAssessment = Poe1ReadinessCheck & {
   readonly status: ReadinessCheckStatus;
   readonly observedText?: string;
+  readonly targetComparison?: {
+    readonly role: Exclude<BuildRole, "ACTIVE">;
+    readonly buildName: string;
+    readonly status: Exclude<ReadinessCheckStatus, "player_check">;
+    readonly observedText?: string;
+  };
 };
 
 export type ReadinessProfileAssessment = Omit<Poe1ReadinessProfile, "checks"> & {
   readonly comparedWith: "active_build_snapshot" | "no_active_build";
+  readonly targetBuild?: {
+    readonly role: Exclude<BuildRole, "ACTIVE">;
+    readonly name: string;
+  };
   readonly checks: readonly ReadinessCheckAssessment[];
 };
 
 type ReadinessLinkedRouteStep = Pick<ProgressionRouteStep, "id" | "title" | "routeKnowledgeRef" | "kind" | "status" | "goalId">;
+type NonActiveBuild = BuildManifest & { readonly role: Exclude<BuildRole, "ACTIVE"> };
+
+function isNonActiveBuild(build: BuildManifest | undefined): build is NonActiveBuild {
+  return build !== undefined && build.role !== "ACTIVE";
+}
 
 function sameRouteReference(left: Poe1RouteKnowledgeReference, right: Poe1RouteKnowledgeReference): boolean {
   if (left.type !== right.type || left.id !== right.id) return false;
@@ -53,18 +68,28 @@ function mainSkillSupports(group: BuildSkillGroup): readonly BuildGemFact[] {
   return group.gems.filter((gem) => gem.role === "support");
 }
 
+function buildSubject(build: BuildManifest): string {
+  return build.role === "ACTIVE" ? "ACTIVE build" : `${build.role} target build`;
+}
+
+function savedPobSubject(build: BuildManifest): string {
+  return build.role === "ACTIVE" ? "ACTIVE PoB" : `${build.role} target PoB`;
+}
+
 function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined): ReadinessCheckAssessment {
   if (check.type === "player_check") {
     return { ...check, status: "player_check" };
   }
   if (!build) return { ...check, status: "not_assessed" };
+  const subject = buildSubject(build);
+  const savedPob = savedPobSubject(build);
 
   if (check.type === "character_level_at_least") {
     if (build.level === undefined) return { ...check, status: "not_assessed" };
     return {
       ...check,
       status: build.level >= check.minimum ? "matches" : "below",
-      observedText: `ACTIVE build level ${build.level} · guide checkpoint ${check.minimum}`,
+      observedText: `${subject} level ${build.level} · guide checkpoint ${check.minimum}`,
     };
   }
 
@@ -74,7 +99,7 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       return {
         ...check,
         status: "not_assessed",
-        observedText: "No saved ACTIVE PoB calculation snapshot is available; this metric was not assessed.",
+        observedText: `No saved ${savedPob} calculation snapshot is available; this metric was not assessed.`,
       };
     }
     const definition = POB_METRIC_DEFINITIONS.find((candidate) => candidate.key === check.metric);
@@ -83,13 +108,13 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       return {
         ...check,
         status: "not_assessed",
-        observedText: `Saved ACTIVE PoB v${snapshot.engineVersion} snapshot does not report this metric; it was not assessed.`,
+        observedText: `Saved ${savedPob} v${snapshot.engineVersion} snapshot does not report this metric; it was not assessed.`,
       };
     }
     return {
       ...check,
       status: value >= check.minimum ? "matches" : "below",
-      observedText: `Saved ACTIVE PoB v${snapshot.engineVersion}: ${definition.label} ${formatPobMetric(value, definition)} · guide threshold ${formatPobMetric(check.minimum, definition)}`,
+      observedText: `Saved ${savedPob} v${snapshot.engineVersion}: ${definition.label} ${formatPobMetric(value, definition)} · guide threshold ${formatPobMetric(check.minimum, definition)}`,
     };
   }
 
@@ -99,14 +124,14 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       return {
         ...check,
         status: "not_assessed",
-        observedText: "No saved ACTIVE PoB calculation snapshot is available; this damage entry was not assessed.",
+        observedText: `No saved ${savedPob} calculation snapshot is available; this damage entry was not assessed.`,
       };
     }
     if (snapshot.schemaVersion !== 2) {
       return {
         ...check,
         status: "not_assessed",
-        observedText: `Saved ACTIVE PoB v${snapshot.engineVersion} snapshot predates damage-entry detail; this check was not assessed.`,
+        observedText: `Saved ${savedPob} v${snapshot.engineVersion} snapshot predates damage-entry detail; this check was not assessed.`,
       };
     }
 
@@ -117,7 +142,7 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       return {
         ...check,
         status: "not_assessed",
-        observedText: `Saved ACTIVE PoB v${snapshot.engineVersion} reports multiple “${check.entryName}” entries${check.skillPart ? ` for ${check.skillPart}` : ""}; this check needs a unique entry.`,
+        observedText: `Saved ${savedPob} v${snapshot.engineVersion} reports multiple “${check.entryName}” entries${check.skillPart ? ` for ${check.skillPart}` : ""}; this check needs a unique entry.`,
       };
     }
     const entry = matches[0];
@@ -128,7 +153,7 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       return {
         ...check,
         status: "not_assessed",
-        observedText: `Saved ACTIVE PoB v${snapshot.engineVersion} does not report the exact damage entry “${check.entryName}”; this check was not assessed.${omissionNote}`,
+        observedText: `Saved ${savedPob} v${snapshot.engineVersion} does not report the exact damage entry “${check.entryName}”; this check was not assessed.${omissionNote}`,
       };
     }
 
@@ -141,7 +166,7 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
     return {
       ...check,
       status: value >= check.minimum ? "matches" : "below",
-      observedText: `Saved ACTIVE PoB v${snapshot.engineVersion}: “${entry.name}”${partText} · ${check.basis === "count_adjusted" ? "count-adjusted" : "per-instance"} ${valueText} · guide threshold ${formatDps(check.minimum)}`,
+      observedText: `Saved ${savedPob} v${snapshot.engineVersion}: “${entry.name}”${partText} · ${check.basis === "count_adjusted" ? "count-adjusted" : "per-instance"} ${valueText} · guide threshold ${formatDps(check.minimum)}`,
     };
   }
 
@@ -156,13 +181,13 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       return {
         ...check,
         status: "not_assessed",
-        observedText: `ACTIVE build: ${supportCount} support gems identified · other gem roles are unknown`,
+        observedText: `${subject}: ${supportCount} support gems identified · other gem roles are unknown`,
       };
     }
     return {
       ...check,
       status: supportCount >= check.minimum ? "matches" : "below",
-      observedText: `ACTIVE build: ${supportCount} main-skill supports · guide lists ${check.minimum}`,
+      observedText: `${subject}: ${supportCount} main-skill supports · guide lists ${check.minimum}`,
     };
   }
 
@@ -175,7 +200,7 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       status: hasKnownSupportNames ? "not_assessed" : "below",
       observedText: hasKnownSupportNames
         ? "Support names are present, but their quality was not imported."
-        : "No main-skill support gems are listed in the ACTIVE build.",
+        : `No main-skill support gems are listed in the ${subject}.`,
     };
   }
   const supportsWithQuality = supports.filter((gem) => gem.quality !== undefined);
@@ -188,8 +213,8 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       ? "matches"
       : "not_assessed";
   const observedText = allQualitiesKnown && !unknownGemRoles
-    ? `ACTIVE build: ${meetingCount}/${supports.length} main-skill supports at ${check.minimum}% quality or higher`
-    : `ACTIVE build: ${meetingCount}/${supports.length} identified supports meet ${check.minimum}% quality · gem quality or role data is incomplete`;
+    ? `${subject}: ${meetingCount}/${supports.length} main-skill supports at ${check.minimum}% quality or higher`
+    : `${subject}: ${meetingCount}/${supports.length} identified supports meet ${check.minimum}% quality · gem quality or role data is incomplete`;
   return { ...check, status, observedText };
 }
 
@@ -197,11 +222,33 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
 export function evaluateReadinessProfiles(
   profiles: readonly Poe1ReadinessProfile[] | undefined,
   activeBuild?: BuildManifest,
+  targetBuild?: BuildManifest,
 ): readonly ReadinessProfileAssessment[] {
   const comparableBuild = activeBuild?.role === "ACTIVE" ? activeBuild : undefined;
+  const comparableTarget: NonActiveBuild | undefined =
+    isNonActiveBuild(targetBuild) && targetBuild.id !== comparableBuild?.id
+      ? targetBuild
+      : undefined;
   return (profiles ?? []).map((profile) => ({
     ...profile,
     comparedWith: comparableBuild ? "active_build_snapshot" : "no_active_build",
-    checks: profile.checks.map((check) => assessCheck(check, comparableBuild)),
+    ...(comparableTarget && profile.checks.some((check) => check.type !== "player_check")
+      ? { targetBuild: { role: comparableTarget.role, name: comparableTarget.name } }
+      : {}),
+    checks: profile.checks.map((check) => {
+      const activeAssessment = assessCheck(check, comparableBuild);
+      if (!comparableTarget || check.type === "player_check") return activeAssessment;
+      const targetAssessment = assessCheck(check, comparableTarget);
+      if (targetAssessment.status === "player_check") return activeAssessment;
+      return {
+        ...activeAssessment,
+        targetComparison: {
+          role: comparableTarget.role,
+          buildName: comparableTarget.name,
+          status: targetAssessment.status,
+          ...(targetAssessment.observedText ? { observedText: targetAssessment.observedText } : {}),
+        },
+      };
+    }),
   }));
 }

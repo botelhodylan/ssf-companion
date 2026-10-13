@@ -795,6 +795,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     readinessProfiles: evaluateReadinessProfiles(
       matchedProgressionPlans.flatMap((plan) => plan.readinessProfiles ?? []),
       currentBuild,
+      build,
     ),
     mechanicsProfiles: matchedProgressionPlans.flatMap((plan) => plan.mechanicsProfile ? [plan.mechanicsProfile] : []),
     steps,

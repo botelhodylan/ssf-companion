@@ -14,6 +14,13 @@ const srsGuardianBuild = `<?xml version="1.0"?>
   <Tree activeSpec="1"><Spec id="1" title="Main" treeVersion="3_29" nodes="100,101"/></Tree>
 </PathOfBuilding>`;
 
+const srsGuardianTargetBuild = srsGuardianBuild
+  .replace("SRS Guardian readiness fixture", "SRS Guardian target fixture")
+  .replace(
+    '<Gem nameSpec="Multistrike Support" level="20" quality="15" enabled="true"/>',
+    '<Gem nameSpec="Multistrike Support" level="20" quality="15" enabled="true"/><Gem nameSpec="Melee Splash Support" level="20" quality="20" enabled="true"/>',
+  );
+
 test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot", async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
@@ -35,6 +42,14 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(review).toContainText("SRS Guardian readiness fixture");
   await review.getByLabel("ACTIVE", { exact: false }).check();
   await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Builds" }).click();
+  await page.getByRole("button", { name: "Import build" }).click();
+  await page.locator("#build-import").fill(srsGuardianTargetBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const targetReview = page.getByRole("dialog", { name: "Review imported build" });
+  await targetReview.getByLabel("NEXT", { exact: false }).check();
+  await targetReview.getByRole("button", { name: "Use NEXT this session" }).click();
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const guideData = page.getByRole("region", { name: "Path of Exile 1 route guide data" });
@@ -76,8 +91,12 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(panel).toContainText("Below guide check");
   await expect(panel).toContainText("No source-backed route step is linked to this gap in the loaded pack yet.");
   await expect(panel).toContainText("Check in game");
+  await expect(panel).toContainText("Comparing ACTIVE and NEXT target");
+  await expect(panel).toContainText("Target NEXT · SRS Guardian target fixture");
   await expect(panel).toContainText("ACTIVE build: 4 main-skill supports");
+  await expect(panel).toContainText("NEXT target build: 5 main-skill supports · guide lists 5");
   await expect(panel).toContainText("3/4 main-skill supports at 20% quality or higher");
+  await expect(panel).toContainText("4/5 main-skill supports at 20% quality or higher");
   const sixLinkRouteButton = panel.getByRole("button", { name: "Open route step: Atlas strategy: Post-2-Voidstone strongboxes for the 4-Voidstone six-link" });
   await expect(sixLinkRouteButton).toBeVisible();
   await expect(panel).toContainText("T16.5 / Nightmare map search");

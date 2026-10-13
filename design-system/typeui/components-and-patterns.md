@@ -23,8 +23,9 @@
 
 ### Activity-profile checks
 
-- Label a source claim as a creator-reported checkpoint or a guide-stated requirement; do not style either as an official game rule.
-- Place the profile's named activity and guide patch beside its checks. Compare only the imported ACTIVE build snapshot and identify it as such.
+- Label a source claim as a creator-reported checkpoint, guide-stated requirement, or guide reference; do not style any as an official game rule.
+- Place the profile's named activity and guide patch beside its checks. Label the ACTIVE result as current-build evidence; when a separate NEXT or INTERESTED build is selected, show its result separately and identify its role.
+- Keep missing ACTIVE or target data **Not assessed**. Do not treat target setup facts as current character facts or let the target comparison silently change the ACTIVE-based route diagnosis.
 - Give every criterion a text result: **Matches guide check**, **Below guide check**, **Not assessed**, or **Check in game**. Use semantic color as a secondary cue.
 - Keep manual requirements visible beside machine-comparable checks. Do not collapse the checks into a readiness score or a claim that the character is comfortable for all content.
 - Keep the source link and check date adjacent to the profile. Use the established info color for provenance and existing green/amber/neutral states for result labels.

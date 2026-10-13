@@ -972,10 +972,13 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-readiness-summary { max-width: 80ch; margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; overflow-wrap: anywhere; }
 .route-readiness-checks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .route-readiness-check { display: grid; grid-template-columns: minmax(118px, .42fr) minmax(0, 1fr); align-items: start; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--border); }
-.route-readiness-check-status { justify-self: start; padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--muted); background: var(--surface-raised); font-size: var(--type-label); font-weight: 650; line-height: 1.35; }
-.route-readiness-check-matches .route-readiness-check-status { border-color: var(--green-text); color: var(--green-text); background: var(--green-wash); }
-.route-readiness-check-below .route-readiness-check-status { border-color: var(--gold); color: var(--gold-bright); background: var(--gold-wash); }
-.route-readiness-check-player_check .route-readiness-check-status { border-color: var(--info); color: var(--info); background: var(--info-wash); }
+.route-readiness-check-statuses { display: grid; justify-items: start; gap: 6px; min-width: 0; }
+.route-readiness-check-status-row { display: grid; justify-items: start; gap: 3px; min-width: 0; }
+.route-readiness-check-subject { color: var(--muted); font-size: var(--type-label); line-height: 1.35; overflow-wrap: anywhere; }
+.route-readiness-check-status { max-width: 100%; padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--muted); background: var(--surface-raised); font-size: var(--type-label); font-weight: 650; line-height: 1.35; overflow-wrap: anywhere; }
+.route-readiness-check-status-matches { border-color: var(--green-text); color: var(--green-text); background: var(--green-wash); }
+.route-readiness-check-status-below { border-color: var(--gold); color: var(--gold-bright); background: var(--gold-wash); }
+.route-readiness-check-status-player_check { border-color: var(--info); color: var(--info); background: var(--info-wash); }
 .route-readiness-check-copy { display: grid; gap: 3px; min-width: 0; }
 .route-readiness-check-copy strong { color: var(--text); font-size: var(--type-supporting); line-height: 1.4; overflow-wrap: anywhere; }
 .route-readiness-check-copy > span, .route-readiness-check-copy > small { color: var(--muted); font-size: var(--type-label); line-height: 1.45; overflow-wrap: anywhere; }
