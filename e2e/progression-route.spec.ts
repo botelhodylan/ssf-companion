@@ -211,7 +211,7 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await page.locator("#route-stage-select").selectOption("atlas");
   await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Ready to review");
   await expect(diagnosis).toContainText("Synthetic Betrayal route");
-  await expect(diagnosis.getByRole("heading", { name: "Ranked open build goals" })).toBeVisible();
+  await expect(diagnosis.getByRole("heading", { name: "Ranked open build gaps" })).toBeVisible();
   const rankedGoal = diagnosis.locator(".route-diagnosis-gap").first();
   await expect(rankedGoal).toContainText("Needs input");
   await expect(rankedGoal).toContainText("Still needed");

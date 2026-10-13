@@ -53,6 +53,27 @@ function citedStep(overrides: Partial<ProgressionRouteStep> = {}): ProgressionRo
   });
 }
 
+function gemRouteStep(gemName: string, id: string, order: number): ProgressionRouteStep {
+  return makeStep({
+    id,
+    order,
+    kind: "skill_gem_acquisition",
+    title: `Review ${gemName} route (if needed)`,
+    action: `If ${gemName} is not already owned, review its cited route.`,
+    target: gemName,
+    routeKnowledgeRef: { type: "acquisition_route", id },
+    skillGemAcquisition: {
+      gemName,
+      routeId: id,
+      stage: "campaign",
+      method: "vendor",
+      title: `Review the ${gemName} vendor route.`,
+      steps: [`Check whether ${gemName} is already available.`],
+    },
+    evidence: [{ source: "route_knowledge_pack", version: "gem-routes@3.29", title: `${gemName} route`, detail: "Exact cited gem route." }],
+  });
+}
+
 function activityCheckpoint(
   id: string,
   order: number,
@@ -407,6 +428,47 @@ describe("build-aware route diagnosis", () => {
     const result = diagnoseProgressionRoute(makeRoute([gemRoute]));
 
     expect(result).toMatchObject({ status: "actionable", focusStep: { id: "spark-siosa", kind: "skill_gem_acquisition" } });
+  });
+
+  it("ranks target-only gem routes alongside item goals and groups same-gem routes", () => {
+    const itemGoal = goal("unique", 1);
+    const result = diagnoseProgressionRoute(makeRoute([
+      citedStep({ id: "unique-farm", order: 1, goalId: itemGoal.id, target: "Unique" }),
+      gemRouteStep("Spark", "spark-siosa", 2),
+      gemRouteStep("Spark", "spark-quest", 3),
+    ]), [itemGoal]);
+
+    expect(result.rankedGaps.map(({ kind, title, status }) => [kind, title, status])).toEqual([
+      ["item_goal", "Unique", "actionable"],
+      ["target_skill", "Spark", "actionable"],
+    ]);
+    expect(result.rankedGaps[1]?.routeOptions.map(({ id }) => id)).toEqual(["spark-siosa", "spark-quest"]);
+    expect(result.rankedGaps[1]?.reason).toContain("does not confirm current gem ownership");
+  });
+
+  it("ranks missing target gem progression evidence as a data gap", () => {
+    const transition = makeStep({
+      id: "skill-transition",
+      kind: "skill_transition",
+      title: "Compare saved skill setups",
+      status: "needs_curated_data",
+      requiredData: [{
+        category: "curated",
+        key: "poe1_gem_unlock_and_progression",
+        description: "No exact source-backed acquisition route is loaded for: Added Lightning Damage Support.",
+      }],
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([transition]));
+
+    expect(result.rankedGaps).toMatchObject([{
+      kind: "skill_progression",
+      title: "Target gem progression",
+      status: "needs_data",
+      step: { id: "skill-transition" },
+      routeOptions: [],
+      missingRequirements: [{ key: "poe1_gem_unlock_and_progression" }],
+    }]);
   });
 
   it("ranks cited goal actions by stored target priority and then route order", () => {

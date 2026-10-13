@@ -7,9 +7,12 @@ export type RouteDiagnosisStatus = "actionable" | "needs_data" | "uncovered" | "
 
 export type RankedRouteGapStatus = "actionable" | "needs_data" | "uncovered";
 
+export type RankedRouteGapKind = "item_goal" | "target_skill" | "skill_progression";
+
 export interface RankedRouteGap {
   readonly id: string;
-  readonly goalId: string;
+  readonly kind: RankedRouteGapKind;
+  readonly goalId?: string;
   readonly title: string;
   readonly priority?: ItemGoal["priority"];
   readonly status: RankedRouteGapStatus;
@@ -33,7 +36,7 @@ export interface RankedActivityGap {
 export interface RouteDiagnosis {
   readonly status: RouteDiagnosisStatus;
   readonly focusStep?: ProgressionRouteStep;
-  /** Open, goal-level comparisons ordered by route availability and explicit goal priority. */
+  /** Open item goals and target-skill gaps ordered by route availability and explicit item-goal priority. */
   readonly rankedGaps: readonly RankedRouteGap[];
   /** Selected-profile gaps confirmed below by the saved ACTIVE setup, ordered by reviewed role then route availability. */
   readonly rankedActivityGaps: readonly RankedActivityGap[];
@@ -147,7 +150,7 @@ export function diagnoseProgressionRoute(
     ...goals.map((goal) => goal.id),
     ...route.steps.flatMap((step) => step.goalId && step.kind !== "loot_filter_priority" ? [step.goalId] : []),
   ]);
-  const rankedGaps = [...goalIds].flatMap((goalId): RankedRouteGap[] => {
+  const rankedGoalGaps = [...goalIds].flatMap((goalId): RankedRouteGap[] => {
     const goalSteps = route.steps.filter((step) => step.goalId === goalId && step.kind !== "loot_filter_priority");
     const openSteps = goalSteps.filter((step) =>
       step.status !== "complete"
@@ -192,6 +195,7 @@ export function diagnoseProgressionRoute(
 
     return [{
       id: goalId,
+      kind: "item_goal",
       goalId,
       title,
       ...(goal ? { priority: goal.priority } : {}),
@@ -205,6 +209,70 @@ export function diagnoseProgressionRoute(
       reason,
     }];
   }).sort((left, right) => {
+    const statusOrder: Record<RankedRouteGapStatus, number> = { actionable: 0, needs_data: 1, uncovered: 2 };
+    return statusOrder[left.status] - statusOrder[right.status]
+      || (right.priority ?? 0) - (left.priority ?? 0)
+      || left.step.order - right.step.order
+      || left.id.localeCompare(right.id);
+  });
+  const gemRoutesByName = new Map<string, { readonly name: string; readonly steps: ProgressionRouteStep[] }>();
+  for (const step of route.steps) {
+    const detail = step.skillGemAcquisition;
+    if (step.kind !== "skill_gem_acquisition" || !detail || step.status === "complete" || step.status === "already_aligned") continue;
+    const key = detail.gemName.trim().toLocaleLowerCase("en-US");
+    const existing = gemRoutesByName.get(key);
+    if (existing) existing.steps.push(step);
+    else gemRoutesByName.set(key, { name: detail.gemName, steps: [step] });
+  }
+  const rankedSkillRouteGaps: RankedRouteGap[] = [...gemRoutesByName.entries()].map(([key, group]) => {
+    const routeOptions = group.steps.filter(isCitedAction).sort((left, right) =>
+      left.order - right.order || left.id.localeCompare(right.id),
+    );
+    const blockedOptions = group.steps.filter((step) => step.requiredData.length > 0 || step.status.startsWith("needs_"));
+    const status: RankedRouteGapStatus = routeOptions.length > 0
+      ? "actionable"
+      : blockedOptions.length > 0
+        ? "needs_data"
+        : "uncovered";
+    const options = status === "actionable" ? routeOptions : blockedOptions;
+    const step = options[0] ?? group.steps[0]!;
+    const missingRequirements = [...new Map(
+      options.flatMap((option) => option.requiredData)
+        .map((requirement) => [`${requirement.category}:${requirement.key}`, requirement] as const),
+    ).values()];
+    return {
+      id: `target-gem:${key}`,
+      kind: "target_skill",
+      title: group.name,
+      status,
+      step,
+      routeOptions: options,
+      missingRequirements,
+      reason: status === "actionable"
+        ? `The target PoB names ${group.name}; this does not confirm current gem ownership. ${routeOptions.length} exact cited route ${routeOptions.length === 1 ? "option is" : "options are"} available to review if needed.`
+        : status === "needs_data"
+          ? `The target PoB names ${group.name}, but the linked route needs additional input before it is supported.`
+          : `The target PoB names ${group.name}, but this route pack has no usable cited acquisition step for it.`,
+    };
+  });
+  const rankedSkillDataGaps: RankedRouteGap[] = route.steps.flatMap((step): RankedRouteGap[] => {
+    if (step.kind !== "skill_transition") return [];
+    const missingGemProgression = step.requiredData.filter((requirement) =>
+      requirement.category === "curated" && requirement.key === "poe1_gem_unlock_and_progression",
+    );
+    if (missingGemProgression.length === 0) return [];
+    return [{
+      id: `skill-progression:${step.id}`,
+      kind: "skill_progression",
+      title: "Target gem progression",
+      status: "needs_data",
+      step,
+      routeOptions: [],
+      missingRequirements: missingGemProgression,
+      reason: "The saved target PoB contains gem differences that need reviewed PoE 1 progression data before the app can give an SSF step.",
+    }];
+  });
+  const rankedGaps = [...rankedGoalGaps, ...rankedSkillRouteGaps, ...rankedSkillDataGaps].sort((left, right) => {
     const statusOrder: Record<RankedRouteGapStatus, number> = { actionable: 0, needs_data: 1, uncovered: 2 };
     return statusOrder[left.status] - statusOrder[right.status]
       || (right.priority ?? 0) - (left.priority ?? 0)

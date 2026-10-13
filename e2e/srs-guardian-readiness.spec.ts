@@ -142,7 +142,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await activityTarget.selectOption("four-voidstone-setup");
 
   await page.setViewportSize({ width: 900, height: 800 });
-  await diagnosis.locator(".route-diagnosis-ranked").scrollIntoViewIfNeeded();
+  await diagnosis.locator('[aria-labelledby="route-diagnosis-activity-heading"]').scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("activity-target-diagnosis-900x800.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await expect(mechanics).toContainText("The late energy-shield package has gear conditions");
