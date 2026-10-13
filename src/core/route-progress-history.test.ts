@@ -19,7 +19,7 @@ const step: ProgressionRouteStep = {
   action: "Check the selected league stash for a Prismatic Ring.",
   confidence: "medium",
   dataVersion: {
-    routeRules: "poe1-route-v1.10.0",
+    routeRules: "poe1-route-v1.11.0",
     buildManifestSchema: 1,
     progressionSnapshot: "local-character-1-atlas",
     stashSnapshot: null,
@@ -42,7 +42,7 @@ function snapshot(overrides: Partial<RouteProgressEventSnapshot> = {}): RoutePro
     characterName: "Example Ranger",
     buildName: "Winter Orb",
     game: "poe1",
-    routeRulesVersion: "poe1-route-v1.10.0",
+    routeRulesVersion: "poe1-route-v1.11.0",
     step,
     ...overrides,
   };

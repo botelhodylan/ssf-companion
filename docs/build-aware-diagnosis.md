@@ -1,6 +1,6 @@
 # Build-aware route diagnosis
 
-**Status:** First implementation slice implemented on `feature/build-aware-diagnosis`; route ranking is deterministic and source-bounded
+**Status:** Diagnosis foundation is in `main`; current/target exact item or base alignment now suppresses duplicate acquisition goals while keeping live gear and affix value unresolved.
 
 **Audience:** PoE 1 SSF players comparing a current PoB setup with a chosen target build
 **Product promise:** Make the next supported route step easy to find, explain why it is surfaced, and show what prevents stronger guidance.
@@ -9,7 +9,7 @@
 
 The route page already shows build goals, route steps, evidence, confidence, and missing data. The player still has to infer which step is the useful next move. A numbered route order alone does not say which recommendation is currently supported, and differences between two saved PoB setups do not prove that the target item or setup is an upgrade.
 
-This slice adds a concise diagnosis focus above the route. It prioritizes only guidance already present in the deterministic route. It does not calculate DPS or defenses, estimate farming time or drop odds, or turn an imported PoB into a live character snapshot.
+This slice adds a concise diagnosis focus above the route. It prioritizes only guidance already present in the deterministic route. When the selected ACTIVE build already records a target item or base, the route marks the acquisition objective aligned between those saved setups rather than asking for another copy. It does not calculate DPS or defenses, estimate farming time or drop odds, or turn an imported PoB into a live character snapshot.
 
 ## User context and inputs
 
@@ -28,6 +28,8 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 - “Actionable” means the route step has no required data and contains a cited craft/farm plan, or is the next checkpoint from a matching route pack.
 - A source citation means the pack points to a source; the app's pack importer does not establish that the source is accurate or current. Preserve the existing low-confidence label and source-review warning.
 - Never rank an `equipment_comparison` as an upgrade. It compares saved PoB facts only.
+- If an exact item name or base type in a target gear goal is already present in a sufficiently complete ACTIVE build record, mark that acquisition goal already aligned. A base match only removes the base-acquisition request; separate modifier differences remain unresolved.
+- Keep ACTIVE-build alignment separate from stash quantities and live equipment. An ACTIVE build record is evidence about a saved setup, not proof of what the character currently wears.
 - Never rank a `skill_transition` as ready to execute without current socket/gem facts and reviewed acquisition data.
 - Do not present an unavailable route as zero progress, a completed build, or a farming recommendation.
 - Do not estimate build value, expected outcome, probability, or time. This is route focus, not an optimizer.
@@ -53,6 +55,7 @@ States:
 - A player can identify the next available cited step without scanning the full route list.
 - If there is no ready cited step, the panel names the relevant missing input or explicitly identifies the uncovered target.
 - Current/target PoB differences remain observations, not upgrade claims.
+- A target item/base already present in the ACTIVE build is not recommended for duplicate acquisition; its source build and the live-equipment limitation are visible.
 - Source, declared patch, confidence, and missing-data detail are visible in the diagnosis or existing inspector before the player acts.
 - Keyboard selection and screen-reader announcement work; the layout remains usable at the 900px minimum window width.
 - The selection is reproducible for identical route facts and does not depend on hidden account or game data.

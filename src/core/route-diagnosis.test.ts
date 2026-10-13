@@ -131,4 +131,16 @@ describe("build-aware route diagnosis", () => {
     expect(diagnoseProgressionRoute(makeRoute([complete, aligned])).status).toBe("caught_up");
     expect(diagnoseProgressionRoute(makeRoute([])).status).toBe("empty");
   });
+
+  it("skips a higher-priority goal already aligned with the saved ACTIVE setup", () => {
+    const alreadyAligned = makeStep({ id: "aligned", order: 1, status: "already_aligned", goalId: "aligned-goal" });
+    const openGap = makeStep({ id: "open-gap", order: 2, goalId: "open-goal" });
+
+    const result = diagnoseProgressionRoute(
+      makeRoute([alreadyAligned, openGap]),
+      [goal("aligned-goal", 5), goal("open-goal", 3)],
+    );
+
+    expect(result.focusStep?.id).toBe("open-gap");
+  });
 });

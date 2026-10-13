@@ -4,7 +4,7 @@ import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeData
 import { acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan } from "./poe1-route-pack";
 import type { BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.10.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.11.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -331,6 +331,9 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     packEvidence,
   });
 
+  const activeBuildConfidence: RouteConfidence = currentBuild?.role === "ACTIVE" && currentBuild.id !== build.id
+    ? buildConfidence(currentBuild)
+    : "low";
   const gearGoals = build.itemGoals.filter(isGearGoal).sort(compareGoals);
   const gearSteps: Omit<ProgressionRouteStep, "order">[] = gearGoals.map((goal) => {
     const target = goalLabel(goal);
@@ -338,8 +341,14 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     const ownedQuantity = stash && hasExactTarget ? countGoalMatches(goal, stash) : undefined;
     const targetQuantity = normalizedTargetQuantity(goal);
     const complete = ownedQuantity !== undefined && ownedQuantity >= targetQuantity;
+    const activeMatches = activeBuildConfidence !== "low" && hasExactTarget
+      ? matchingEquippedItemsForGoal(goal, currentBuild?.equippedItems ?? [])
+      : [];
+    const alignedInActiveSetup = activeMatches.length >= targetQuantity;
+    const activeMatchSlots = [...new Set(activeMatches.map((item) => item.slotName).filter(Boolean))];
+    const activeMatchesTargetName = activeMatches.some((item) => equippedItemMatchesGoalName(goal, item));
     const requiredData: RouteDataRequirement[] = [];
-    if (!stash) {
+    if (!stash && !alignedInActiveSetup) {
       requiredData.push({
         category: "personal",
         key: "league_stash_snapshot",
@@ -353,7 +362,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
         description: "An abstract tag goal needs curated item-to-tag mappings before it can be treated as a specific gear gap.",
       });
     }
-    if (stash?.coverage === "partial" && !complete) {
+    if (stash?.coverage === "partial" && !complete && !alignedInActiveSetup) {
       requiredData.push({
         category: "personal",
         key: "complete_league_stash_snapshot",
@@ -370,16 +379,28 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     const evidence = [
       routeEvidence,
       buildEvidence(`Goal ${goal.id}: ${goal.why ?? `${goal.kind} ${target}`} (priority ${goal.priority}).`, goal),
+      ...(alignedInActiveSetup && currentBuild ? [{
+        source: "build_manifest" as const,
+        version: `build-manifest-schema-${currentBuild.schemaVersion}`,
+        reference: currentBuild.id,
+        detail: `The ACTIVE PoB records ${activeMatches.length} equipped ${activeMatches.length === 1 ? "item" : "items"} matching this goal in ${activeMatchSlots.join(", ") || "an equipped slot"}.`,
+      }] : []),
       progressionEvidence,
       ...(stashEvidence ? [stashEvidence] : []),
     ];
     const status = complete && requiredData.length === 0
       ? "complete"
+      : alignedInActiveSetup && requiredData.length === 0
+        ? "already_aligned"
       : requiredData.length
         ? routeStatus(requiredData)
         : "ready";
     const action = complete
       ? `The league stash snapshot already records ${ownedQuantity} ${target}; this target does not need another acquisition step.`
+      : alignedInActiveSetup
+        ? !activeMatchesTargetName
+          ? `The ACTIVE PoB uses this target base in ${activeMatchSlots.join(", ") || "an equipped slot"}. Compare its modifiers with the target before crafting.`
+          : `The ACTIVE PoB already includes this target item in ${activeMatchSlots.join(", ") || "an equipped slot"}; no duplicate acquisition step is needed.`
       : !hasExactTarget
         ? `Resolve ${target} to specific PoE 1 item identities, then compare those items with the league stash; this tag alone does not prove an exact gear gap.`
         : stash?.coverage === "partial"
@@ -395,6 +416,8 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
       status,
       title: complete
         ? `Gear target covered: ${target}`
+        : alignedInActiveSetup
+          ? `Already present in ACTIVE PoB: ${target}`
         : !hasExactTarget
           ? `Resolve gear target: ${target}`
           : !stash
@@ -407,6 +430,8 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
         ? "low"
         : complete
         ? minimumConfidence(reliableBuildConfidence, progressionConfidence, stashConfidence)
+        : alignedInActiveSetup
+          ? minimumConfidence(reliableBuildConfidence, activeBuildConfidence)
         : stash
           ? minimumConfidence(reliableBuildConfidence, progressionConfidence, stashConfidence)
           : "low",
@@ -1559,6 +1584,26 @@ function countGoalMatches(goal: ItemGoal, stash: RouteStashSnapshot): number | u
     baseTypes: goal.match.baseTypes,
     tags: goal.match.anyTags,
   });
+}
+
+function matchingEquippedItemsForGoal(
+  goal: ItemGoal,
+  items: readonly EquippedItemFact[],
+): EquippedItemFact[] {
+  const targets = new Set(
+    [...goal.match.itemNames ?? [], ...goal.match.baseTypes ?? []]
+      .map(poe1Provider.normalizeItemIdentity)
+      .filter(Boolean),
+  );
+  if (!targets.size) return [];
+  return items.filter((item) => [item.uniqueName, item.itemName, item.baseType]
+    .some((identity) => identity !== undefined && targets.has(poe1Provider.normalizeItemIdentity(identity))));
+}
+
+function equippedItemMatchesGoalName(goal: ItemGoal, item: EquippedItemFact): boolean {
+  const targetNames = new Set((goal.match.itemNames ?? []).map(poe1Provider.normalizeItemIdentity).filter(Boolean));
+  return [item.uniqueName, item.itemName]
+    .some((identity) => identity !== undefined && targetNames.has(poe1Provider.normalizeItemIdentity(identity)));
 }
 
 function buildConfidence(build: BuildManifest): RouteConfidence {

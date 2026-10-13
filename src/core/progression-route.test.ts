@@ -144,6 +144,87 @@ describe("buildProgressionRoute", () => {
     expect(ring?.confidence).toBe("high");
   });
 
+  it("marks an exact target item already present in the saved ACTIVE build as aligned", () => {
+    const currentBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-with-taming",
+      name: "Current Winter Orb setup",
+      role: "ACTIVE",
+      equippedItems: [{
+        slotName: "Ring 1",
+        itemId: "active-taming",
+        uniqueName: "The Taming",
+        baseType: "Prismatic Ring",
+      }],
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "next-with-taming",
+      name: "Target Winter Orb setup",
+      role: "NEXT",
+      itemGoals: [BUILD.itemGoals[0]!],
+    };
+    const route = buildProgressionRoute({ build: targetBuild, currentBuild, progression: PROGRESSION, stash: STASH });
+    const ring = route.steps.find((step) => step.goalId === "goal-ring" && step.kind === "gear_gap");
+
+    expect(ring).toMatchObject({
+      status: "already_aligned",
+      title: "Already present in ACTIVE PoB: The Taming",
+      target: "The Taming",
+      targetQuantity: 1,
+      ownedQuantity: 0,
+    });
+    expect(ring?.requiredData).toEqual([]);
+    expect(ring?.action).toContain("ACTIVE PoB already includes this target item in Ring 1");
+    expect(ring?.action).toContain("no duplicate acquisition step is needed");
+    expect(ring?.action).not.toContain("Acquire 1 more");
+    expect(ring?.evidence).toContainEqual(expect.objectContaining({
+      source: "build_manifest",
+      reference: "active-with-taming",
+      detail: expect.stringContaining("ACTIVE PoB records"),
+    }));
+  });
+
+  it("aligns a target base found in ACTIVE build without claiming its modifiers match", () => {
+    const currentBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-with-helmet-base",
+      role: "ACTIVE",
+      equippedItems: [{
+        slotName: "Helmet",
+        itemId: "active-helmet",
+        baseType: "Torturer's Mask",
+        modifierLines: ["8% increased maximum Life"],
+        detailTextComplete: true,
+      }],
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "next-with-helmet-base",
+      role: "NEXT",
+      equippedItems: [{
+        slotName: "Helmet",
+        itemId: "target-helmet",
+        baseType: "Torturer's Mask",
+        modifierLines: ["20% increased maximum Life"],
+        detailTextComplete: true,
+      }],
+      itemGoals: [BUILD.itemGoals[1]!],
+    };
+    const route = buildProgressionRoute({ build: targetBuild, currentBuild, progression: PROGRESSION });
+    const helmet = route.steps.find((step) => step.goalId === "goal-helmet-base" && step.kind === "gear_gap");
+
+    expect(helmet).toMatchObject({
+      status: "already_aligned",
+      title: "Already present in ACTIVE PoB: Torturer's Mask",
+      target: "Torturer's Mask",
+    });
+    expect(helmet?.action).toContain("ACTIVE PoB uses this target base");
+    expect(helmet?.action).toContain("Compare its modifiers with the target before crafting");
+    expect(route.steps.find((step) => step.kind === "equipment_comparison"))
+      .toMatchObject({ status: "needs_personal_and_curated_data" });
+  });
+
   it("carries league Atlas progress provenance into route evidence", () => {
     const route = buildProgressionRoute({
       build: BUILD,
