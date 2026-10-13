@@ -11,6 +11,8 @@ The route page already shows build goals, route steps, evidence, confidence, and
 
 This slice adds a concise diagnosis focus above the route. It prioritizes only guidance already present in the deterministic route. When the selected ACTIVE build already records a target item or base, the route marks the acquisition objective aligned between those saved setups rather than asking for another copy. It does not calculate DPS or defenses, estimate farming time or drop odds, or turn an imported PoB into a live character snapshot.
 
+The separate PoB calculation panel can display selected PoB Community metrics for imported setups when a local engine is configured. The route diagnosis does not currently use those values to rank goals or claim content readiness. The panel keeps source setup, engine version, and live-character limitations visible.
+
 ## User context and inputs
 
 The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is a saved setup for comparison and is not a live game read. The route may also use a player-provided level and stage, local league stash and Atlas snapshots, and a local patch-versioned route pack. Each input retains the provenance and limitations already defined by the route engine.

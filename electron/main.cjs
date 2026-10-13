@@ -2,6 +2,7 @@ const { app, BrowserWindow, dialog, ipcMain, shell } = require("electron");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { fileURLToPath } = require("node:url");
+const { calculatePobBuild } = require("./pob-calculation.cjs");
 
 const APP_VERSION = require("../package.json").version;
 const MAX_BUILD_BYTES = 1_500_000;
@@ -184,6 +185,13 @@ app.whenReady().then(() => {
   ipcMain.handle("app:version", (event) => {
     assertTrustedRenderer(event);
     return APP_VERSION;
+  });
+  ipcMain.handle("pob:calculate", async (event, payload) => {
+    assertTrustedRenderer(event);
+    if (!isPlainObject(payload) || typeof payload.input !== "string" || Buffer.byteLength(payload.input, "utf8") > MAX_BUILD_BYTES) {
+      return { status: "unavailable", reason: "invalid_build_input" };
+    }
+    return calculatePobBuild(payload.input);
   });
   ipcMain.handle("build:open-file", async (event) => {
     assertTrustedRenderer(event);

@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import type { BuildManifest, BuildRole, EquippedItemFact, EquipmentItemDetailFacts, ItemGoal, ProgressionStage } from "./core/types";
+import { describePobCalculationUnavailable, type PobCalculationUnavailableReason } from "./core/pob-calculation";
 import {
   buildWithGoalPreferences,
   reviewBuildGoals,
@@ -41,6 +42,7 @@ import { attachFilterBladeCustomizerNames, parseFilterBladeCustomizerOptions, ty
 import { fetchPublicFilterBladeOptions } from "./core/filterblade-public-options";
 import { createFilterBladePriorityCopy, type FilterBladePriorityCopy } from "./core/filterblade-priority-copy";
 import { createPobCharacterDraft, isPobBuildSource, type PobCharacterDraft } from "./core/pob-character-draft";
+import { PobCalculationPanel } from "./components/PobCalculationPanel";
 import { parsePassiveTreeExport, type PassiveTreeDataset } from "./core/passive-tree-data";
 import type { AtlasTreeDataset, AtlasTreeImport, SavedAtlasTree } from "./core/atlas-tree-import";
 import { buildPriorityPlan, serializePriorityPlan, type PriorityPlanFormat } from "./core/priority-plan";
@@ -113,6 +115,7 @@ type PendingBuildImport = {
   rawSourceKind: BuildManifest["source"]["kind"];
   reference?: string;
   warnings: readonly string[];
+  calculationNotice?: string;
 };
 const GITHUB_ISSUES_URL = "https://github.com/botelhodylan/ssf-companion/issues";
 const BUILT_IN_POHX_RF_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pohxRfChiefRoutePackData));
@@ -827,10 +830,16 @@ export default function App() {
     rawSourceKind: BuildManifest["source"]["kind"],
     reference?: string,
     warnings: readonly string[] = [],
+    calculationNotice?: string,
   ) {
-    setPendingBuildImport({ manifest, rawSourceKind, reference, warnings });
+    setPendingBuildImport({ manifest, rawSourceKind, reference, warnings, calculationNotice });
     setPendingBuildRole(null);
-    setImportMessage({ kind: "info", text: "Build parsed. Review the import and choose one role before saving." });
+    setImportMessage({
+      kind: "info",
+      text: calculationNotice
+        ? `Build parsed. ${calculationNotice} Review the import and choose one role before saving.`
+        : "Build parsed. Review the import and choose one role before saving.",
+    });
     setDialog("build-review");
   }
 
@@ -899,6 +908,7 @@ export default function App() {
     setImportMessage({ kind: "info", text: "Reading the build locally…" });
     try {
       let result = await normalizeBuildInput(input);
+      let calculationInput = input;
       let providerKind: BuildManifest["source"]["kind"] = "pob_code";
       let reference: string | undefined;
       let warnings: readonly string[] = [];
@@ -911,7 +921,10 @@ export default function App() {
         let lastMessage = "The provider response did not contain a readable PoB payload.";
         for (const candidate of extractProviderPayload(remote.raw)) {
           nextResult = await normalizeBuildInput(candidate);
-          if (nextResult.manifest) break;
+          if (nextResult.manifest) {
+            calculationInput = candidate;
+            break;
+          }
           lastMessage = nextResult.message;
         }
         if (!nextResult?.manifest) throw new Error(lastMessage);
@@ -926,10 +939,29 @@ export default function App() {
         setImportMessage({ kind: result.status === "partial" ? "info" : "error", text: `${result.message} ${result.limitations[0] ?? ""}`.trim() });
         return;
       }
-      warnings = result.manifest.parseWarnings ?? [];
+      let manifest = result.manifest;
+      let calculationNotice: string | undefined;
+      let calculationUnavailableReason: PobCalculationUnavailableReason | undefined;
+      if (window.ssfDesktop?.calculatePobBuild) {
+        setImportMessage({ kind: "info", text: "Build facts are ready. Calculating the saved PoB setup locally…" });
+        try {
+          const calculation = await window.ssfDesktop.calculatePobBuild(calculationInput);
+          if (calculation.status === "ready") {
+            manifest = { ...manifest, calculationSnapshot: calculation.snapshot };
+          } else {
+            calculationUnavailableReason = calculation.reason;
+            calculationNotice = describePobCalculationUnavailable(calculation.reason);
+          }
+        } catch {
+          calculationUnavailableReason = "engine_failed";
+          calculationNotice = describePobCalculationUnavailable(calculationUnavailableReason);
+        }
+      }
+      if (calculationUnavailableReason) manifest = { ...manifest, calculationUnavailableReason };
+      warnings = manifest.parseWarnings ?? [];
       if (!reference) reference = result.reference;
       if (!reference && pendingPohxGuideReference) reference = pendingPohxGuideReference;
-      acceptManifest(result.manifest, providerKind, reference, warnings);
+      acceptManifest(manifest, providerKind, reference, warnings, calculationNotice);
       if (reference === pendingPohxGuideReference) setPendingPohxGuideReference(null);
     } catch (error) {
       setImportMessage({ kind: "error", text: error instanceof Error ? error.message : "The build could not be imported." });
@@ -2029,6 +2061,13 @@ export default function App() {
               />
             )}
 
+            {selectedBuild && (
+              <PobCalculationPanel
+                build={selectedBuild}
+                activeBuild={visibleBuilds.find((candidate) => candidate.role === "ACTIVE")}
+              />
+            )}
+
             {route.readinessProfiles.length > 0 && routeKnowledgePack && (
               <ReadinessProfilePanel
                 assessments={route.readinessProfiles}
@@ -2645,8 +2684,9 @@ export default function App() {
             <strong>{allBuilds.length} local build{allBuilds.length === 1 ? "" : "s"}</strong>
             <span>Builds are saved under the selected character and league.</span>
           </div>
-          <button className="button button-primary" type="button" onClick={() => setPage("Progression route")}><Plus size={15} /> Import build</button>
+          <button className="button button-primary" type="button" onClick={() => buildImportInputRef.current?.focus()}><Plus size={15} /> Import build</button>
         </div>
+        {renderImportBar()}
         {allBuilds.length ? (
           <div className="build-list">
             {allBuilds.map((build) => (
@@ -2983,6 +3023,9 @@ export default function App() {
             <div><dt>Main skill</dt><dd>{pendingBuildImport.manifest.skills?.mainSkillName ?? "Not included in this import"}</dd></div>
             <div><dt>Equipment</dt><dd>{pendingBuildImport.manifest.equippedItems?.length ?? pendingBuildImport.manifest.equipmentSets?.[0]?.equippedItems.length ?? 0} imported item record(s)</dd></div>
             <div><dt>Passive specs</dt><dd>{pendingBuildImport.manifest.passiveSpecs?.length ?? 0} imported spec(s)</dd></div>
+            <div><dt>PoB calculation</dt><dd>{pendingBuildImport.manifest.calculationSnapshot
+              ? `Path of Building Community ${pendingBuildImport.manifest.calculationSnapshot.engineVersion}${pendingBuildImport.manifest.calculationSnapshot.treeDataVersion ? ` · tree ${pendingBuildImport.manifest.calculationSnapshot.treeDataVersion.replaceAll("_", ".")}` : ""}`
+              : pendingBuildImport.calculationNotice ?? "Not included in this import"}</dd></div>
             <div className="manifest-review-source"><dt>Reference</dt><dd>{pendingBuildImport.reference ?? "No external reference"}</dd></div>
           </dl>
           {pendingBuildImport.warnings.length > 0 && (

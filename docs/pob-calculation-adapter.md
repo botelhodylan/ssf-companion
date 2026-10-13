@@ -1,0 +1,41 @@
+# Local Path of Building calculation adapter
+
+SSF Companion can use Path of Building Community's supported headless wrapper to calculate a compact summary from an imported PoB setup. The current adapter is pinned to **Path of Building Community v2.67.2** (commit `b32759ab0f31a1c8499a0d420cb0f0633d4fe478`), whose release includes PoE 3.29 support. The official project documents comprehensive offence/defence calculations and exposes `loadBuildFromXML` in its [`HeadlessWrapper.lua`](https://github.com/PathOfBuildingCommunity/PathOfBuilding/blob/v2.67.2/src/HeadlessWrapper.lua).
+
+## Runtime layout
+
+The adapter runs only in the Electron main process. It expects an engine root containing the pinned PoB source/runtime layout and a compatible LuaJIT executable:
+
+```text
+<engine-root>/
+  manifest.xml
+  src/HeadlessWrapper.lua
+  src/...
+  runtime/lua/...
+  runtime/*.dll
+  bin/luajit.exe
+```
+
+For local development, set `SSF_POB_ENGINE_ROOT` to that root and optionally set `SSF_POB_LUAJIT_EXE` to the LuaJIT executable if it is outside `bin/`:
+
+```powershell
+$env:SSF_POB_ENGINE_ROOT = 'C:\path\to\pob-engine'
+$env:SSF_POB_LUAJIT_EXE = 'C:\path\to\luajit.exe'
+pnpm dev
+```
+
+The current Windows preview does not ship this engine, and the regular build does not download it. If the runtime is absent or its version is not exactly 2.67.2, build import continues and the review dialog explains that calculations are unavailable.
+
+## Data and process boundaries
+
+- XML or compressed PoB code is decoded in memory and sent to the local process through stdin. No network request is made for calculation.
+- The adapter enforces input/output bounds and a 45-second process timeout. It exposes an allowlist of numeric summary metrics and discards all other calculator output.
+- The saved snapshot contains only those metrics, the PoB engine version, its latest available passive-tree version, and calculation time. Raw PoB code and XML are not part of profile storage, snapshot output, or logs.
+- The route comparison labels each column with the imported active skill set/main skill and that snapshot's PoB version, tree version, and calculation date. When both snapshots report a metric, it shows their arithmetic difference without calling it an upgrade; narrow comparisons keep metric labels visible and expose a scroll cue. It does not yet expose every PoB configuration flag or report unsupported-mod details.
+- When an engine failure prevents a snapshot, the build stores only a typed reason such as `engine_not_configured` or `engine_timeout`. The route can then explain why metrics are absent while preserving the imported build facts.
+- `ACTIVE` and target values describe saved PoB setups. They do not confirm live character state, item value, upgrade quality, or comfort for any activity.
+- The adapter does not yet report PoB's unsupported-mod status or a build-specific skill breakdown; readiness rules must not treat the current summary panel as complete build understanding.
+
+## Distribution gate
+
+PoB's main project is MIT-licensed, and its [`LICENSE.md`](https://github.com/PathOfBuildingCommunity/PathOfBuilding/blob/v2.67.2/LICENSE.md) also contains third-party license terms. Before a public SSF Companion download bundles the engine, review every shipped runtime component, include the applicable notices and corresponding source obligations, and validate the packaged runtime against representative PoB GUI calculations. Do not describe the engine as bundled until the portable executable actually contains it and that path has been tested.

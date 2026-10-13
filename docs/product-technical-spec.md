@@ -29,11 +29,13 @@ SSF Companion helps a Solo Self-Found player answer: **“What should I do next 
 
 1. Open the Windows desktop app; no sign-in is requested.
 2. Set a local league, then select or create a local character.
-3. Import a Path of Building code, `.pob`/XML export, a supported `pobb.in` URL, or a Maxroll Path of Building share URL.
+3. Import one or more Path of Building codes, `.pob`/XML exports, supported `pobb.in` URLs, or Maxroll Path of Building share URLs; the Builds workspace keeps import available after the first setup.
 4. Review the normalized Build Manifest and any fields the parser could not confidently infer.
 5. Assign the build `ACTIVE`, `NEXT`, or `INTERESTED` for that character.
 6. Select a progression stage and inspect the generated priority list.
 7. Open “Why am I seeing this?” for each recommendation and export JSON/CSV priority data or a Markdown FilterBlade review guide.
+
+When a saved ACTIVE setup and a selected target setup both have PoB calculation snapshots, the route compares their reported metrics and shows arithmetic changes. These values describe saved PoB configurations, not live character state or build readiness.
 
 ### B. Prepare optional PoE account sync
 
@@ -146,6 +148,7 @@ The route planner is a deterministic core package between imported snapshots, ve
 
 - `CharacterSnapshot`: current level/stage, equipped items, current passives, and progression flags; source and timestamp are retained.
 - `BuildManifest[]`: ACTIVE target plus optional NEXT and INTERESTED builds. Preserve imported PoB specs as facts, including each spec's name, tree version, and allocated node IDs.
+- Optional `calculationSnapshot`: a bounded set of metrics computed from the imported PoB configuration by the pinned local Path of Building Community engine. Retain its engine version, calculation time, and latest available tree-data version; never persist the raw PoB code/XML as part of this result. When calculation fails, retain only a typed `calculationUnavailableReason` so the route can explain the missing snapshot without discarding imported build facts.
 - Optional player-selected local tree export: resolve node labels only after the player selects the exact PoB tree version. Never compare IDs or labels across versions.
 - `LeagueSnapshot`: stash inventory, saved Atlas passive trees, and explicitly selected farming goals when available.
 - `RouteContext`: game version, league/content version, current progression stage, and player constraints (for example, SSF league type).
@@ -159,6 +162,8 @@ GGG's [developer reference](https://www.pathofexile.com/developer/docs/reference
 Players may also paste the English summary from PoE 1's `/atlaspassives` chat command, which GGG introduced to detail Atlas passive point sources and points still missing from quests ([official 3.17.2 patch notes](https://www.pathofexile.com/forum/view-thread/3251063)). The importer requires a supported total/allocated-count line, previews the result, then persists only normalized totals and generic source labels with the selected league; it discards the pasted report. This summary does not expose selected node hashes or identify which farming strategy to use. The parser reports unsupported formats instead of guessing when the game output changes.
 
 Each snapshot can be absent. The planner must still work from a PoB alone, but must label its result “build target only” and must not claim to know the player's missing gear, stash, current passive allocations, or Atlas allocations.
+
+The Electron main process can pass imported PoB XML over stdin to the pinned Path of Building Community headless wrapper. The adapter runs locally, bounds input/output/process time, and returns only named numeric summary metrics. Its engine is optional in the current Windows preview, so a missing or unsupported engine does not block build import. The UI compares calculated values from saved PoB setups without turning them into an upgrade score or activity-readiness result. Upstream licensing/runtime packaging must be completed before bundling the engine into a public download.
 
 ### Route step contract
 

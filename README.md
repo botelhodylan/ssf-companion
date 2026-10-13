@@ -10,7 +10,8 @@ The [0.2.9 unsigned Windows preview](https://github.com/botelhodylan/ssf-compani
 
 ## Current slice
 
-- Import a Path of Building code or supported `pobb.in` / Maxroll PoB share link.
+- Import multiple Path of Building setups from code or supported `pobb.in` / Maxroll PoB share links. Keep importing in the Builds workspace, assign each setup an `ACTIVE`, `NEXT`, or `INTERESTED` role, and compare a selected setup with ACTIVE on the route.
+- When a local headless Path of Building Community engine is configured, calculate a compact snapshot from the imported PoB settings and compare saved ACTIVE and selected setups. Each column identifies its imported main skill, skill set, PoB/tree versions, and calculation date; shared metrics show neutral arithmetic changes. Narrow comparisons keep metric labels visible and provide a scroll cue. If calculation is unavailable, the route explains why while keeping imported build facts usable. The current Windows preview does not bundle the calculation engine; snapshots are not live character readings, upgrade judgments, or activity-readiness judgments.
 - Keep builds under a local league and character, with `ACTIVE`, `NEXT`, and `INTERESTED` roles.
 - Turn an explicitly `ACTIVE` PoB import into a reviewed local character snapshot under the selected league, keeping its gear sets, skill sets, and passive specs linked to the character.
 - Import standard or Ruthless Atlas Skill Tree share URLs from GGG, save/re-import local JSON snapshots under the selected league, and optionally load GGG's local Atlas export to display matching node names/stats. The export has no patch label, so the app does not claim those facts are current or recommend farm trees yet.
@@ -51,7 +52,7 @@ pnpm test:e2e
 pnpm package:win
 ```
 
-Storybook documents the reusable dialog, sync strip, explanation, route example, route diagnosis, progression-path selection, readiness-profile, and priority-table states. Playwright launches Electron with an isolated profile and covers build/character import, local stash and Atlas data, progression routes, the FilterBlade handoff, keyboard behavior, and responsive navigation. The current suite has 27 workflow checks. GitHub Actions runs the checks and production build on pull requests; a separate workflow builds Storybook and publishes Chromatic reviews when its repository token is configured.
+Storybook documents the reusable dialog, sync strip, explanation, route example, route diagnosis, PoB calculation comparison and unavailable states, progression-path selection, readiness-profile, and priority-table states. Playwright launches Electron with an isolated profile and covers build/character import, local stash and Atlas data, progression routes, the FilterBlade handoff, keyboard behavior, and responsive navigation. The current suite has 29 workflow checks. GitHub Actions runs the checks and production build on pull requests; a separate workflow builds Storybook and publishes Chromatic reviews when its repository token is configured.
 
 `pnpm package:win` creates a portable Windows executable in `release/`.
 Windows downloads are unsigned for now. The preview channel publishes a SHA-256 checksum, so Windows may show an unknown-publisher warning. The signed stable-release workflow remains dormant unless signing is requested and configured.
@@ -62,7 +63,7 @@ No trusted signing service is configured yet, and releases remain unsigned for n
 
 ## Data and privacy
 
-Build parsing and prioritization run locally. Supported build-link imports send a request only to the matching build host after the user submits a link. Pobb.in requests include the public GitHub Issues contact URL by default (editable in Settings) in the User-Agent. Selected filter text is held only in memory while its audit/copy preview is open; it is never persisted or uploaded. A saved prioritized copy goes only to a user-selected path. Fetching FilterBlade labels requests only the public `CustomizerDefault.options` file and sends no build or account data. Imported build data and local profile data stay on this machine unless the user explicitly exports them.
+Build parsing, optional PoB calculations, and prioritization run locally. PoB XML/codes are passed to the configured headless engine through standard input and are not retained in calculation snapshots; only selected numeric metrics and calculation provenance (engine/tree version, scope, and time) are saved with the build. A short calculation-unavailable reason may also be saved when the local engine cannot produce a snapshot. The current Windows preview does not bundle that engine. Supported build-link imports send a request only to the matching build host after the user submits a link. Pobb.in requests include the public GitHub Issues contact URL by default (editable in Settings) in the User-Agent. Selected filter text is held only in memory while its audit/copy preview is open; it is never persisted or uploaded. A saved prioritized copy goes only to a user-selected path. Fetching FilterBlade labels requests only the public `CustomizerDefault.options` file and sends no build or account data. Imported build data and local profile data stay on this machine unless the user explicitly exports them.
 
 The app does not inspect the game process, read game logs, or access or modify the Path of Exile installation or its files. Exported files go only to a location selected by the user.
 

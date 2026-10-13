@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("ssfDesktop", {
   getAppVersion: () => ipcRenderer.invoke("app:version"),
+  calculatePobBuild: (input) => ipcRenderer.invoke("pob:calculate", { input }),
   openBuildFile: () => ipcRenderer.invoke("build:open-file"),
   openPassiveTreeDataFile: () => ipcRenderer.invoke("tree:open-file"),
   openAtlasTreeFile: () => ipcRenderer.invoke("atlas:open-file"),
