@@ -1,5 +1,6 @@
-import { ExternalLink } from "lucide-react";
-import type { Poe1RoutePackSource } from "../core/poe1-route-pack";
+import { useState } from "react";
+import { Copy, ExternalLink } from "lucide-react";
+import type { Poe1GuideSearchSnippet, Poe1RoutePackSource } from "../core/poe1-route-pack";
 import type { ReadinessCheckStatus, ReadinessProfileAssessment } from "../core/readiness-profile";
 
 const STATUS_LABELS: Readonly<Record<ReadinessCheckStatus, string>> = {
@@ -21,6 +22,11 @@ const ACTIVITY_LABELS: Readonly<Record<ReadinessProfileAssessment["activity"], s
   other: "Activity profile",
 };
 
+const SEARCH_SURFACE_LABELS: Readonly<Record<Poe1GuideSearchSnippet["surface"], string>> = {
+  in_game_search: "In-game search",
+  awakened_poe_trade_search: "Awakened PoE Trade search",
+};
+
 interface ReadinessProfilePanelProps {
   readonly assessments: readonly ReadinessProfileAssessment[];
   readonly packVersion: string;
@@ -29,9 +35,20 @@ interface ReadinessProfilePanelProps {
 }
 
 export function ReadinessProfilePanel({ assessments, packVersion, sources, onOpenSource }: ReadinessProfilePanelProps) {
+  const [copyFeedback, setCopyFeedback] = useState<{ readonly id: string; readonly message: string; readonly failed: boolean } | null>(null);
   if (!assessments.length) return null;
 
   const sourcesById = new Map(sources.map((source) => [source.id, source]));
+  async function copySearchSnippet(snippet: Poe1GuideSearchSnippet, feedbackKey: string) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Clipboard is unavailable");
+      await navigator.clipboard.writeText(snippet.content);
+      setCopyFeedback({ id: feedbackKey, message: "Copied to clipboard", failed: false });
+    } catch {
+      setCopyFeedback({ id: feedbackKey, message: "Clipboard unavailable. Select and copy the text.", failed: true });
+    }
+  }
+
   return (
     <section className="route-readiness-panel" aria-labelledby="route-readiness-heading">
       <div className="route-readiness-heading">
@@ -46,7 +63,9 @@ export function ReadinessProfilePanel({ assessments, packVersion, sources, onOpe
       </p>
       <div className="route-readiness-profiles">
         {assessments.map((profile) => {
+          const snippetSourceIds = new Set((profile.searchSnippets ?? []).flatMap((snippet) => snippet.sourceIds));
           const citedSources = profile.sourceIds.flatMap((id) => {
+            if (snippetSourceIds.has(id)) return [];
             const source = sourcesById.get(id);
             return source ? [source] : [];
           });
@@ -77,6 +96,44 @@ export function ReadinessProfilePanel({ assessments, packVersion, sources, onOpe
                   </li>
                 ))}
               </ul>
+              {profile.searchSnippets && profile.searchSnippets.length > 0 && (
+                <div className="route-readiness-search-snippets" role="group" aria-label={`Guide search snippets for ${profile.title}`}>
+                  <h4>Guide search snippets</h4>
+                  {profile.searchSnippets.map((snippet) => {
+                    const feedbackKey = `${profile.id}:${snippet.id}`;
+                    const snippetSources = snippet.sourceIds.flatMap((id) => {
+                      const source = sourcesById.get(id);
+                      return source ? [source] : [];
+                    });
+                    const feedback = copyFeedback?.id === feedbackKey ? copyFeedback.message : undefined;
+                    return (
+                      <article className="route-readiness-search-snippet" key={snippet.id}>
+                        <div className="route-readiness-search-snippet-heading">
+                          <div>
+                            <strong>{snippet.label}</strong>
+                            <span>{SEARCH_SURFACE_LABELS[snippet.surface]}</span>
+                          </div>
+                          <button className="text-link route-readiness-search-copy" type="button" aria-label={`Copy ${snippet.label}`} onClick={() => void copySearchSnippet(snippet, feedbackKey)}>
+                            <Copy size={13} /> {feedback === "Copied to clipboard" ? "Copied" : "Copy"}
+                          </button>
+                        </div>
+                        {snippet.instructions && <p>{snippet.instructions}</p>}
+                        <textarea className="route-readiness-search-content" aria-label={snippet.label} rows={3} readOnly spellCheck={false} value={snippet.content} />
+                        {feedback && <span className={`route-readiness-search-feedback${copyFeedback?.failed ? " is-error" : ""}`} role="status">{feedback}</span>}
+                        {snippetSources.length > 0 && (
+                          <div className="route-readiness-search-sources" aria-label={`Sources for ${snippet.label}`}>
+                            {snippetSources.map((source) => (
+                              <button className="text-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
+                                {source.title}{source.checkedOn ? ` · checked ${source.checkedOn}` : ""} <ExternalLink size={12} />
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
               {citedSources.length > 0 && (
                 <div className="route-readiness-sources" aria-label={`Sources for ${profile.title}`}>
                   {citedSources.map((source) => (

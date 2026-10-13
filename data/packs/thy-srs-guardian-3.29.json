@@ -103,6 +103,33 @@
               "sourceIds": ["thy-srs-guardian"]
             }
           ]
+        },
+        {
+          "id": "t16-5-nightmare-map-search",
+          "title": "T16.5 / Nightmare map search",
+          "activity": "nightmare_maps",
+          "claimType": "guide_requirements",
+          "summary": "The guide provides a build-specific search string for rolling T16.5 / Nightmare maps.",
+          "sourceIds": ["thy-srs-guardian"],
+          "checks": [
+            {
+              "id": "review-rolled-map-modifiers",
+              "type": "player_check",
+              "label": "Review rolled map modifiers with the guide's search string",
+              "rationale": "The search string is source-authored text; SSF Companion does not interpret a map roll or decide whether it is safe for the current character.",
+              "sourceIds": ["thy-srs-guardian"]
+            }
+          ],
+          "searchSnippets": [
+            {
+              "id": "t16-5-nightmare-map-regex",
+              "label": "T16.5 / Nightmare map search string",
+              "surface": "in_game_search",
+              "content": "!tanc|ce c|efl|fe a|r at|ur$|efe|vola|r li|tiles$|acl|non|gen|get\" \"y: r\" !tified",
+              "instructions": "Copy this source-supplied string into the in-game map search.",
+              "sourceIds": ["thy-srs-guardian"]
+            }
+          ]
         }
       ]
     }

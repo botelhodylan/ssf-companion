@@ -956,6 +956,21 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-readiness-check-copy { display: grid; gap: 3px; min-width: 0; }
 .route-readiness-check-copy strong { color: var(--text); font-size: var(--type-supporting); line-height: 1.4; overflow-wrap: anywhere; }
 .route-readiness-check-copy > span, .route-readiness-check-copy > small { color: var(--muted); font-size: var(--type-label); line-height: 1.45; overflow-wrap: anywhere; }
+.route-readiness-search-snippets { display: grid; gap: 8px; padding-top: 9px; border-top: 1px solid var(--border); }
+.route-readiness-search-snippets h4 { margin: 0; color: var(--text); font-size: var(--type-supporting); }
+.route-readiness-search-snippet { display: grid; gap: 6px; min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.route-readiness-search-snippet:last-child { border-bottom: 0; }
+.route-readiness-search-snippet-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.route-readiness-search-snippet-heading > div { display: grid; gap: 2px; min-width: 0; }
+.route-readiness-search-snippet-heading strong { color: var(--text); font-size: var(--type-supporting); overflow-wrap: anywhere; }
+.route-readiness-search-snippet-heading span, .route-readiness-search-snippet > p, .route-readiness-search-feedback { color: var(--muted); font-size: var(--type-label); line-height: 1.4; }
+.route-readiness-search-snippet > p { margin: 0; }
+.route-readiness-search-copy { display: inline-flex; align-items: center; gap: 4px; min-height: 42px; flex: 0 0 auto; }
+.route-readiness-search-content { display: block; width: 100%; min-height: 74px; max-height: 180px; padding: 8px; overflow: auto; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); color: var(--text); background: var(--rail); font: var(--code); font-size: var(--type-label); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; resize: vertical; }
+.route-readiness-search-feedback { color: var(--info); }
+.route-readiness-search-feedback.is-error { color: var(--error-text); }
+.route-readiness-search-sources { display: flex; flex-wrap: wrap; gap: 5px 10px; }
+.route-readiness-search-sources .text-link { min-height: 44px; }
 .route-readiness-sources { display: flex; flex-wrap: wrap; gap: 6px 12px; }
 .route-readiness-source { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; text-align: left; }
 .route-goal-review { max-width: 1120px; margin-top: 12px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
@@ -1007,7 +1022,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-tree-data-controls { display: grid; grid-template-columns: minmax(95px, .65fr) minmax(115px, 1fr); align-content: center; gap: 7px 9px; }
 .route-tree-data-controls > label { grid-column: 1 / -1; color: var(--text); font-size: var(--type-label); font-weight: 600; }
 .route-tree-data-controls > select { min-width: 0; height: 36px; padding: 0 9px; border: 1px solid var(--border); border-radius: 4px; color: var(--text); background: var(--rail); font-size: var(--type-label); }
-.route-tree-data-controls > .button { min-height: 36px; padding: 0 10px; font-size: var(--type-label); }
+.route-tree-data-controls > .button { min-height: 44px; padding: 7px 10px; font-size: var(--type-label); line-height: 1.35; text-align: center; white-space: normal; overflow-wrap: anywhere; }
 .route-tree-data-status { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 10px; color: var(--green-text); font-size: var(--type-label); }
 .route-tree-data-status > span { overflow-wrap: anywhere; }
 .route-tree-data-status > .text-link { flex: 0 0 auto; padding: 0; font-size: var(--type-label); }

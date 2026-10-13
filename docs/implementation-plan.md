@@ -79,6 +79,7 @@ See [Pohx RF reference route and source map](pohx-rf-reference.md) for the revie
 - Make each item/route inspectable with current gap, reason, prerequisites, source, patch, confidence, and “not relevant” feedback.
 - **Partially delivered:** Review imported and player-pinned goals per target build. Local relevance and 1–5 priority choices shape that build's route and loot relevance, while imported manifest facts remain unchanged. Pinned goals now enter the route; exact reviewed data is still required for an acquisition or craft recommendation.
 - **Partially delivered:** Compare an allowlisted PoB calculation metric with an exact-build activity profile's cited threshold. Missing snapshots or metrics stay unassessed. The comparison covers one gate only; complete activity readiness still needs sourced damage/uptime, defenses/recovery, mechanics, access, map-mod, and sustain criteria plus routes for the gaps.
+- **Partially delivered:** Surface exact source-linked search strings in matching activity profiles with an explicit copy action. The SRS 3.29 example includes the guide's T16.5/Nightmare map string; the app does not interpret regex matches or infer map safety.
 
 ## Phase 6 — FilterBlade/NeverSink handoff
 

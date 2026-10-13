@@ -163,6 +163,17 @@ export interface Poe1ReadinessProfile {
   readonly summary: string;
   readonly sourceIds: readonly string[];
   readonly checks: readonly Poe1ReadinessCheck[];
+  /** Exact, source-linked search text the player may copy into a named search surface. */
+  readonly searchSnippets?: readonly Poe1GuideSearchSnippet[];
+}
+
+export interface Poe1GuideSearchSnippet {
+  readonly id: string;
+  readonly label: string;
+  readonly surface: "in_game_search" | "awakened_poe_trade_search";
+  readonly content: string;
+  readonly instructions?: string;
+  readonly sourceIds: readonly string[];
 }
 
 export type Poe1ReadinessCheck = {
@@ -629,6 +640,7 @@ function parseReadinessProfiles(
     if (profile.claimType !== "creator_checkpoint" && profile.claimType !== "guide_requirements") {
       throw new Error(`${label}[${index}].claimType must be creator_checkpoint or guide_requirements.`);
     }
+    const searchSnippets = parseGuideSearchSnippets(profile.searchSnippets, knownSources, `${label}[${index}].searchSnippets`);
     if (!Array.isArray(profile.checks) || profile.checks.length === 0 || profile.checks.length > 20) {
       throw new Error(`${label}[${index}].checks must contain between 1 and 20 entries.`);
     }
@@ -696,6 +708,36 @@ function parseReadinessProfiles(
       summary: boundedText(profile.summary, `${label}[${index}].summary`, 1_000),
       sourceIds: sourceIds(profile.sourceIds, `${label}[${index}].sourceIds`, knownSources),
       checks,
+      ...(profile.searchSnippets === undefined ? {} : { searchSnippets }),
+    };
+  });
+}
+
+function parseGuideSearchSnippets(
+  value: unknown,
+  knownSources: ReadonlySet<string>,
+  label: string,
+): readonly Poe1GuideSearchSnippet[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > 10) throw new Error(`${label} must be a list with at most 10 entries.`);
+  const ids = new Set<string>();
+  return value.map((rawSnippet, index) => {
+    const snippet = record(rawSnippet, `${label}[${index}]`);
+    const id = boundedText(snippet.id, `${label}[${index}].id`, 80);
+    if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id) || ids.has(id)) {
+      throw new Error(`${label}[${index}].id is invalid or duplicated.`);
+    }
+    ids.add(id);
+    if (snippet.surface !== "in_game_search" && snippet.surface !== "awakened_poe_trade_search") {
+      throw new Error(`${label}[${index}].surface is not supported.`);
+    }
+    return {
+      id,
+      label: boundedText(snippet.label, `${label}[${index}].label`, 160),
+      surface: snippet.surface,
+      content: boundedText(snippet.content, `${label}[${index}].content`, 500),
+      ...(snippet.instructions === undefined ? {} : { instructions: boundedText(snippet.instructions, `${label}[${index}].instructions`, 500) }),
+      sourceIds: sourceIds(snippet.sourceIds, `${label}[${index}].sourceIds`, knownSources),
     };
   });
 }

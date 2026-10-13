@@ -18,6 +18,17 @@ const srsGuardianBuild = `<?xml version="1.0"?>
 test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot", async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
   page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.addInitScript(() => {
+    const clipboardState = { text: "", fail: false };
+    Object.defineProperty(window, "__testReadinessClipboard", { configurable: true, value: clipboardState });
+    Object.defineProperty(navigator, "clipboard", {
+      configurable: true,
+      value: { writeText: async (text: string) => {
+        if (clipboardState.fail) throw new Error("Clipboard unavailable");
+        clipboardState.text = text;
+      } },
+    });
+  });
   await page.goto("/");
   await page.locator("#build-import").fill(srsGuardianBuild);
   await page.getByRole("button", { name: "Review import" }).click();
@@ -28,8 +39,24 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const guideData = page.getByRole("region", { name: "Path of Exile 1 route guide data" });
+  await page.setViewportSize({ width: 900, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await guideData.getByRole("button", { name: "Load Thy SRS Guardian 3.29 guide data" }).click();
-  await expect(guideData.getByRole("status")).toContainText("2 activity profiles");
+  await expect(guideData.getByRole("status")).toContainText("3 activity profiles");
+  const guideButtonRects = await guideData.locator(".route-tree-data-controls > .button").evaluateAll((elements) =>
+    elements.map((element) => {
+      const { left, right, top, bottom } = element.getBoundingClientRect();
+      return { left, right, top, bottom };
+    }),
+  );
+  for (let index = 0; index < guideButtonRects.length; index += 1) {
+    for (const next of guideButtonRects.slice(index + 1)) {
+      const current = guideButtonRects[index];
+      if (!current) continue;
+      expect(current.right <= next.left || next.right <= current.left || current.bottom <= next.top || next.bottom <= current.top).toBe(true);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
 
   const panel = page.getByRole("region", { name: "Guide checkpoints and requirements" });
   await expect(panel).toContainText("Creator-reported checkpoint");
@@ -41,9 +68,30 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(panel).toContainText("Check in game");
   await expect(panel).toContainText("ACTIVE build: 5 main-skill supports");
   await expect(panel).toContainText("4/5 main-skill supports at 20% quality or higher");
-  await expect(panel.getByRole("button", { name: /Thy's SRS Guardian SSF League Starter/ })).toHaveCount(2);
+  await expect(panel).toContainText("T16.5 / Nightmare map search");
+  await expect(panel).toContainText("Copy this source-supplied string into the in-game map search.");
+  const copyButton = panel.getByRole("button", { name: "Copy T16.5 / Nightmare map search string" });
+  await copyButton.click();
+  await expect(panel.getByRole("status")).toContainText("Copied to clipboard");
+  expect(await page.evaluate(() => (window as unknown as { __testReadinessClipboard: { text: string } }).__testReadinessClipboard.text))
+    .toBe('!tanc|ce c|efl|fe a|r at|ur$|efe|vola|r li|tiles$|acl|non|gen|get" "y: r" !tified');
+  await page.evaluate(() => { (window as unknown as { __testReadinessClipboard: { fail: boolean } }).__testReadinessClipboard.fail = true; });
+  await copyButton.click();
+  await expect(panel.getByRole("status")).toContainText("Clipboard unavailable. Select and copy the text.");
+  const searchableText = panel.getByRole("textbox", { name: "T16.5 / Nightmare map search string" });
+  await expect(searchableText).toHaveAttribute("readonly", "");
+  await expect(searchableText).toHaveValue('!tanc|ce c|efl|fe a|r at|ur$|efe|vola|r li|tiles$|acl|non|gen|get" "y: r" !tified');
+  await page.evaluate(() => { (window as unknown as { __testReadinessClipboard: { fail: boolean } }).__testReadinessClipboard.fail = false; });
+  await copyButton.click();
+  await expect(panel.getByRole("status")).toContainText("Copied to clipboard");
+  await expect(panel.getByRole("button", { name: /Thy's SRS Guardian SSF League Starter/ })).toHaveCount(3);
+  await page.getByRole("button", { name: "Dismiss notification" }).click();
+  await searchableText.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("readiness-1440x1000-viewport.png") });
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await searchableText.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("readiness-900x800-viewport.png") });
   await panel.screenshot({ path: testInfo.outputPath("readiness-profiles-900x800.png") });
   expect(pageErrors).toEqual([]);
 });
