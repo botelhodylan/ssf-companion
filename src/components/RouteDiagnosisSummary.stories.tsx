@@ -44,7 +44,7 @@ export const NeedsCurrentStage: Story = {
   args: {
     diagnosis: {
       status: "needs_data",
-      focusStep: sampleStep,
+      focusStep: sampleStepWithGuideEvidence,
       missingRequirements: [{
         category: "personal",
         key: "current_progression_stage",

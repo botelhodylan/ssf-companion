@@ -441,16 +441,27 @@ export default function App() {
     ...(selectedBuild?.itemGoals ?? []),
     ...savedGoals.filter((entry) => entry.buildId === selectedBuild?.id).map((entry) => entry.goal),
   ]) : undefined;
+  const routeDiagnosisGuideEvidence = routeDiagnosis?.focusStep?.evidence.find((evidence) => evidence.source === "route_knowledge_pack");
+  const routeDiagnosisPatchSeparator = routeDiagnosisGuideEvidence?.version.lastIndexOf("@");
+  const routeDiagnosisDeclaredPatch = routeDiagnosisGuideEvidence && routeDiagnosisPatchSeparator !== undefined && routeDiagnosisPatchSeparator >= 0
+    ? routeDiagnosisGuideEvidence.version.slice(routeDiagnosisPatchSeparator + 1)
+    : undefined;
   const routeDiagnosisKey = routeDiagnosis
     ? [
       routeDiagnosis.status,
       routeDiagnosis.focusStep?.id ?? "no-focus-step",
+      routeDiagnosis.focusStep?.confidence ?? "no-confidence",
+      routeDiagnosisGuideEvidence?.title ?? "no-guide-title",
+      routeDiagnosisGuideEvidence?.version ?? "no-guide-version",
       routeDiagnosis.reason,
       ...routeDiagnosis.missingRequirements.map((requirement) => `${requirement.key}:${requirement.description}`),
     ].join("|")
     : "";
+  const routeDiagnosisEvidenceAnnouncement = routeDiagnosis?.focusStep
+    ? ` Route confidence: ${routeDiagnosis.focusStep.confidence}.${routeDiagnosisGuideEvidence ? ` Guide source: ${routeDiagnosisGuideEvidence.title ?? "Loaded route pack"}.${routeDiagnosisDeclaredPatch ? ` Declared PoE patch ${routeDiagnosisDeclaredPatch}.` : ` Pack version ${routeDiagnosisGuideEvidence.version}.`}` : ""}`
+    : "";
   const routeDiagnosisAnnouncementText = routeDiagnosis
-    ? `Route diagnosis updated: ${ROUTE_DIAGNOSIS_STATUS_LABELS[routeDiagnosis.status]}. ${routeDiagnosis.focusStep ? `${routeDiagnosis.focusStep.title}. ` : ""}${routeDiagnosis.missingRequirements[0]?.description ?? routeDiagnosis.reason}`
+    ? `Route diagnosis updated: ${ROUTE_DIAGNOSIS_STATUS_LABELS[routeDiagnosis.status]}. ${routeDiagnosis.focusStep ? `${routeDiagnosis.focusStep.title}. ` : ""}${routeDiagnosis.missingRequirements[0]?.description ?? routeDiagnosis.reason}${routeDiagnosisEvidenceAnnouncement}`
     : "";
   const [routeDiagnosisAnnouncement, setRouteDiagnosisAnnouncement] = useState("");
   const hasMountedRouteDiagnosisRef = useRef(false);
@@ -1862,7 +1873,7 @@ export default function App() {
                   const step = route.steps.find((candidate) => candidate.id === stepId);
                   if (!step) return;
                   setSelectedRouteStepId(step.id);
-                  setRouteSelectionAnnouncement(`Step ${step.order} selected: ${step.title}. ${ROUTE_STATUS_LABELS[step.status]}.`);
+                  setRouteSelectionAnnouncement("Route step details opened.");
                   document.getElementById(`route-step-${step.id}`)?.focus();
                 }}
               />
