@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Use an exact target item or base already recorded in the selected ACTIVE build to mark the matching acquisition goal as aligned, while keeping saved build data distinct from live gear and modifier-value judgments.
 - Let players compare the chance of at least one craft success across a chosen number of equivalent attempts. Simulation ranges carry through as an approximate 95% interval, and a complete local stash snapshot can prefill the available attempt budget. Keep source, engine, patch, and assumptions beside the estimate.
 - Shorten quantitative-evidence copy: show the farm sample context or craft estimate directly without repeating generic guarantee warnings.
 - Compare modifier-like item detail lines from saved ACTIVE and target PoB equipment by slot when both imported records are complete; show text differences without claiming affix identity or upgrade value.
