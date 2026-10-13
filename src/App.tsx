@@ -927,7 +927,7 @@ export default function App() {
       return;
     }
     setRouteKnowledgePack(BUILT_IN_POHX_RF_ROUTE_PACK);
-    notify("Loaded the partial Pohx 3.29 RF Chieftain guide pack. Review its level and stage coverage and cited sources before following its campaign or early Atlas steps.");
+    notify("Pohx 3.29 RF guide pack loaded (partial).");
   }
 
   async function browserStashSnapshotChosen(event: React.ChangeEvent<HTMLInputElement>) {
@@ -1667,7 +1667,9 @@ export default function App() {
       ? "No guide pack loaded"
       : matchingRoutePlans.length === 0
         ? "No exact build match"
-        : `${coveredScopeCount} supported scopes · ${uncoveredScopeCount} uncovered scopes`;
+        : uncoveredScopeCount > 0
+          ? `Partial guide coverage · ${coveredScopeCount} supported scopes · ${uncoveredScopeCount} uncovered scopes`
+          : `${coveredScopeCount} declared scopes covered`;
     const confirmedCount = route?.steps.filter((step) => step.status === "complete" || step.status === "already_aligned").length ?? 0;
     const dataGapCount = route?.steps.reduce((total, step) => total + step.requiredData.length, 0) ?? 0;
     const currentStageValue = routeStage ?? "";
@@ -1869,7 +1871,7 @@ export default function App() {
             <div className="route-layout">
               <section className="route-step-list" aria-label="Ordered progression steps">
               <div className="route-section-heading">
-                  <div><h2>Route steps</h2><span id="route-step-keyboard-help">Arrow keys move between steps · Home/End jump</span></div>
+                  <div><h2>Route steps</h2><span id="route-step-keyboard-help">Select for evidence · arrows move · Home/End jump</span></div>
                   <div className="route-heading-actions">
                     <a
                       className="button button-outline route-export-button route-history-jump"
@@ -1926,6 +1928,7 @@ export default function App() {
                           <span className="route-step-meta">{ROUTE_STEP_LABELS[step.kind]} <i /> {step.confidence} confidence{step.progressionCheckpoint?.isNextCheckpoint ? <b className="route-next-checkpoint">UP NEXT</b> : null}</span>
                           <strong>{step.title}</strong>
                           <span className="route-step-action">{step.action}</span>
+                          {supportEvidence?.title && <span className="route-step-source-meta">Source · {supportEvidence.title}</span>}
                         </span>
                         <span className="route-step-status-group">
                           <span className={`route-status route-status-${step.status}`}>{ROUTE_STATUS_LABELS[step.status]}</span>

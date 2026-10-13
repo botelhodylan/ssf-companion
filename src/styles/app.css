@@ -844,8 +844,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-context-field .route-current-level-input[aria-invalid="true"] { border-color: var(--error-text); }
 .route-level-profile-value { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .route-level-profile-value strong { font-weight: 700; }
-.route-level-profile-value small { color: var(--muted); font-size: 10px; }
-.route-current-level-help { display: block; min-height: 16px; color: var(--muted); font-size: 10px; line-height: 1.4; }
+.route-level-profile-value small { color: var(--muted); font-size: var(--type-supporting); }
+.route-current-level-help { display: block; min-height: 16px; color: var(--muted); font-size: var(--type-supporting); line-height: 1.4; }
 .route-current-level-help.is-error { color: var(--error-text); }
 .route-context-stat > span, .route-step-meta, .route-data-gap > span { color: var(--muted); font-size: var(--type-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .route-context-stat strong { color: var(--gold); font: 700 23px/1 var(--display); }
@@ -906,6 +906,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-next-checkpoint { padding: 3px 5px; border: 1px solid var(--green-wash); border-radius: var(--radius-sm); color: var(--green-text); background: var(--green-wash); font-size: var(--type-label); letter-spacing: .04em; }
 .route-step-copy > strong { color: var(--text); font: 700 14px/1.25 var(--display); }
 .route-step-action { color: var(--muted); font-size: var(--type-body); line-height: 1.48; overflow-wrap: anywhere; }
+.route-step-source-meta { color: var(--dim); font-size: var(--type-supporting); line-height: 1.35; overflow-wrap: anywhere; }
 .route-status { display: inline-flex; align-items: center; justify-content: center; max-width: 160px; min-height: 26px; padding: 4px 7px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); background: var(--surface-raised); font-size: var(--type-label); font-weight: 600; line-height: 1.3; text-align: center; }
 .route-status-complete { border-color: var(--green-wash); color: var(--green-text); background: var(--green-wash); }
 .route-status-already_aligned { border-color: var(--green-wash); color: var(--green-text); background: var(--green-wash); }

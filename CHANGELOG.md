@@ -4,6 +4,8 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Make build-checkpoint steps easier to scan: show their guide source beside the recommendation, tell players to enter their current level to find the next checkpoint, and keep full rationale and ordered instructions in the selected-step details.
+- Keep partial route-pack coverage explicit in the collapsed guide summary and shorten the pack-loaded notice.
 - Add a player-entered, session-only current level to the route workspace so fresh level-1 characters can reach their first matching guide checkpoint without creating a saved profile. Label the source, save scope, and validation state explicitly.
 - Update route evidence and starting-point copy to distinguish player-provided stage/level from saved local profiles and live game state.
 - Add automated flow coverage for import → ACTIVE session build → level-1 campaign route, invalid levels, source rationale, and session-only reset.
