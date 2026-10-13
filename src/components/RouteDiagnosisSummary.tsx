@@ -52,7 +52,7 @@ const READINESS_STATUS_LABEL = {
 
 const INITIAL_GAP_COUNT = 3;
 
-function RankedGoalRow({
+function RankedBuildGapRow({
   gap,
   rank,
   focusedStepId,
@@ -75,9 +75,15 @@ function RankedGoalRow({
           {gap.step.targetQuantity !== undefined && gap.step.targetQuantity > 1 && (
             <span className="route-diagnosis-copy-count">{gap.step.targetQuantity} target copies</span>
           )}
-          <span className="route-diagnosis-goal-priority">
-            {gap.priority === undefined ? "Priority unavailable" : `Priority ${gap.priority}/5`}
-          </span>
+          {gap.kind === "item_goal" ? (
+            <span className="route-diagnosis-goal-priority">
+              {gap.priority === undefined ? "Priority unavailable" : `Priority ${gap.priority}/5`}
+            </span>
+          ) : (
+            <span className="route-diagnosis-gap-kind">
+              {gap.kind === "target_skill" ? "Target gem" : "Gem data"}
+            </span>
+          )}
           <span className={`route-diagnosis-gap-state route-diagnosis-gap-state-${gap.status}`}>
             {GAP_STATUS_LABEL[gap.status]}
           </span>
@@ -288,12 +294,12 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
       {diagnosis.rankedGaps.length > 0 && (
         <div className="route-diagnosis-ranked" aria-labelledby="route-diagnosis-ranked-heading">
           <div className="route-diagnosis-ranked-heading">
-            <h3 id="route-diagnosis-ranked-heading">Ranked open build goals</h3>
-            <p>Ready cited routes come first. Ties follow your goal priorities; goals needing inputs or guide coverage follow. Route availability does not confirm stash absence.</p>
+            <h3 id="route-diagnosis-ranked-heading">Ranked open build gaps</h3>
+            <p>Ready cited routes come first. Item-goal ties follow your saved priorities; target-gem routes stay conditional on ownership and their stated requirements. Gaps needing inputs or guide coverage follow.</p>
           </div>
           <ol className="route-diagnosis-gap-list">
             {visibleGaps.map((gap, index) => (
-              <RankedGoalRow
+              <RankedBuildGapRow
                 key={gap.id}
                 gap={gap}
                 rank={index + 1}
@@ -304,10 +310,10 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
           </ol>
           {additionalGaps.length > 0 && (
             <details className="route-diagnosis-more-gaps">
-              <summary>Show {additionalGaps.length} more ranked {additionalGaps.length === 1 ? "goal" : "goals"}</summary>
+              <summary>Show {additionalGaps.length} more ranked {additionalGaps.length === 1 ? "gap" : "gaps"}</summary>
               <ol className="route-diagnosis-gap-list" start={INITIAL_GAP_COUNT + 1}>
                 {additionalGaps.map((gap, index) => (
-                  <RankedGoalRow
+                  <RankedBuildGapRow
                     key={gap.id}
                     gap={gap}
                     rank={INITIAL_GAP_COUNT + index + 1}

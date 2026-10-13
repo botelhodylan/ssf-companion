@@ -77,6 +77,12 @@ test("shows a conditional source-linked acquisition route for a target-only gem"
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   await page.getByRole("button", { name: "Load Spark gem route reference" }).click();
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  await expect(diagnosis.getByRole("heading", { name: "Ranked open build gaps" })).toBeVisible();
+  await expect(diagnosis).toContainText("Target gem");
+  await expect(diagnosis).toContainText("Spark");
+  await expect(diagnosis).toContainText("does not confirm current gem ownership");
+  await diagnosis.screenshot({ path: testInfo.outputPath("ranked-skill-gap-desktop.png") });
   const routeCard = page.getByRole("button", { name: /Review Spark route \(if needed\)/ });
   await expect(routeCard).toBeVisible();
   await routeCard.click();
@@ -92,6 +98,7 @@ test("shows a conditional source-linked acquisition route for a target-only gem"
 
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await diagnosis.screenshot({ path: testInfo.outputPath("ranked-skill-gap-900px.png") });
   await expect(inspector.getByText("Conditional SSF route for Spark")).toBeVisible();
   await inspector.screenshot({ path: testInfo.outputPath("spark-gem-route-inspector-900px.png") });
 });

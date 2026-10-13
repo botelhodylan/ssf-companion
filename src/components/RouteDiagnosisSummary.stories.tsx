@@ -41,6 +41,7 @@ const actionable: RouteDiagnosis = {
 const rankedGaps: RouteDiagnosis["rankedGaps"] = [
   {
     id: "target-unique",
+    kind: "item_goal",
     goalId: "target-unique",
     title: "Cloak of Flame",
     priority: 5,
@@ -55,6 +56,7 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
   },
   {
     id: "target-base",
+    kind: "item_goal",
     goalId: "target-base",
     title: "Torturer's Mask",
     priority: 4,
@@ -66,6 +68,7 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
   },
   {
     id: "target-support",
+    kind: "item_goal",
     goalId: "target-support",
     title: "Socket and support setup",
     priority: 3,
@@ -77,6 +80,7 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
   },
   {
     id: "target-passives",
+    kind: "item_goal",
     goalId: "target-passives",
     title: "Passive tree checkpoints",
     priority: 2,
@@ -88,6 +92,7 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
   },
   {
     id: "target-activity",
+    kind: "item_goal",
     goalId: "target-activity",
     title: "Activity readiness conditions",
     priority: 1,
@@ -96,6 +101,56 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
     routeOptions: [],
     missingRequirements: [],
     reason: "No matching source-backed activity profile is loaded for this target.",
+  },
+  {
+    id: "target-gem:spark",
+    kind: "target_skill",
+    title: "Spark",
+    status: "actionable",
+    step: {
+      ...sampleStepWithGuideEvidence,
+      id: "spark-siosa",
+      kind: "skill_gem_acquisition",
+      title: "Review Spark route (if needed)",
+      target: "Spark",
+      skillGemAcquisition: {
+        gemName: "Spark",
+        routeId: "spark-siosa",
+        stage: "campaign",
+        method: "vendor",
+        title: "Buy Spark from Siosa after A Fixture of Fate",
+        appliesWhen: "Non-Ruthless PoE 1.",
+        steps: ["Complete A Fixture of Fate.", "Review Siosa's gem vendor inventory."],
+      },
+    },
+    routeOptions: [{
+      ...sampleStepWithGuideEvidence,
+      id: "spark-siosa",
+      kind: "skill_gem_acquisition",
+      title: "Review Spark route (if needed)",
+      target: "Spark",
+      skillGemAcquisition: {
+        gemName: "Spark",
+        routeId: "spark-siosa",
+        stage: "campaign",
+        method: "vendor",
+        title: "Buy Spark from Siosa after A Fixture of Fate",
+        appliesWhen: "Non-Ruthless PoE 1.",
+        steps: ["Complete A Fixture of Fate.", "Review Siosa's gem vendor inventory."],
+      },
+    }],
+    missingRequirements: [],
+    reason: "The target PoB names Spark; this does not confirm current gem ownership. One exact cited route option is available to review if needed.",
+  },
+  {
+    id: "target-gem-progression",
+    kind: "skill_progression",
+    title: "Target gem progression",
+    status: "needs_data",
+    step: { ...sampleStep, id: "skill-transition-data", kind: "skill_transition", title: "Compare saved skill setups" },
+    routeOptions: [],
+    missingRequirements: [{ category: "curated", key: "poe1_gem_unlock_and_progression", description: "Import exact, cited data for target gem unlocks, levels, or quality progression." }],
+    reason: "The saved target PoB contains gem differences that need reviewed PoE 1 progression data before the app can give an SSF step.",
   },
 ];
 
@@ -164,7 +219,7 @@ export const ActionReady: Story = {
   args: { diagnosis: actionable },
 };
 
-export const RankedBuildGoals: Story = {
+export const RankedBuildGaps: Story = {
   args: {
     diagnosis: { ...actionable, rankedGaps },
   },

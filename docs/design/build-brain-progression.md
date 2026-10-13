@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, and the ranked selected-activity gap summary are implemented. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and a conditional target-only Spark route are implemented. This slice extends ranked build gaps to include target-only gem routes and explicit gem-progression data gaps. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -123,6 +123,16 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **Ranking:** A curated `guidanceRole` orders target gates, build requirements, comfort support, and references. Within each role, ready exact cited actions precede routes needing data, then uncovered checks; source order breaks ties. Unclassified checks follow those role groups and retain availability-first ordering among themselves. Not-assessed and player checks are not recast as confirmed gaps.
 - **Acceptance:** Multiple below checks sort deterministically; role, ACTIVE result, target result, and route state remain visibly distinct; the focus opens the highest-ranked gap with a ready action, even when a higher-ranked gap has no ready action; target comparison never changes rank or current diagnosis; route alternatives are not scored for efficiency.
 - **Implementation status:** Implemented in route diagnosis, the ranked activity summary, bundled guide packs, Storybook, and unit coverage. The role is review metadata for one source-linked profile, not a universal score or a claim that a route is safe or efficient.
+
+### Current implementation slice — rank target skill gaps
+
+- **Gap observed:** Exact source-backed target-only gem routes were materialized in the route, but they had no row in the ranked build-gap summary. If item goals were also present, the unscoped gem route could be omitted from the summary entirely. Unsupported gem acquisition or level/quality progression appeared only in the skill-transition inspector.
+- **User need:** In the same current-versus-target route summary, see which target-only gems have an exact SSF route to review and which target gem differences still lack progression data.
+- **Scope:** Add one ranked row per exact target-only gem, group its cited acquisition routes, and include a separate `needs_data` row when a skill-transition step requires reviewed gem unlock/level/quality data. Keep item goals, target gem rows, and data gaps in one build-gap list.
+- **Ranking:** Use the existing status-first ordering and explicit item-goal priority only for item goals. Target-gem rows have no invented player priority; stable route order and gap identity resolve ties. Activity-check ranking and target-PoB activity results keep their existing separate contract.
+- **Interpretation:** A target-only saved gem does not mean the live character lacks it. A cited route remains conditional on ownership, patch/mode applicability, quest state, and any in-game requirements. A `skill_transition` remains an observation, not an instruction to switch setups.
+- **Acceptance:** Same-gem routes appear once with their options; target-only routes remain visibly conditional; unmatched gems and higher target gem level/quality appear as data gaps; no skill gap receives an item-priority score; item-goal ranking is unchanged.
+- **Implementation status:** Implemented in deterministic diagnosis, the ranked summary, Storybook, unit tests, and the full Electron workflow; the workflow captures desktop and 900px diagnosis screenshots for review.
 
 ### Brain implementation strategy
 
