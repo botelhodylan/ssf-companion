@@ -96,7 +96,8 @@ describe("build-aware route diagnosis", () => {
     );
 
     expect(result.focusStep?.id).toBe("first-high");
-    expect(result.reason).toContain("highest-priority build goal");
+    expect(result.reason).toContain("priority 5 build goal");
+    expect(result.reason).toContain("high-goal");
   });
 
   it("does not promote unsourced, incomplete, or non-actionable comparisons", () => {

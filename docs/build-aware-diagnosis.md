@@ -19,7 +19,7 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 
 1. The player selects a target build and optionally supplies current character, stash, Atlas, and route-guide context.
 2. SSF Companion builds the deterministic route from those facts.
-3. A central **Next route step** panel selects the next available cited action. A matching route-pack checkpoint marked next takes precedence; otherwise, cited crafting or farming steps are ordered by the target's existing goal priority, with route order as the stable tie-breaker.
+3. A central **Next route step** panel selects the next available cited action. A matching route-pack checkpoint marked next takes precedence; otherwise, cited crafting or farming steps are ordered by the target's existing goal priority, with route order as the stable tie-breaker. The rationale names the selected goal and stored priority.
 4. If no cited action is ready, the panel identifies the highest-priority unresolved goal and says whether personal data, guide data, or both are needed. If a goal has no matching cited route, it says so directly.
 5. The player opens the selected step to review its full instructions, sources, patch scope, confidence, and prerequisites in the existing route details.
 
@@ -35,12 +35,12 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 
 ## Screen behavior
 
-The panel sits between route context and the route list. It has one clear title, the selected step, its route confidence, a short ranking reason, the guide source and declared PoE patch when a guide-backed action is selected, a text status, and an **Open route step** action. Diagnosis changes and step selection use separate polite announcements so opening a step does not repeat the status update. The action selects the corresponding existing route step. The panel uses the active TypeUI tokens and does not add another navigation surface.
+The panel sits between route context and the route list. It has one clear title, the selected step, its route confidence, a short ranking reason, available guide source and declared PoE patch, a text status, and an **Open route step** action. Diagnosis changes and step selection use separate polite announcements; the selection message does not repeat the diagnosis title or status. The action selects the corresponding existing route step. The panel uses the active TypeUI tokens and does not add another navigation surface.
 
 States:
 
 - **Action ready:** Show the selected cited route step, its confidence, and why this step is next.
-- **Needs data:** Show the highest-priority relevant step and its first missing requirement; do not label it actionable.
+- **Needs data:** Show the highest-priority relevant step, its first missing requirement, confidence, and guide provenance when available; do not label it actionable.
 - **No route coverage:** Name the target and state that no cited in-app acquisition/craft guidance matches it.
 - **No open steps:** Say that no open route steps remain based on supplied data; do not claim the character or build is complete in game.
 - **Empty route:** Explain that the imported build has not produced route steps yet.

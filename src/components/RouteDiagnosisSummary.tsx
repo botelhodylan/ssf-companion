@@ -59,10 +59,15 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
           </p>
         )}
         <p className="route-diagnosis-reason"><strong>{REASON_LABEL[diagnosis.status]}:</strong> {diagnosis.reason}</p>
-        {diagnosis.status === "actionable" && focusStep && guideEvidence && (
+        {focusStep && (
           <p className="route-diagnosis-evidence">
-            Route confidence: {focusStep.confidence} · Guide source: {guideEvidence.title ?? "Loaded route pack"}
-            {declaredPatch ? ` · declared PoE patch ${declaredPatch}` : ` · pack ${guideEvidence.version}`}
+            Route confidence: {focusStep.confidence}
+            {guideEvidence && (
+              <span>
+                {` · Guide source: ${guideEvidence.title ?? "Loaded route pack"}`}
+                {declaredPatch ? ` · declared PoE patch ${declaredPatch}` : ` · pack ${guideEvidence.version}`}
+              </span>
+            )}
           </p>
         )}
       </div>

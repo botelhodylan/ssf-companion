@@ -18,6 +18,7 @@ export function diagnoseProgressionRoute(
   route: ProgressionRoute,
   goals: readonly ItemGoal[] = [],
 ): RouteDiagnosis {
+  const goalById = new Map(goals.map((goal) => [goal.id, goal]));
   const priorityByGoalId = new Map(goals.map((goal) => [goal.id, goal.priority]));
   const routePackEvidence = (step: ProgressionRouteStep) =>
     step.evidence.some((evidence) => evidence.source === "route_knowledge_pack");
@@ -50,11 +51,22 @@ export function diagnoseProgressionRoute(
   const focusAction = nextGuideCheckpoint ?? goalAction ?? unscopedAction;
 
   if (focusAction) {
-    const reason = isNextGuideCheckpoint(focusAction)
-      ? "Ranked first because it is the next level checkpoint in the matching guide, ahead of item goals."
-      : focusAction.goalId
-        ? "Ranked by the highest-priority build goal with a cited route action in the loaded guide."
-        : "First cited route action available in the current plan.";
+    let reason: string;
+    if (isNextGuideCheckpoint(focusAction)) {
+      reason = "Ranked first because it is the next level checkpoint in the matching guide, ahead of item goals.";
+    } else if (focusAction.goalId) {
+      const goal = goalById.get(focusAction.goalId);
+      const goalLabel = focusAction.target
+        ?? goal?.match.itemNames?.[0]
+        ?? goal?.match.baseTypes?.[0]
+        ?? goal?.match.anyTags?.[0]
+        ?? focusAction.title;
+      reason = goal
+        ? `Ranked from priority ${goal.priority} build goal “${goalLabel}”; its route action is cited in the loaded guide.`
+        : `Ranked from build goal ${focusAction.goalId}; priority data is unavailable, and its route action is cited in the loaded guide.`;
+    } else {
+      reason = "First cited route action available in the current plan.";
+    }
     return {
       status: "actionable",
       focusStep: focusAction,

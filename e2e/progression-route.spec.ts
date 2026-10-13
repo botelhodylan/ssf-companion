@@ -92,14 +92,18 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   const diagnosis = page.locator(".route-diagnosis-summary");
   await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Needs more data");
   await expect(diagnosis).toContainText("selected PoE 1 league stash");
+  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("Route confidence:");
   await page.locator("#route-stage-select").selectOption("atlas");
   await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Ready to review");
   await expect(diagnosis).toContainText("Synthetic Betrayal route");
-  await expect(diagnosis.locator(".route-diagnosis-reason")).toContainText("highest-priority build goal");
+  await expect(diagnosis.locator(".route-diagnosis-reason")).toContainText("build goal");
   await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("Route confidence:");
   await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("declared PoE patch 3.29.3b");
   await expect(page.locator(".route-diagnosis-announcement")).toContainText("Ready to review");
   await expect(page.locator(".route-diagnosis-announcement")).toContainText("Synthetic Betrayal route");
+  await expect(page.locator(".route-diagnosis-announcement")).toContainText("Route confidence:");
+  await expect(page.locator(".route-diagnosis-announcement")).toContainText("Guide source: Synthetic route source");
+  await expect(page.locator(".route-diagnosis-announcement")).toContainText("Declared PoE patch 3.29.3b");
   await page.setViewportSize({ width: 900, height: 800 });
   await expect(diagnosis.locator(".route-diagnosis-reason")).toBeVisible();
   await expect(diagnosis.locator(".route-diagnosis-evidence")).toBeVisible();
@@ -109,7 +113,7 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await diagnosis.getByRole("button", { name: "Open route step" }).click();
   const focusedRouteStep = page.locator(".route-step-card.is-selected");
   await expect(focusedRouteStep).toContainText("Synthetic Betrayal route");
-  await expect(page.locator(".route-selection-announcement")).toContainText("Synthetic Betrayal route");
+  await expect(page.locator(".route-selection-announcement")).toHaveText("Route step details opened.");
 
   await expect(page.locator(".route-version-stack")).toContainText("Guide data · PoE 3.29.3b");
   await page.locator(".route-guidance summary").click();
@@ -121,9 +125,6 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   const routeStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
   await expect(routeStep).toBeVisible();
   await routeStep.click();
-  const selectionAnnouncement = page.locator(".route-selection-announcement");
-  await expect(selectionAnnouncement).toContainText("Synthetic Betrayal route");
-  await expect(selectionAnnouncement).toContainText(await routeStep.locator(".route-status").innerText());
 
   const inspector = page.getByRole("complementary", { name: "Selected route step details" });
   await expect(inspector).toContainText("Synthetic mechanic playbook");
@@ -140,6 +141,51 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await page.getByRole("button", { name: "Dismiss notification" }).click();
   await expect(page.locator(".toast-message")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("progression-route-playbook.png") });
+});
+
+test("announces guide provenance changes when the diagnosed route step stays the same", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#build-import").fill(syntheticBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+
+  const routePackInput = page.getByTestId("route-pack-input");
+  await routePackInput.setInputFiles({
+    name: "playwright-ui-fixture.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(routePack)),
+  });
+  await page.locator("#route-stage-select").selectOption("atlas");
+
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  const announcement = page.locator(".route-diagnosis-announcement");
+  await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Ready to review");
+  await expect(diagnosis.locator(".route-diagnosis-step-title")).toHaveText("Target league mechanic: Synthetic Betrayal route");
+  await expect(announcement).toContainText("Guide source: Synthetic route source");
+  await expect(announcement).toContainText("Declared PoE patch 3.29.3b");
+  const confidence = (await diagnosis.locator(".route-diagnosis-evidence").innerText()).split(" · ")[0]!;
+
+  const updatedRoutePack = {
+    ...routePack,
+    contentVersion: "3.29.3c",
+    sources: routePack.sources.map((source) => source.id === "route-source"
+      ? { ...source, title: "Updated synthetic route source" }
+      : source),
+  };
+  await routePackInput.setInputFiles({
+    name: "playwright-ui-fixture-provenance-updated.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(updatedRoutePack)),
+  });
+
+  await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Ready to review");
+  await expect(diagnosis.locator(".route-diagnosis-step-title")).toHaveText("Target league mechanic: Synthetic Betrayal route");
+  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText(confidence);
+  await expect(announcement).toContainText("Guide source: Updated synthetic route source");
+  await expect(announcement).toContainText("Declared PoE patch 3.29.3c");
 });
 
 test("announces the fallback step when a route update replaces the selected step", async ({ page }) => {
