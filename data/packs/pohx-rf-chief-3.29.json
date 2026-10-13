@@ -261,6 +261,39 @@
       },
       "readinessProfiles": [
         {
+          "id": "chieftain-t16-defense-reference",
+          "title": "RF Chieftain · defense and T16 map-mod reference",
+          "activity": "t16_farming",
+          "claimType": "guide_reference",
+          "summary": "Pohx's FAQ lists defensive reference values for its Chieftain variant and map modifiers to avoid. The life value is compared with a saved ACTIVE PoB; the other defense layers and each rolled map need player review. These references do not establish T16 comfort or overall readiness.",
+          "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"],
+          "checks": [
+            {
+              "id": "chieftain-life-reference",
+              "type": "pob_metric_at_least",
+              "metric": "life",
+              "minimum": 7000,
+              "label": "7,000+ Life guide reference",
+              "rationale": "Pohx lists 7k+ Life in the Chieftain defensive profile. This is one source reference, not a standalone T16 readiness threshold.",
+              "sourceIds": ["pohx-rf-faq"]
+            },
+            {
+              "id": "chieftain-other-defense-layers",
+              "type": "player_check",
+              "label": "Review the other Chieftain defense layers",
+              "rationale": "Beyond the separately shown Life reference, Pohx lists 1k+ Life Regeneration, 90% maximum elemental resistances, capped block and spell block with recovery, 5+ Endurance Charges, freeze and ignite immunity, shock resistance, 30% reduced critical damage taken, physical damage-over-time mitigation from Cloak of Flame, and Flesh and Stone. SSF Companion does not assess these layers from the saved PoB.",
+              "sourceIds": ["pohx-rf-faq"]
+            },
+            {
+              "id": "chieftain-map-mod-review",
+              "type": "player_check",
+              "label": "Review rolled map modifiers against the RF cautions",
+              "rationale": "Pohx warns against No Regeneration, reduced recovery in yellow/red maps, and reduced maximum elemental resistance; reduced aura effect is also listed as a mod to avoid. Elemental Weakness depends on having enough overcapped resistance.",
+              "sourceIds": ["pohx-rf-faq"]
+            }
+          ]
+        },
+        {
           "id": "optional-level-17-rf-start",
           "title": "Optional level-17 Righteous Fire start",
           "activity": "campaign_transition",

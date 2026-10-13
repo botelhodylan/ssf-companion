@@ -84,7 +84,11 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
               <div className="route-readiness-profile-heading">
                 <div>
                   <span className="route-readiness-claim-kind">
-                    {profile.claimType === "creator_checkpoint" ? "Creator-reported checkpoint" : "Guide-stated requirements"}
+                    {profile.claimType === "creator_checkpoint"
+                      ? "Creator-reported checkpoint"
+                      : profile.claimType === "guide_requirements"
+                        ? "Guide-stated requirements"
+                        : "Guide reference"}
                     <span aria-hidden="true"> · </span>{ACTIVITY_LABELS[profile.activity]}
                   </span>
                   <h3>{profile.title}</h3>

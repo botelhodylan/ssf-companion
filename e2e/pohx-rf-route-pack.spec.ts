@@ -87,7 +87,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" });
   await expect(loadRoute).toBeEnabled();
   await loadRoute.click();
-  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 1 activity profile · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 6 sources");
+  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 2 activity profiles · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 6 sources");
 
   const activityTarget = page.getByLabel("Build this route toward");
   await activityTarget.selectOption("optional-level-17-rf-start");
@@ -97,6 +97,15 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(readiness).toContainText("No saved ACTIVE PoB calculation snapshot is available");
   await expect(readiness).toContainText("Confirm the uncapped Fire Resistance regeneration mastery");
   await expect(readiness).toContainText("The main guide route starts RF around level 30");
+
+  await activityTarget.selectOption("chieftain-t16-defense-reference");
+  await expect(readiness).toContainText("RF Chieftain · defense and T16 map-mod reference");
+  await expect(readiness).toContainText("Guide reference · Tier 16 farming");
+  await expect(readiness).toContainText("These references do not establish T16 comfort or overall readiness.");
+  await expect(readiness).toContainText("7,000+ Life guide reference");
+  await expect(readiness).toContainText("No saved ACTIVE PoB calculation snapshot is available; this metric was not assessed.");
+  await expect(readiness).toContainText("1k+ Life Regeneration");
+  await expect(readiness).toContainText("No Regeneration");
 
   const mechanics = page.locator(".route-mechanics-panel");
   await expect(mechanics).toContainText("How this build works");
