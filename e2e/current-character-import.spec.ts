@@ -179,6 +179,47 @@ test("imports a PoB into a league character and opens its progression route", as
   await expect(modifierLineComparison).toContainText("+74 to maximum Life");
   await expect(modifierLineComparison).toContainText("+92 to maximum Life");
   await expect(modifierLineComparison).toContainText("not affix IDs or tiers");
+  await page.getByTestId("modifier-reference-input").setInputFiles({
+    name: "synthetic-modifier-reference.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify({
+      schemaVersion: 1,
+      game: "poe1",
+      id: "synthetic-reference-329",
+      patchVersion: "3.29",
+      sources: [{
+        id: "synthetic-modifier-source",
+        title: "Synthetic modifier source",
+        url: "https://example.org/synthetic-modifier-source",
+        checkedOn: "2026-10-13",
+        reuseStatus: "approved_local_use",
+      }],
+      modifiers: [{
+        id: "ring_life_local1",
+        name: "Synthetic Local Life",
+        translations: [{ template: "+{value} to maximum Life", valueRanges: [{ minimum: 1, maximum: 100 }] }],
+        sourceIds: ["synthetic-modifier-source"],
+        reviewStatus: "reviewed",
+      }],
+    })),
+  });
+  const modifierReferenceRegion = page.getByRole("region", { name: "Local modifier reference data" });
+  await expect(modifierReferenceRegion.getByRole("status")).toContainText("not confirmed for this build pair");
+  await expect(modifierLineComparison).toContainText("missing patchVersion");
+  await modifierReferenceRegion.getByRole("button", { name: "Confirm patch for these PoBs" }).click();
+  await expect(modifierReferenceRegion.getByRole("status")).toContainText("patch confirmed for Synthetic Winter Orb Witch → Synthetic Winter Orb Transition");
+  await expect(modifierLineComparison).toContainText("Synthetic Local Life");
+  await expect(modifierLineComparison).toContainText("Modifier reference results · PoE 3.29");
+  await expect(modifierLineComparison).toContainText("Exact text match");
+  await expect(modifierLineComparison).toContainText("Candidate reviewed");
+  const candidateDetails = modifierLineComparison.locator("details.modifier-reference-candidate");
+  await expect(candidateDetails).toHaveCount(2);
+  for (const candidate of await candidateDetails.all()) await candidate.locator("summary").click();
+  await expect(modifierLineComparison).toContainText("Local use allowed");
+  await expect(modifierLineComparison).toContainText("Reference ID: ring_life_local1");
+  const modifierSourceLinks = modifierLineComparison.getByRole("button", { name: "Synthetic modifier source" });
+  await expect(modifierSourceLinks).toHaveCount(2);
+  await expect(gearDifferenceStep).toBeVisible();
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   expect(await modifierLineComparison.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(

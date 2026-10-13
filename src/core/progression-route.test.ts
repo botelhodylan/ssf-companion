@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BuildManifest, BuildSkillGroup, ItemGoal } from "./types";
 import { parsePoe1RouteKnowledgePack } from "./poe1-route-pack";
+import { parsePoe1ModifierReferenceDataset } from "./poe1-modifier-reference";
 import {
   buildProgressionRoute,
   POE1_ROUTE_RULES_VERSION,
@@ -1303,6 +1304,69 @@ describe("buildProgressionRoute", () => {
       { activeLine: "+36% to Lightning Resistance", targetLine: "+41% to Lightning Resistance" },
     ]);
     expect(incompleteDetails.steps.find((step) => step.kind === "equipment_comparison")?.equipmentComparison?.relation).toBe("unresolved");
+  });
+
+  it("resolves exact modifier candidates only after the local reference patch is confirmed", () => {
+    const modifierReferenceDataset = parsePoe1ModifierReferenceDataset({
+      schemaVersion: 1,
+      game: "poe1",
+      id: "fixture-modifiers-329",
+      patchVersion: "3.29",
+      sources: [{
+        id: "fixture-source",
+        title: "Fixture modifier source",
+        url: "https://example.org/poe1-modifiers",
+        checkedOn: "2026-10-13",
+        reuseStatus: "approved_local_use",
+      }],
+      modifiers: [{
+        id: "ring_life_local1",
+        name: "Local Life",
+        itemClasses: ["Ring"],
+        translations: [{ template: "+{value} to maximum Life", valueRanges: [{ minimum: 1, maximum: 100 }] }],
+        sourceIds: ["fixture-source"],
+        reviewStatus: "reviewed",
+      }],
+    });
+    const activeItem = {
+      slotName: "Ring 1",
+      itemId: "active-ring-reference",
+      rarity: "RARE",
+      itemName: "Foe Loop",
+      baseType: "Two-Stone Ring",
+      itemClass: "Ring",
+      modifierLines: ["+74 to maximum Life"],
+      detailTextComplete: true,
+    };
+    const targetItem = { ...activeItem, itemId: "target-ring-reference", modifierLines: ["+92 to maximum Life"] };
+    const currentBuild: BuildManifest = { ...BUILD, id: "active-modifier-reference", role: "ACTIVE", equippedItems: [activeItem] };
+    const targetBuild: BuildManifest = { ...BUILD, id: "target-modifier-reference", role: "NEXT", equippedItems: [targetItem] };
+    const baseInput = { build: targetBuild, currentBuild, progression: PROGRESSION, modifierReferenceDataset };
+
+    const unconfirmed = buildProgressionRoute(baseInput).steps.find((step) => step.kind === "equipment_comparison");
+    expect(unconfirmed?.equipmentComparison?.modifierReferenceResolution?.active[0]).toMatchObject({
+      status: "needs_context",
+      reason: "missing_patch_version",
+      missingContext: ["patchVersion"],
+      candidates: [],
+    });
+
+    const confirmed = buildProgressionRoute({ ...baseInput, modifierReferencePatchVersion: "3.29" })
+      .steps.find((step) => step.kind === "equipment_comparison");
+    expect(confirmed).toMatchObject({
+      status: "needs_personal_and_curated_data",
+      equipmentComparison: {
+        relation: "changed",
+        modifierReferenceResolution: {
+          datasetId: "fixture-modifiers-329",
+          patchVersion: "3.29",
+          active: [{ status: "matched", candidates: [{ modifierId: "ring_life_local1", values: [74], sourceIds: ["fixture-source"] }] }],
+          target: [{ status: "matched", candidates: [{ modifierId: "ring_life_local1", values: [92], sourceIds: ["fixture-source"] }] }],
+        },
+      },
+    });
+    expect(confirmed?.action).toContain("no affix-tier or build-value calculation proves either item is better");
+    expect(confirmed?.evidence).toContainEqual(expect.objectContaining({ source: "modifier_reference", version: "fixture-modifiers-329@3.29" }));
   });
 
   it("compares ACTIVE and target main-skill support gems while requiring current and reviewed gem data", () => {

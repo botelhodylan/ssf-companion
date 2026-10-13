@@ -31,3 +31,131 @@ export const MatchingLines: Story = {
 export const PartialItemText: Story = {
   args: { comparison: { status: "partial", targetOnly: [], activeOnly: [], sameWordingValueChanges: [] } },
 };
+
+const fixtureSource = {
+  id: "fixture-source",
+  title: "Synthetic modifier source",
+  url: "https://example.org/synthetic-modifiers",
+  checkedOn: "2026-10-13",
+  reuseStatus: "approved_local_use" as const,
+};
+
+export const PatchConfirmedLocalCandidates: Story = {
+  args: {
+    comparison: {
+      status: "compared",
+      targetOnly: [],
+      activeOnly: [],
+      sameWordingValueChanges: [{ activeLine: "+74 to maximum Life", targetLine: "+92 to maximum Life" }],
+    },
+    modifierReference: {
+      datasetId: "synthetic-reference-329",
+      patchVersion: "3.29",
+      sources: [fixtureSource],
+      activeItemTextComplete: true,
+      active: [{
+        line: "+74 to maximum Life",
+        datasetId: "synthetic-reference-329",
+        patchVersion: "3.29",
+        status: "matched",
+        candidates: [{
+          modifierId: "fixture_life_local1",
+          name: "Synthetic Local Life",
+          values: [74],
+          sourceIds: ["fixture-source"],
+          reviewStatus: "reviewed",
+          missingContext: [],
+          generationType: "prefix",
+        }],
+      }],
+      targetItemTextComplete: true,
+      target: [{
+        line: "+92 to maximum Life",
+        datasetId: "synthetic-reference-329",
+        patchVersion: "3.29",
+        status: "matched",
+        candidates: [{
+          modifierId: "fixture_life_local1",
+          name: "Synthetic Local Life",
+          values: [92],
+          sourceIds: ["fixture-source"],
+          reviewStatus: "reviewed",
+          missingContext: [],
+          generationType: "prefix",
+        }],
+      }],
+    },
+    onOpenSource: () => undefined,
+  },
+};
+
+export const PatchNotConfirmed: Story = {
+  args: {
+    modifierReference: {
+      datasetId: "synthetic-reference-329",
+      patchVersion: "3.29",
+      sources: [fixtureSource],
+      activeItemTextComplete: true,
+      active: [{
+        line: "+74 to maximum Life",
+        datasetId: "synthetic-reference-329",
+        patchVersion: "3.29",
+        status: "needs_context",
+        reason: "missing_patch_version",
+        missingContext: ["patchVersion"],
+        candidates: [],
+      }],
+      targetItemTextComplete: true,
+      target: [],
+    },
+    onOpenSource: () => undefined,
+  },
+};
+
+export const CandidateReviewAndReuseStates: Story = {
+  args: {
+    modifierReference: {
+      datasetId: "synthetic-reference-329",
+      patchVersion: "3.29",
+      sources: [
+        fixtureSource,
+        { ...fixtureSource, id: "fixture-review-only", title: "Synthetic review-only source", reuseStatus: "review_only" },
+        { ...fixtureSource, id: "fixture-unknown-reuse", title: "Synthetic unknown-reuse source", reuseStatus: "unknown" },
+        { ...fixtureSource, id: "fixture-redistribution", title: "Synthetic redistribution source", reuseStatus: "approved_redistribution" },
+      ],
+      activeItemTextComplete: true,
+      active: [{
+        line: "+74 to maximum Life",
+        datasetId: "synthetic-reference-329",
+        patchVersion: "3.29",
+        status: "matched",
+        candidates: [{
+          modifierId: "fixture_life_proposed",
+          name: "Synthetic Proposed Life",
+          values: [74],
+          sourceIds: ["fixture-review-only", "fixture-unknown-reuse"],
+          reviewStatus: "proposed",
+          missingContext: [],
+          generationType: "prefix",
+        }],
+      }],
+      targetItemTextComplete: true,
+      target: [{
+        line: "+92 to maximum Life",
+        datasetId: "synthetic-reference-329",
+        patchVersion: "3.29",
+        status: "ambiguous",
+        candidates: [{
+          modifierId: "fixture_life_reviewed",
+          name: "Synthetic Reviewed Life",
+          values: [92],
+          sourceIds: ["fixture-source", "fixture-redistribution"],
+          reviewStatus: "reviewed",
+          missingContext: [],
+          generationType: "prefix",
+        }],
+      }],
+    },
+    onOpenSource: () => undefined,
+  },
+};

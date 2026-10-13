@@ -39,7 +39,7 @@ For changed skill setups, the route compares the saved ACTIVE and target selecte
 
 For complete ACTIVE and target item records, exact modifier-like lines are matched first after case and repeated-whitespace normalization. A remaining line pair is shown as the same wording with different values only when the numeric-masked text pattern, signs, units, and value count match and there is exactly one candidate on each side. The panel preserves both original lines; ambiguous duplicate patterns and unmatched lines stay in their separate ACTIVE/target lists. This saves manual matching without mapping text to affixes, interpreting stat value, or declaring an upgrade.
 
-A separate local modifier-reference adapter now defines how a patch-pinned, provenance-carrying snapshot can resolve imported item lines to exact, ambiguous, unmatched, or context-missing candidates. No real modifier snapshot is bundled or connected to this route yet, so the equipment comparison above remains a raw-text observation.
+A local modifier-reference snapshot can now be imported and connected to this comparison. The player confirms its patch for the selected ACTIVE/target pair; the UI shows exact candidate IDs, numeric values, source links, and review/reuse state. Lines with ambiguity, missing context, patch mismatch, or no exact match remain distinguishable. No game-derived snapshot is bundled because source reuse rights are not cleared. Resolution is evidence only: it does not identify tiers, estimate build value, change route rank, or prescribe a craft. See the [snapshot format](modifier-reference-snapshots.md).
 
 ## Journey
 

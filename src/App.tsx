@@ -29,6 +29,7 @@ import {
 } from "./core/build-goal-preferences";
 import { normalizeBuildInput } from "./core/build-import";
 import { buildProgressionRoute, POE1_ROUTE_RULES_VERSION } from "./core/progression-route";
+import { parsePoe1ModifierReferenceDataset, type Poe1ModifierReferenceDataset } from "./core/poe1-modifier-reference";
 import { diagnoseProgressionRoute } from "./core/route-diagnosis";
 import {
   latestRouteProgressEvent,
@@ -101,6 +102,17 @@ type StoredBuild = {
 };
 type StoredGoal = { buildId: string; goal: ItemGoal };
 type StoredPassiveSpecLevel = { buildId: string; specId: number; level: number };
+type StoredModifierReferenceSnapshot = {
+  dataset: Poe1ModifierReferenceDataset;
+  importedAt: string;
+  appliedTo?: {
+    activeBuildId: string;
+    targetBuildId: string;
+    datasetId: string;
+    patchVersion: string;
+    confirmedAt: string;
+  };
+};
 type StoredLeagueStash = ParsedLocalStashSnapshot & {
   leagueId: string;
   source: "manual";
@@ -144,6 +156,7 @@ const STORAGE = {
   atlasTrees: "ssf-companion:atlas-trees:v1",
   atlasTreeData: "ssf-companion:atlas-tree-data:v1",
   routeKnowledgePack: "ssf-companion:route-knowledge-pack:v1",
+  modifierReference: "ssf-companion:modifier-reference:v1",
   routePlanChoices: "ssf-companion:route-plan-choices:v1",
   routeActivityTargets: "ssf-companion:route-activity-targets:v1",
 };
@@ -186,6 +199,40 @@ function useStoredValue<T>(key: string, initial: T): [T, React.Dispatch<React.Se
     try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* Keep the current session usable if storage is full. */ }
   }, [key, value]);
   return [value, setValue];
+}
+
+function parseStoredModifierReference(value: unknown): StoredModifierReferenceSnapshot | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const raw = value as Record<string, unknown>;
+  try {
+    const dataset = parsePoe1ModifierReferenceDataset(raw.dataset);
+    if (typeof raw.importedAt !== "string" || !Number.isFinite(Date.parse(raw.importedAt))) return null;
+    const applied = raw.appliedTo;
+    if (!applied || typeof applied !== "object" || Array.isArray(applied)) {
+      return { dataset, importedAt: raw.importedAt };
+    }
+    const appliedTo = applied as Record<string, unknown>;
+    if ([appliedTo.activeBuildId, appliedTo.targetBuildId].some((field) => typeof field !== "string" || !field.trim())
+      || appliedTo.datasetId !== dataset.id
+      || appliedTo.patchVersion !== dataset.patchVersion
+      || typeof appliedTo.confirmedAt !== "string"
+      || !Number.isFinite(Date.parse(appliedTo.confirmedAt))) {
+      return { dataset, importedAt: raw.importedAt };
+    }
+    return {
+      dataset,
+      importedAt: raw.importedAt,
+      appliedTo: {
+        activeBuildId: appliedTo.activeBuildId as string,
+        targetBuildId: appliedTo.targetBuildId as string,
+        datasetId: dataset.id,
+        patchVersion: dataset.patchVersion,
+        confirmedAt: appliedTo.confirmedAt,
+      },
+    };
+  } catch {
+    return null;
+  }
 }
 
 function parseStoredRoutePlanChoices(value: unknown): StoredRoutePlanChoice[] {
@@ -282,7 +329,7 @@ function EquipmentItemFacts({ facts }: { readonly facts: EquipmentItemDetailFact
           ) : null}
           {facts.itemFlags?.length ? <p>Item flags: {facts.itemFlags.join(", ")}</p> : null}
           {facts.detailTextComplete === false ? <p>Some item text exceeded import limits and was clipped. The displayed facts are incomplete.</p> : null}
-          <small>Lines are preserved for review; they are not mapped to affix IDs, tiers, or an item-value calculation.</small>
+          <small>Lines stay source facts; a patch-confirmed comparison may show exact modifier candidates. This view does not calculate tiers or item value.</small>
         </details>
       ) : null}
     </div>
@@ -333,6 +380,8 @@ export default function App() {
   const [routeProgressHistory, setRouteProgressHistory] = useStoredValue<LocalRouteProgressEvent[]>(STORAGE.routeProgressHistory, []);
   const [atlasTreeDataset, setAtlasTreeDataset] = useStoredValue<AtlasTreeDataset | null>(STORAGE.atlasTreeData, null);
   const [storedRouteKnowledgePack, setRouteKnowledgePack] = useStoredValue<unknown>(STORAGE.routeKnowledgePack, null);
+  const [storedModifierReferenceValue, setStoredModifierReferenceValue] = useStoredValue<unknown>(STORAGE.modifierReference, null);
+  const storedModifierReference = useMemo(() => parseStoredModifierReference(storedModifierReferenceValue), [storedModifierReferenceValue]);
   const [storedRoutePlanChoicesValue, setStoredRoutePlanChoices] = useStoredValue<unknown>(STORAGE.routePlanChoices, []);
   const storedRoutePlanChoices = useMemo(() => parseStoredRoutePlanChoices(storedRoutePlanChoicesValue), [storedRoutePlanChoicesValue]);
   const [storedRouteActivityTargetsValue, setStoredRouteActivityTargets] = useStoredValue<unknown>(STORAGE.routeActivityTargets, []);
@@ -390,6 +439,7 @@ export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const passiveTreeFileInputRef = useRef<HTMLInputElement>(null);
   const routeKnowledgePackFileInputRef = useRef<HTMLInputElement>(null);
+  const modifierReferenceFileInputRef = useRef<HTMLInputElement>(null);
   const filterFileInputRef = useRef<HTMLInputElement>(null);
   const filterBladeOptionsInputRef = useRef<HTMLInputElement>(null);
   const stashSnapshotFileInputRef = useRef<HTMLInputElement>(null);
@@ -460,6 +510,7 @@ export default function App() {
     hasSessionBuilds: sessionBuilds.length > 0,
   });
   const visibleBuilds = sampleMode ? [...SAMPLE_BUILD_SET] : sessionAndSavedBuilds;
+  const currentRouteBuild = visibleBuilds.find((build) => build.role === "ACTIVE");
   const activePobBuild = visibleBuilds.find((build) => build.role === "ACTIVE" && isPobBuildSource(build.source.kind));
   const passiveTreeVersionOptions = [...new Set(visibleBuilds.flatMap((build) =>
     (build.passiveSpecs ?? []).flatMap((spec) => spec.treeVersion?.trim() ? [spec.treeVersion.trim()] : []),
@@ -479,6 +530,15 @@ export default function App() {
   const selectedBuildWithGoalPreferences = useMemo(() => selectedBuild
     ? buildWithGoalPreferences(selectedBuild, selectedBuildGoalReview)
     : undefined, [selectedBuild, selectedBuildGoalReview]);
+  const modifierReferenceIsConfirmed = Boolean(
+    storedModifierReference?.dataset
+    && currentRouteBuild
+    && selectedBuildWithGoalPreferences
+    && storedModifierReference.appliedTo?.activeBuildId === currentRouteBuild.id
+    && storedModifierReference.appliedTo.targetBuildId === selectedBuildWithGoalPreferences.id
+    && storedModifierReference.appliedTo.datasetId === storedModifierReference.dataset.id
+    && storedModifierReference.appliedTo.patchVersion === storedModifierReference.dataset.patchVersion,
+  );
   const routePlanCandidates = selectedBuild && routeKnowledgePack
     ? progressionPlansForBuild(selectedBuild, routeKnowledgePack)
     : [];
@@ -531,10 +591,12 @@ export default function App() {
     const snapshotVersion = "local-" + (selectedCharacter?.id ?? (sampleMode ? "example" : "session")) + "-" + stage + "-level-" + (currentLevel ?? "unknown");
     return buildProgressionRoute({
       build: selectedBuildWithGoalPreferences,
-      currentBuild: visibleBuilds.find((build) => build.role === "ACTIVE"),
+      currentBuild: currentRouteBuild,
       stash: selectedLeagueStash,
       passiveTreeData,
       routeKnowledgePack,
+      modifierReferenceDataset: storedModifierReference?.dataset,
+      modifierReferencePatchVersion: modifierReferenceIsConfirmed ? storedModifierReference?.dataset.patchVersion : undefined,
       selectedProgressionPlanId: selectedRoutePlanId,
       passiveSpecLevels: savedPassiveSpecLevels
         .filter((assignment) => assignment.buildId === selectedBuild.id)
@@ -553,7 +615,7 @@ export default function App() {
         } : {}),
       },
     });
-  }, [selectedBuildWithGoalPreferences, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, selectedRoutePlanId, savedPassiveSpecLevels]);
+  }, [selectedBuildWithGoalPreferences, visibleBuilds, currentRouteBuild, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, storedModifierReference, modifierReferenceIsConfirmed, selectedRoutePlanId, savedPassiveSpecLevels]);
   const selectedActivityProfileId = progressionRoute?.readinessProfiles.some((profile) => profile.id === storedRouteActivityTarget?.profileId)
     ? storedRouteActivityTarget?.profileId
     : undefined;
@@ -1131,6 +1193,60 @@ export default function App() {
       notify(error instanceof Error ? error.message : "The route knowledge pack could not be imported.");
     }
     event.target.value = "";
+  }
+
+  function persistModifierReferenceSnapshot(snapshot: StoredModifierReferenceSnapshot | null): boolean {
+    try {
+      if (snapshot) localStorage.setItem(STORAGE.modifierReference, JSON.stringify(snapshot));
+      else localStorage.removeItem(STORAGE.modifierReference);
+      setStoredModifierReferenceValue(snapshot);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function browserModifierReferenceChosen(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 1_000_000) {
+      notify("That modifier reference exceeds the 1 MB local import limit. Import a focused patch snapshot instead.");
+      event.target.value = "";
+      return;
+    }
+    try {
+      const dataset = parsePoe1ModifierReferenceDataset(JSON.parse(await file.text()));
+      const saved = persistModifierReferenceSnapshot({ dataset, importedAt: new Date().toISOString() });
+      if (!saved) throw new Error("The snapshot could not be saved to local app storage. Clear other app data or import a smaller file and try again.");
+      notify(`Loaded ${dataset.modifiers.length} modifier records for PoE ${dataset.patchVersion}. Confirm the patch for each compared build pair before using matches.`);
+    } catch (error) {
+      notify(error instanceof Error ? error.message : "The modifier reference could not be imported.");
+    }
+    event.target.value = "";
+  }
+
+  function confirmModifierReferenceForBuildPair() {
+    const dataset = storedModifierReference?.dataset;
+    if (!dataset || !currentRouteBuild || !selectedBuildWithGoalPreferences || currentRouteBuild.id === selectedBuildWithGoalPreferences.id) {
+      notify("Select a separate ACTIVE build and target build before confirming the modifier reference.");
+      return;
+    }
+    const saved = persistModifierReferenceSnapshot({
+      dataset,
+      importedAt: storedModifierReference.importedAt,
+      appliedTo: {
+        activeBuildId: currentRouteBuild.id,
+        targetBuildId: selectedBuildWithGoalPreferences.id,
+        datasetId: dataset.id,
+        patchVersion: dataset.patchVersion,
+        confirmedAt: new Date().toISOString(),
+      },
+    });
+    if (!saved) {
+      notify("The patch confirmation could not be saved to local app storage. Clear other app data and try again.");
+      return;
+    }
+    notify(`Confirmed PoE ${dataset.patchVersion} for ${currentRouteBuild.name} and ${selectedBuildWithGoalPreferences.name}.`);
   }
 
   function loadBuiltInPohxRfRoutePack() {
@@ -2448,8 +2564,12 @@ export default function App() {
                             {selectedRouteStep.equipmentComparison.targetItem && <EquipmentItemFacts facts={selectedRouteStep.equipmentComparison.targetItem} />}
                           </div>
                         </div>
-                        <EquipmentModifierLineDiff comparison={selectedRouteStep.equipmentComparison.modifierLineComparison} />
-                        <p className="equipment-comparison-note">PoB item levels, quality, sockets, display properties, flags, and modifier-like lines are included when available. They are not normalized to affix tiers or evaluated for this build, and the route does not read live character gear; it cannot claim that one item is an upgrade.</p>
+                        <EquipmentModifierLineDiff
+                          comparison={selectedRouteStep.equipmentComparison.modifierLineComparison}
+                          modifierReference={selectedRouteStep.equipmentComparison.modifierReferenceResolution}
+                          onOpenSource={(url) => void openTrustedLink(url)}
+                        />
+                        <p className="equipment-comparison-note">This comparison uses saved PoB item text only. It cannot confirm live gear or whether a target is an upgrade; check the actual item in game before acting.</p>
                       </div>
                     )}
                     {selectedRouteStep.skillTransition && (
@@ -2774,6 +2894,33 @@ export default function App() {
                 </div>
                 <input data-testid="passive-tree-input" ref={passiveTreeFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserPassiveTreeFileChosen(event)} />
                 <p className="route-tree-data-note">The app stores only relevant PoB node labels and links on this device. It does not include GGG tree data in the installer.</p>
+              </section>
+
+              <section className="route-tree-data route-pack-data" aria-label="Local modifier reference data">
+                <div className="route-tree-data-copy">
+                  <span className="section-kicker">OPTIONAL LOCAL DATA</span>
+                  <strong>Resolve imported item modifiers</strong>
+                  <p>Import a focused, patch-pinned JSON reference (up to 1 MB). It stays on this device and is never fetched from a service. Confirm that both selected PoB builds match its patch before resolving lines; exact candidates do not rate the build or prescribe a craft.</p>
+                </div>
+                <div className="route-tree-data-controls">
+                  <button className="button button-outline" type="button" onClick={() => modifierReferenceFileInputRef.current?.click()}>Import modifier reference</button>
+                  {storedModifierReference?.dataset && (
+                    <div className="route-tree-data-status" role="status">
+                      <span>
+                        {storedModifierReference.dataset.id} · PoE {storedModifierReference.dataset.patchVersion} · {storedModifierReference.dataset.modifiers.length} modifier records · local snapshot
+                        {modifierReferenceIsConfirmed && currentRouteBuild && selectedBuildWithGoalPreferences
+                          ? ` · patch confirmed for ${currentRouteBuild.name} → ${selectedBuildWithGoalPreferences.name}`
+                          : " · not confirmed for this build pair"}
+                      </span>
+                      <button className="text-link" type="button" onClick={confirmModifierReferenceForBuildPair} disabled={sampleMode || !currentRouteBuild || !selectedBuildWithGoalPreferences || currentRouteBuild.id === selectedBuildWithGoalPreferences.id}>Confirm patch for these PoBs</button>
+                      <button className="text-link" type="button" onClick={() => {
+                        if (!persistModifierReferenceSnapshot(null)) notify("The local modifier snapshot could not be cleared from app storage.");
+                      }}>Clear</button>
+                    </div>
+                  )}
+                </div>
+                <input data-testid="modifier-reference-input" ref={modifierReferenceFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserModifierReferenceChosen(event)} />
+                <p className="route-tree-data-note">Source records marked proposed, ambiguous, or not cleared for local use remain visibly unverified. Imported PoB text and this reference are stored locally; Path of Exile files are not read.</p>
               </section>
 
               <section className="route-tree-data route-pack-data" aria-label="Path of Exile 1 route guide data">
