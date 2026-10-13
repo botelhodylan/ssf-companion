@@ -114,15 +114,19 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **P2, H6 recognition / task success:** The selected activity changes the main route focus to one linked below-check action, while the full check list stays in guide-authored order. When several checks are below, players must scan the profile to find which gaps have a ready route and which lack a correction. This slows the core task of choosing an SSF action.
 - **Evidence:** `diagnoseProgressionRoute` selects one exact linked action; `ReadinessProfilePanel` lists every check but does not rank them. Existing checks already distinguish ACTIVE, target, below, missing, and player-confirmed states.
 - **What works:** Exact route references, ACTIVE-versus-target comparison, evidence links, and explicit uncovered states are already present; keep these contracts.
-- **Decision:** Rank only verified-below ACTIVE checks by route availability: ready cited route, linked route needing input, then no available cited action. Preserve guide check order within each group. Keep target PoB results visible but informational. Do not compare raw threshold distances across unlike units or present the order as build-impact or farming-efficiency scoring.
+- **Decision:** Keep the order explicit and source-bounded. A reviewed pack may classify a check as a target gate, build requirement, comfort support, or reference. Rank by that guide role first, then by route availability and source order within a role. Unclassified checks follow the classified groups and keep the existing availability-first order among themselves. Keep target PoB results informational, and never compare raw distances across unlike units or call the list a universal readiness, build-value, or farming-efficiency score.
 
 ### Current implementation slice — rank selected-activity gaps
 
 - **User need:** After choosing an activity, quickly identify each confirmed below-check and whether a reviewed SSF response exists.
 - **Scope:** Add a ranked activity-gap list to the route diagnosis summary. Each row carries the guide check, ACTIVE result, optional target result, exact open route options, missing route input, and evidence-coverage state.
-- **Ranking:** Ready exact cited actions first, linked actions that need data second, uncovered checks third; preserve the source guide's check order within each state. Not-assessed and player checks remain visible in the complete profile and are not recast as confirmed gaps.
-- **Acceptance:** Multiple below checks sort consistently; the same ready linked route still becomes the route focus; target comparison never changes rank or current-state diagnosis; route alternatives are not scored for efficiency; missing/uncovered states remain explicit; the list fits the existing route summary and 900px window.
-- **Implementation status:** Implemented in route diagnosis, the ranked activity summary, Storybook, unit coverage, and the readiness-route end-to-end flow. It remains an action-availability order; future work must add sourced impact/comfort reasoning before implying one gap matters more than another.
+- **Ranking:** A curated `guidanceRole` orders target gates, build requirements, comfort support, and references. Within each role, ready exact cited actions precede routes needing data, then uncovered checks; source order breaks ties. Unclassified checks follow those role groups and retain availability-first ordering among themselves. Not-assessed and player checks are not recast as confirmed gaps.
+- **Acceptance:** Multiple below checks sort deterministically; role, ACTIVE result, target result, and route state remain visibly distinct; the focus opens the highest-ranked gap with a ready action, even when a higher-ranked gap has no ready action; target comparison never changes rank or current diagnosis; route alternatives are not scored for efficiency.
+- **Implementation status:** Implemented in route diagnosis, the ranked activity summary, bundled guide packs, Storybook, and unit coverage. The role is review metadata for one source-linked profile, not a universal score or a claim that a route is safe or efficient.
+
+### Brain implementation strategy
+
+Do not wait for a complete universal model before implementing the build-to-route capability. Build it as testable slices: normalize saved PoB facts; resolve only evidence-backed build mechanics; compare against one named, patch-scoped activity profile; rank only source-reviewed gaps; connect each gap to a farm, craft, setup, or explicit data need; then validate the full loop on more build variants. Unsupported mechanics and missing evidence stay visible instead of being guessed. Broaden guide and build coverage after each slice works end to end.
 
 ### Core journey
 

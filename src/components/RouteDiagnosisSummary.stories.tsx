@@ -108,6 +108,30 @@ const activityLifeRouteStep = {
 
 const rankedActivityGaps: RouteDiagnosis["rankedActivityGaps"] = [
   {
+    id: "activity-supports",
+    check: {
+      id: "supports",
+      type: "main_skill_support_count_at_least",
+      minimum: 5,
+      label: "Five-link main skill",
+      guidanceRole: "build_requirement",
+      sourceIds: ["guide"],
+      status: "below",
+      observedText: "ACTIVE build: 4 main-skill supports · guide lists 5",
+    },
+    status: "needs_data",
+    routeOptions: [{
+      ...sampleStep,
+      id: "activity-support-input",
+      title: "Review the five-link main-skill setup",
+      action: "Import the current gem setup before treating this guide-linked route as supported.",
+      status: "needs_personal_data",
+      requiredData: [{ category: "personal", key: "gem-levels", description: "Import the current gem setup to confirm the route." }],
+    }],
+    missingRequirements: [{ category: "personal", key: "gem-levels", description: "Import the current gem setup to confirm the route." }],
+    reason: "The linked route needs current input before it can be treated as a supported action.",
+  },
+  {
     id: "activity-life",
     check: {
       id: "life",
@@ -115,6 +139,7 @@ const rankedActivityGaps: RouteDiagnosis["rankedActivityGaps"] = [
       metric: "life",
       minimum: 6000,
       label: "Life reference",
+      guidanceRole: "reference",
       sourceIds: ["guide"],
       status: "below",
       observedText: "Saved ACTIVE PoB v2: Life 5,400 · guide threshold 6,000",
@@ -133,29 +158,6 @@ const rankedActivityGaps: RouteDiagnosis["rankedActivityGaps"] = [
     missingRequirements: [],
     reason: "An exact guide-linked route is ready to review; alternatives are not efficiency-ranked.",
   },
-  {
-    id: "activity-supports",
-    check: {
-      id: "supports",
-      type: "main_skill_support_count_at_least",
-      minimum: 5,
-      label: "Five-link main skill",
-      sourceIds: ["guide"],
-      status: "below",
-      observedText: "ACTIVE build: 4 main-skill supports · guide lists 5",
-    },
-    status: "needs_data",
-    routeOptions: [{
-      ...sampleStep,
-      id: "activity-support-input",
-      title: "Review the five-link main-skill setup",
-      action: "Import the current gem setup before treating this guide-linked route as supported.",
-      status: "needs_personal_data",
-      requiredData: [{ category: "personal", key: "gem-levels", description: "Import the current gem setup to confirm the route." }],
-    }],
-    missingRequirements: [{ category: "personal", key: "gem-levels", description: "Import the current gem setup to confirm the route." }],
-    reason: "The linked route needs current input before it can be treated as a supported action.",
-  },
 ];
 
 export const ActionReady: Story = {
@@ -173,7 +175,7 @@ export const RankedActivityGaps: Story = {
     diagnosis: {
       ...actionable,
       focusStep: activityLifeRouteStep,
-      reason: "Selected activity “Red maps”: Life reference is below its guide check and ranks first among the confirmed gaps with a ready route.",
+      reason: "Five-link main skill is the highest guide-role gap, but has no ready cited route. Opening Life reference, the highest-ranked gap with a ready route.",
       rankedActivityGaps,
     },
   },

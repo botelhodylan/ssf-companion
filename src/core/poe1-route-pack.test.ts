@@ -324,6 +324,7 @@ describe("PoE 1 route knowledge packs", () => {
         type: "main_skill_support_count_at_least",
         minimum: 5,
         label: "Review the life requirement",
+        guidanceRole: "build_requirement",
         sourceIds: ["wiki"],
         routeReferences: [
           { type: "acquisition_route", id: "taming-card-route" },
@@ -358,7 +359,12 @@ describe("PoE 1 route knowledge packs", () => {
     };
 
     const pack = parsePoe1RouteKnowledgePack(serialize(input));
+    expect(pack.progressionPlans[0]?.readinessProfiles?.[0]?.checks[0]?.guidanceRole).toBe("build_requirement");
     expect(pack.progressionPlans[0]?.readinessProfiles?.[0]?.checks[0]?.routeReferences).toEqual(profile.checks[0]?.routeReferences);
+
+    const invalidRoleInput = structuredClone(input);
+    invalidRoleInput.progressionPlans[0]!.readinessProfiles![0]!.checks[0]!.guidanceRole = "unstated";
+    expect(() => parsePoe1RouteKnowledgePack(serialize(invalidRoleInput))).toThrow(/guidanceRole is not supported/);
 
     const invalidInput = structuredClone(input);
     const invalidProfile = invalidInput.progressionPlans[0]!.readinessProfiles![0]!;

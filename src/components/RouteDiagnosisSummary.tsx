@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import type { RouteDiagnosis, RouteDiagnosisStatus } from "../core/route-diagnosis";
+import { POE1_READINESS_GUIDANCE_ROLE_LABELS } from "../core/poe1-route-pack";
 
 interface RouteDiagnosisSummaryProps {
   diagnosis: RouteDiagnosis;
@@ -136,6 +137,11 @@ function RankedActivityGapRow({
         <div className="route-diagnosis-gap-heading">
           <span className="route-diagnosis-gap-rank" aria-label={`Rank ${rank}`}>{rank}</span>
           <strong>{gap.check.label}</strong>
+          {gap.check.guidanceRole && (
+            <span className="route-diagnosis-guidance-role">
+              {POE1_READINESS_GUIDANCE_ROLE_LABELS[gap.check.guidanceRole]}
+            </span>
+          )}
           <span className={`route-diagnosis-gap-state route-diagnosis-gap-state-${gap.status}`}>
             {ACTIVITY_GAP_STATUS_LABEL[gap.status]}
           </span>
@@ -248,7 +254,7 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
         <div className="route-diagnosis-ranked" aria-labelledby="route-diagnosis-activity-heading">
           <div className="route-diagnosis-ranked-heading">
             <h3 id="route-diagnosis-activity-heading">Ranked activity gaps</h3>
-            <p>Confirmed below checks from the saved ACTIVE build come first when an exact cited route is ready, then when it needs input, then when the guide has no route. Target results are shown separately and do not affect this order.</p>
+            <p>Source-reviewed guide roles set significance: target gates, build requirements, comfort support, then references. Within each role, ready cited routes come first. Unclassified checks follow those groups by route availability and guide order; target PoB results do not affect this list.</p>
           </div>
           <ol className="route-diagnosis-gap-list">
             {visibleActivityGaps.map((gap, index) => (
