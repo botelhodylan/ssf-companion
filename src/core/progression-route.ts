@@ -77,11 +77,15 @@ export interface EquipmentSlotComparison {
     readonly rarity?: string;
     readonly baseType?: string;
   } & EquipmentItemDetailFacts;
-  /** Imported modifier-like line text comparison; this does not interpret affix meaning or value. */
+  /** Saved PoB line observations; same-wording numeric changes are paired without judging value. */
   readonly modifierLineComparison?: {
     readonly status: "compared" | "partial" | "unavailable";
     readonly targetOnly: readonly string[];
     readonly activeOnly: readonly string[];
+    readonly sameWordingValueChanges: readonly {
+      readonly activeLine: string;
+      readonly targetLine: string;
+    }[];
   };
 }
 
@@ -831,6 +835,9 @@ function buildEquipmentComparisonSteps(input: {
         ? compareVisibleEquipmentIdentity(activeItem, targetItem)
         : undefined;
       if (visibleRelation === "same") continue;
+      const sameVisibleItemIdentity = activeItem !== undefined
+        && targetItem !== undefined
+        && hasSameVisibleItemIdentity(activeItem, targetItem);
 
       const slotName = itemCount > 1 ? `${slotBaseName} (${index + 1})` : slotBaseName;
       const relation: EquipmentSlotComparison["relation"] = activeItem && targetItem
@@ -842,7 +849,9 @@ function buildEquipmentComparisonSteps(input: {
       const targetFact = targetItem ? equipmentItemSummary(targetItem) : undefined;
       const activeLabel = activeFact?.label ?? "No parsed item in ACTIVE PoB";
       const targetLabel = targetFact?.label ?? "No parsed item in target PoB";
-      const action = relation === "changed"
+      const action = relation === "changed" && sameVisibleItemIdentity
+        ? `Both saved PoBs record ${activeLabel} in ${slotName}, but their imported item details differ. Review the paired text values and other facts below; no affix-tier or build-value calculation proves either item is better. Confirm current gear before acting.`
+        : relation === "changed"
         ? `The ACTIVE PoB records ${activeLabel} in ${slotName}; the target PoB records ${targetLabel}. When present, imported property and modifier-like lines are evidence only; no affix-tier or build-value calculation proves the target is better. Confirm current gear before deciding to farm or craft.`
         : relation === "unresolved"
           ? `The ACTIVE and target PoB records for ${slotName} do not contain enough complete item facts to compare. Review both exports and confirm the live character before treating this slot as a gear gap.`
@@ -907,20 +916,79 @@ export function compareEquipmentModifierLines(
   const activeLines = activeItem?.modifierLines;
   const targetLines = targetItem?.modifierLines;
   if (activeLines === undefined && targetLines === undefined) {
-    return { status: "unavailable", targetOnly: [], activeOnly: [] };
+    return { status: "unavailable", targetOnly: [], activeOnly: [], sameWordingValueChanges: [] };
   }
 
   const complete = activeItem?.detailTextComplete === true
     && targetItem?.detailTextComplete === true
     && activeLines !== undefined
     && targetLines !== undefined;
-  if (!complete) return { status: "partial", targetOnly: [], activeOnly: [] };
+  if (!complete) return { status: "partial", targetOnly: [], activeOnly: [], sameWordingValueChanges: [] };
 
-  return {
-    status: "compared",
+  const unmatched = {
     targetOnly: multisetDifference(targetLines, activeLines),
     activeOnly: multisetDifference(activeLines, targetLines),
   };
+  const paired = pairUniqueNumericLineChanges(unmatched.activeOnly, unmatched.targetOnly);
+
+  return {
+    status: "compared",
+    targetOnly: paired.targetOnly,
+    activeOnly: paired.activeOnly,
+    sameWordingValueChanges: paired.changes,
+  };
+}
+
+function pairUniqueNumericLineChanges(
+  activeOnly: readonly string[],
+  targetOnly: readonly string[],
+): {
+  readonly targetOnly: readonly string[];
+  readonly activeOnly: readonly string[];
+  readonly changes: readonly { readonly activeLine: string; readonly targetLine: string }[];
+} {
+  const activeByPattern = groupNumericLinesByPattern(activeOnly);
+  const targetByPattern = groupNumericLinesByPattern(targetOnly);
+  const pairedActiveIndexes = new Set<number>();
+  const pairedTargetIndexes = new Set<number>();
+  const changes: { activeLine: string; targetLine: string }[] = [];
+
+  for (const [pattern, targetLines] of targetByPattern) {
+    const activeLines = activeByPattern.get(pattern);
+    if (targetLines.length !== 1 || activeLines?.length !== 1) continue;
+    const targetLine = targetLines[0]!;
+    const activeLine = activeLines[0]!;
+    pairedTargetIndexes.add(targetLine.index);
+    pairedActiveIndexes.add(activeLine.index);
+    changes.push({ activeLine: activeLine.line, targetLine: targetLine.line });
+  }
+
+  return {
+    targetOnly: targetOnly.filter((_, index) => !pairedTargetIndexes.has(index)),
+    activeOnly: activeOnly.filter((_, index) => !pairedActiveIndexes.has(index)),
+    changes,
+  };
+}
+
+function groupNumericLinesByPattern(lines: readonly string[]): Map<string, { readonly index: number; readonly line: string }[]> {
+  const groups = new Map<string, { index: number; line: string }[]>();
+  lines.forEach((line, index) => {
+    const signature = numericLinePattern(line);
+    if (!signature) return;
+    const group = groups.get(signature) ?? [];
+    group.push({ index, line });
+    groups.set(signature, group);
+  });
+  return groups;
+}
+
+function numericLinePattern(line: string): string | undefined {
+  let valueCount = 0;
+  const pattern = normalizeEquipmentText(line.replace(/([+-]?)(\d+(?:,\d{3})*(?:\.\d+)?)(%?)/g, (_match, sign: string, _value: string, unit: string) => {
+    valueCount += 1;
+    return `${sign}#${unit}`;
+  }));
+  return valueCount > 0 ? `${pattern}|${valueCount}` : undefined;
 }
 
 function multisetDifference(left: readonly string[], right: readonly string[]): string[] {
@@ -966,6 +1034,14 @@ function compareVisibleEquipmentIdentity(
     return compareEquipmentDetailFacts(left, right);
   }
   return "unresolved";
+}
+
+function hasSameVisibleItemIdentity(left: EquippedItemFact, right: EquippedItemFact): boolean {
+  const leftName = normalizeEquipmentText(left.uniqueName ?? left.itemName ?? "");
+  const rightName = normalizeEquipmentText(right.uniqueName ?? right.itemName ?? "");
+  const leftBase = normalizeEquipmentText(left.baseType ?? "");
+  const rightBase = normalizeEquipmentText(right.baseType ?? "");
+  return Boolean(leftName && rightName && leftName === rightName && leftBase && leftBase === rightBase);
 }
 
 function compareEquipmentDetailFacts(left: EquippedItemFact, right: EquippedItemFact): "same" | "changed" | "unresolved" {

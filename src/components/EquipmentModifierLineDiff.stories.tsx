@@ -14,16 +14,20 @@ export const CompleteDifference: Story = {
   args: {
     comparison: {
       status: "compared",
-      targetOnly: ["+92 to maximum Life", "+41% to Lightning Resistance"],
-      activeOnly: ["+74 to maximum Life", "+36% to Lightning Resistance"],
+      targetOnly: ["10% increased Attack Speed"],
+      activeOnly: ["8% increased Attack Speed"],
+      sameWordingValueChanges: [
+        { activeLine: "+74 to maximum Life", targetLine: "+92 to maximum Life" },
+        { activeLine: "+36% to Lightning Resistance", targetLine: "+41% to Lightning Resistance" },
+      ],
     },
   },
 };
 
 export const MatchingLines: Story = {
-  args: { comparison: { status: "compared", targetOnly: [], activeOnly: [] } },
+  args: { comparison: { status: "compared", targetOnly: [], activeOnly: [], sameWordingValueChanges: [] } },
 };
 
 export const PartialItemText: Story = {
-  args: { comparison: { status: "partial", targetOnly: [], activeOnly: [] } },
+  args: { comparison: { status: "partial", targetOnly: [], activeOnly: [], sameWordingValueChanges: [] } },
 };

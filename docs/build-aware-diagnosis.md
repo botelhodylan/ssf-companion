@@ -31,6 +31,8 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 
 For changed skill setups, the route compares the saved ACTIVE and target selected skill sets. It compares the selected main group and parsed level/quality for exact matching main/support gem names, then summarizes exact named gems in changed non-main groups with group/gem enabled state, support classification, unclassified type when applicable, and socket slot where available. Reordering groups or changing their display labels alone does not create a transition. Missing values are not treated as equal. A higher target gem level or quality, or a newly named target gem, adds a reviewed gem-progression data requirement; the route does not invent gem reward timings or SSF leveling steps. This is a saved-PoB comparison, not a live socket check, a role/importance inference, or a judgment that the target setup is better.
 
+For complete ACTIVE and target item records, exact modifier-like lines are matched first after case and repeated-whitespace normalization. A remaining line pair is shown as the same wording with different values only when the numeric-masked text pattern, signs, units, and value count match and there is exactly one candidate on each side. The panel preserves both original lines; ambiguous duplicate patterns and unmatched lines stay in their separate ACTIVE/target lists. This saves manual matching without mapping text to affixes, interpreting stat value, or declaring an upgrade.
+
 ## Journey
 
 1. The player selects a target build and optionally supplies current character, stash, Atlas, and route-guide context.
@@ -79,6 +81,7 @@ States:
 - When a cited farm route is available but the exact gear gap still needs stash or build data, keep the route reviewable and show that unresolved input on the ranked goal.
 - If there is no ready cited step, the panel names the relevant missing input or explicitly identifies the uncovered target.
 - Current/target PoB differences remain observations, not upgrade claims.
+- Complete item records pair only one unambiguous same-wording numeric line on each side; preserve original values, leave ambiguous patterns unmatched, and show the limitation in text.
 - A target item/base already present in the ACTIVE build is not recommended for duplicate acquisition; its source build and the live-equipment limitation are visible.
 - A cited farming route for a gear goal marked complete or already aligned is not surfaced as an open recommendation; a craft plan for an acquired base and other goals remain eligible.
 - Repeated exact target identities across equipped slots produce one goal with the full target quantity and listed slots; one copy cannot satisfy a multi-copy goal.

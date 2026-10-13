@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+// Imported item lines are synthetic UI-test values, not PoE item claims.
 const syntheticPobXml = `<?xml version="1.0"?>
 <PathOfBuilding>
   <Build name="Synthetic Winter Orb Witch" className="Witch" ascendClassName="Elementalist" level="84" mainSkillIndex="1"/>
@@ -12,10 +13,17 @@ const syntheticPobXml = `<?xml version="1.0"?>
     </SkillSet>
   </Skills>
   <Items activeItemSet="1">
-    <Item id="1">Rarity: UNIQUE
+    <Item id="1">Rarity: RARE
+Foe Loop
+Two-Stone Ring
+Item Level: 84
+--------
++74 to maximum Life
++36% to Lightning Resistance</Item>
+    <Item id="2">Rarity: UNIQUE
 The Taming
 Prismatic Ring</Item>
-    <ItemSet id="1" title="Mapping gear"><Slot name="Ring 1" itemId="1"/></ItemSet>
+    <ItemSet id="1" title="Mapping gear"><Slot name="Ring 1" itemId="1"/><Slot name="Ring 2" itemId="2"/></ItemSet>
   </Items>
   <Tree activeSpec="1"><Spec id="1" title="Atlas" treeVersion="3_26" nodes="100,101,102"/></Tree>
 </PathOfBuilding>`;
@@ -150,13 +158,7 @@ test("imports a PoB into a league character and opens its progression route", as
   await buildRoleGroup.getByRole("button", { name: /NEXT/ }).click();
   const targetPobXml = syntheticPobXml
     .replace("Synthetic Winter Orb Witch", "Synthetic Winter Orb Transition")
-    .replace("Rarity: UNIQUE\nThe Taming\nPrismatic Ring", `Rarity: RARE
-Foe Loop
-Two-Stone Ring
-Item Level: 84
---------
-+92 to maximum Life
-+41% to Lightning Resistance`)
+    .replace("+74 to maximum Life\n+36% to Lightning Resistance", "+92 to maximum Life\n+41% to Lightning Resistance")
     .replace("nodes=\"100,101,102\"", `nodes=\"${Array.from({ length: 14 }, (_, index) => 100 + index).join(",")}\"`);
   await page.locator("#build-import").fill(targetPobXml);
   await page.getByRole("button", { name: "Review import" }).click();
@@ -171,9 +173,11 @@ Item Level: 84
   await expect(gearDifferenceStep).toBeVisible();
   await gearDifferenceStep.click();
   const modifierLineComparison = inspector.getByRole("region", { name: "Imported item detail line comparison" });
-  await expect(modifierLineComparison).toContainText("Shown only in target PoB");
+  await expect(modifierLineComparison).toContainText("Same wording, different values");
+  await expect(modifierLineComparison).toContainText("ACTIVE PoB");
+  await expect(modifierLineComparison).toContainText("Target PoB");
+  await expect(modifierLineComparison).toContainText("+74 to maximum Life");
   await expect(modifierLineComparison).toContainText("+92 to maximum Life");
-  await expect(modifierLineComparison).toContainText("Shown only in ACTIVE PoB");
   await expect(modifierLineComparison).toContainText("not affix IDs or tiers");
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
