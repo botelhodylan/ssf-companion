@@ -32,6 +32,35 @@ test("keeps only finite, supported metrics from the versioned engine output", ()
   assert.equal(parseHeadlessOutput("no result"), undefined);
 });
 
+test("keeps a bounded, sanitized PoB damage breakdown without calculating a combined total", () => {
+  const longLabel = "x".repeat(200);
+  const damageBreakdown = [
+    { name: "Summon Raging Spirit", dps: 12500, count: 20, skillPart: "Normal", trigger: "Manual", source: "Main link" },
+    { name: longLabel, dps: 1500, count: 1, source: "y".repeat(200), internal: "discard" },
+    { name: "Invalid DPS", dps: "unknown", count: 1 },
+    { name: "Invalid count", dps: 100, count: 0 },
+  ];
+  const parsed = parseHeadlessOutput(`SSF_JSON:${JSON.stringify({ metrics: { hitDps: 500000 }, damageBreakdown, damageBreakdownTruncated: true })}\n`);
+
+  assert.deepEqual(parsed.damageBreakdown, {
+    entries: [
+      { name: "Summon Raging Spirit", dps: 12500, count: 20, trigger: "Manual", skillPart: "Normal", source: "Main link" },
+      { name: longLabel.slice(0, 160), dps: 1500, count: 1, source: "y".repeat(160) },
+    ],
+    truncated: true,
+  });
+  assert.equal("internal" in parsed.damageBreakdown.entries[1], false);
+});
+
+test("caps the PoB damage breakdown to 32 entries", () => {
+  const damageBreakdown = Array.from({ length: 40 }, (_, index) => ({ name: `Skill ${index}`, dps: 100 + index, count: 1 }));
+  const parsed = parseHeadlessOutput(`SSF_JSON:${JSON.stringify({ metrics: { hitDps: 1 }, damageBreakdown })}\n`);
+
+  assert.equal(parsed.damageBreakdown.entries.length, 32);
+  assert.equal(parsed.damageBreakdown.entries[31].name, "Skill 31");
+  assert.equal(parsed.damageBreakdown.truncated, true);
+});
+
 test("resolves only an explicit local engine root or packaged resource path", () => {
   const fromEnvironment = resolveEnginePaths({ env: { SSF_POB_ENGINE_ROOT: "C:\\pob-engine", SSF_POB_LUAJIT_EXE: "C:\\luajit.exe" }, resourcesPath: "C:\\resources" });
   assert.equal(fromEnvironment.root, "C:\\pob-engine");

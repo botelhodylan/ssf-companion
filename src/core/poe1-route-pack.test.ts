@@ -388,6 +388,47 @@ describe("PoE 1 route knowledge packs", () => {
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("life", 5200.5)))).toThrow(/minimum is outside its supported range/);
   });
 
+  it("accepts named PoB damage-entry thresholds only with an exact entry and supported basis", () => {
+    const damagePack = (check: Record<string, unknown>) => ({
+      ...VALID_PACK,
+      progressionPlans: [{
+        id: "winter-orb-plan",
+        name: "Winter Orb plan",
+        match: { className: "Witch", mainSkillName: "Winter Orb" },
+        checkpoints: [{ id: "level-90", level: 90, title: "Checkpoint", objective: "Fixture.", steps: ["Review."], sourceIds: ["wiki"] }],
+        readinessProfiles: [{
+          id: "t16-profile",
+          title: "T16 profile",
+          activity: "t16_farming",
+          claimType: "guide_requirements",
+          summary: "Synthetic profile fixture.",
+          sourceIds: ["wiki"],
+          checks: [{ id: "damage", label: "Damage threshold", sourceIds: ["wiki"], ...check }],
+        }],
+      }],
+    });
+    const validCheck = {
+      type: "pob_damage_entry_at_least",
+      entryName: "Winter Orb",
+      skillPart: "Hit",
+      basis: "count_adjusted",
+      minimum: 0,
+    };
+
+    const accepted = parsePoe1RouteKnowledgePack(serialize(damagePack(validCheck)));
+    expect(accepted.progressionPlans[0].readinessProfiles?.[0].checks).toMatchObject([{
+      type: "pob_damage_entry_at_least",
+      entryName: "Winter Orb",
+      skillPart: "Hit",
+      basis: "count_adjusted",
+      minimum: 0,
+    }]);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(damagePack({ ...validCheck, entryName: undefined })))).toThrow(/entryName is required/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(damagePack({ ...validCheck, basis: "total_build_dps" })))).toThrow(/basis must be per_instance or count_adjusted/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(damagePack({ ...validCheck, minimum: -1 })))).toThrow(/minimum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(damagePack({ ...validCheck, minimum: 0.25 })))).toThrow(/minimum is outside its supported range/);
+  });
+
   it("matches the bundled Luminary route only when Flame Link is in the active skill set", () => {
     const source = readFileSync(new URL("../../data/packs/path-of-chores-luminary-3.29.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(source);

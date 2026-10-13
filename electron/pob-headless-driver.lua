@@ -42,6 +42,44 @@ for outputName, pobName in pairs(metricNames) do
   end
 end
 
-local result = { treeDataVersion = latestTreeVersion, metrics = metrics }
+local function boundedText(value)
+  if type(value) ~= "string" or value == "" then return nil end
+  return string.sub(value, 1, 160)
+end
+
+local damageBreakdown = {}
+local damageBreakdownTruncated = false
+local skillDps = sourceOutput.SkillDPS
+if type(skillDps) == "table" then
+  for _, entry in ipairs(skillDps) do
+    if type(entry) == "table"
+      and type(entry.dps) == "number" and entry.dps == entry.dps and entry.dps >= 0 and entry.dps < math.huge
+      and type(entry.count) == "number" and entry.count == entry.count and entry.count > 0 and entry.count <= 1000000
+    then
+      local name = boundedText(entry.name)
+      if name then
+        if #damageBreakdown < 32 then
+          local outputEntry = { name = name, dps = entry.dps, count = entry.count }
+          local trigger = boundedText(entry.trigger)
+          local skillPart = boundedText(entry.skillPart)
+          local source = boundedText(entry.source)
+          if trigger then outputEntry.trigger = trigger end
+          if skillPart then outputEntry.skillPart = skillPart end
+          if source then outputEntry.source = source end
+          table.insert(damageBreakdown, outputEntry)
+        else
+          damageBreakdownTruncated = true
+        end
+      end
+    end
+  end
+end
+
+local result = {
+  treeDataVersion = latestTreeVersion,
+  metrics = metrics,
+  damageBreakdown = damageBreakdown,
+  damageBreakdownTruncated = damageBreakdownTruncated,
+}
 io.stdout:write("SSF_JSON:", require("dkjson").encode(result), "\n")
 runCallback("OnExit")

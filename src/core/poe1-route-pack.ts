@@ -198,6 +198,13 @@ export type Poe1ReadinessCheck = {
   | { readonly type: "main_skill_support_count_at_least"; readonly minimum: number }
   | { readonly type: "main_skill_support_quality_at_least"; readonly minimum: number }
   | { readonly type: "pob_metric_at_least"; readonly metric: PobCalculatedMetric; readonly minimum: number }
+  | {
+      readonly type: "pob_damage_entry_at_least";
+      readonly entryName: string;
+      readonly skillPart?: string;
+      readonly basis: "per_instance" | "count_adjusted";
+      readonly minimum: number;
+    }
   | { readonly type: "player_check" }
 );
 
@@ -670,6 +677,7 @@ function parseReadinessProfiles(
         "main_skill_support_count_at_least",
         "main_skill_support_quality_at_least",
         "pob_metric_at_least",
+        "pob_damage_entry_at_least",
         "player_check",
       ].includes(check.type)) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].type is not supported.`);
@@ -683,8 +691,23 @@ function parseReadinessProfiles(
       const metricDefinition = type === "pob_metric_at_least"
         ? POB_METRIC_DEFINITIONS.find((definition) => definition.key === metric)
         : undefined;
+      const entryName = type === "pob_damage_entry_at_least" ? check.entryName : undefined;
+      const skillPart = type === "pob_damage_entry_at_least" ? check.skillPart : undefined;
+      const basis = type === "pob_damage_entry_at_least" ? check.basis : undefined;
+      if (type === "pob_damage_entry_at_least") {
+        if (typeof entryName !== "string" || !entryName.trim()) {
+          throw new Error(`${label}[${index}].checks[${checkIndex}].entryName is required.`);
+        }
+        if (skillPart !== undefined && (typeof skillPart !== "string" || !skillPart.trim())) {
+          throw new Error(`${label}[${index}].checks[${checkIndex}].skillPart must be non-empty when provided.`);
+        }
+        if (basis !== "per_instance" && basis !== "count_adjusted") {
+          throw new Error(`${label}[${index}].checks[${checkIndex}].basis must be per_instance or count_adjusted.`);
+        }
+      }
       const minimumAllowed = type === "main_skill_support_quality_at_least" ? 0
         : type === "pob_metric_at_least" ? metricDefinition?.key.endsWith("Resistance") ? -1000 : 0
+          : type === "pob_damage_entry_at_least" ? 0
           : 1;
       const maximum = type === "character_level_at_least" ? 100
         : type === "main_skill_support_count_at_least" ? 10
@@ -692,9 +715,11 @@ function parseReadinessProfiles(
             : type === "pob_metric_at_least" ? metricDefinition?.unit === "percent"
               ? metricDefinition.key.endsWith("Resistance") ? 1000 : 100
               : 1_000_000_000_000
+            : type === "pob_damage_entry_at_least" ? 1_000_000_000_000
               : undefined;
-      const metricPrecision = metricDefinition?.unit === "dps" ? 1 : metricDefinition?.unit === "percent" ? 2 : 0;
-      const validMinimum = type === "pob_metric_at_least"
+      const metricPrecision = type === "pob_damage_entry_at_least" ? 1
+        : metricDefinition?.unit === "dps" ? 1 : metricDefinition?.unit === "percent" ? 2 : 0;
+      const validMinimum = type === "pob_metric_at_least" || type === "pob_damage_entry_at_least"
         ? typeof minimum === "number" && Number.isFinite(minimum) && Number(minimum.toFixed(metricPrecision)) === minimum
         : Number.isInteger(minimum);
       if (minimum !== undefined && (!validMinimum || Number(minimum) < minimumAllowed || Number(minimum) > Number(maximum))) {
@@ -716,6 +741,16 @@ function parseReadinessProfiles(
       };
       if (type === "player_check") return { ...common, type };
       if (type === "pob_metric_at_least") return { ...common, type, metric: metric as PobCalculatedMetric, minimum: Number(minimum) };
+      if (type === "pob_damage_entry_at_least") {
+        return {
+          ...common,
+          type,
+          entryName: boundedText(entryName, `${label}[${index}].checks[${checkIndex}].entryName`, 160),
+          ...(skillPart === undefined ? {} : { skillPart: boundedText(skillPart, `${label}[${index}].checks[${checkIndex}].skillPart`, 160) }),
+          basis: basis as "per_instance" | "count_adjusted",
+          minimum: Number(minimum),
+        };
+      }
       return { ...common, type, minimum: Number(minimum) } as Poe1ReadinessCheck;
     });
     return {
