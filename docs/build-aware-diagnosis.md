@@ -1,6 +1,6 @@
 # Build-aware route diagnosis
 
-**Status:** `main` contains the single-focus diagnosis, exact acquisition alignment, ranked goal gaps, and the first bundled failed-check-to-farm link: SRS Guardian's six-link check opens the guide's post-2-Voidstone strongbox Atlas strategy.
+**Status:** The route supports an optional, locally remembered activity target scoped to the selected build, knowledge pack, and guide variant. Its below checks take priority in the diagnosis only when the exact source-linked action is available; otherwise missing inputs or coverage remain explicit. The general single-focus diagnosis, exact acquisition alignment, ranked goal gaps, and the first bundled failed-check-to-farm link remain available.
 
 **Audience:** PoE 1 SSF players comparing a current PoB setup with a chosen target build
 **Product promise:** Make the next supported route step easy to find, explain why it is surfaced, and show what prevents stronger guidance.
@@ -11,7 +11,13 @@ The route page already shows build goals, route steps, evidence, confidence, and
 
 This slice adds a concise diagnosis focus and ranked open-goal list above the route. It prioritizes only guidance already present in the deterministic route. When the selected ACTIVE build already records a target item or base, or a complete stash snapshot records the target quantity, the route marks that acquisition objective covered and suppresses matching farming recommendations rather than asking for another copy. A sourced craft plan for an acquired base remains open because owning a base does not mean it has the target modifiers. ACTIVE-build alignment is between saved setups; it does not confirm live gear. The route does not calculate its own DPS or defenses, rank goals from those values, or derive farming time and drop odds; local PoB output and exact source-backed checks are described below. Source-backed estimates can still appear in the existing route details. It does not turn an imported PoB into a live character snapshot.
 
-The separate PoB calculation panel can display selected PoB Community metrics and up to 32 named Full DPS rows per imported setup when a local engine is configured. An exact activity profile may compare one exact damage entry using its declared per-instance or count-adjusted basis and cited threshold. The route diagnosis does not use these values to rank goals or create a universal readiness judgment; missing, ambiguous, or truncated-away entries stay unassessed. The panel keeps source setup, engine version, and live-character limitations visible.
+The separate PoB calculation panel can display selected PoB Community metrics and up to 32 named Full DPS rows per imported setup when a local engine is configured. An exact activity profile may compare one exact damage entry using its declared per-instance or count-adjusted basis and cited threshold. With an activity target selected, a below check can focus the route diagnosis only through an exact linked action; it does not rank build goals from those values or create a universal readiness judgment. Missing, ambiguous, or truncated-away entries stay unassessed. The panel keeps source setup, engine version, and live-character limitations visible.
+
+## Activity target selection
+
+When a matched local route pack includes activity profiles, the player can choose one content goal such as a map, boss, or farm profile. The app remembers that choice per build, pack version, and progression variant in local storage. Selecting a target narrows the visible checks and lets a below check take priority in the route diagnosis only through its exact pack-authored route reference. A linked action that needs input becomes a data request; an unlinked gap is reported as uncovered instead of being displaced by an unrelated generic route step. Manual checks and unavailable ACTIVE-build facts remain unresolved. Clearing the selection restores the general route focus and all profile checks.
+
+This makes one specific content goal the question being answered; it does not turn the profile into an aggregate readiness score or claim that matching checks guarantee comfort or success. A selected profile only covers checks that the loaded guide supplies, and readiness breadth remains limited by reviewed guide data.
 
 ### Confirmed issue: repeated target gear
 

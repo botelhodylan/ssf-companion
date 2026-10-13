@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { diagnoseProgressionRoute } from "./route-diagnosis";
 import { POE1_ROUTE_RULES_VERSION, type ProgressionRoute, type ProgressionRouteStep } from "./progression-route";
+import type { ReadinessProfileAssessment } from "./readiness-profile";
 import type { ItemGoal } from "./types";
 
 const DATA_VERSION: ProgressionRoute["dataVersion"] = {
@@ -28,7 +29,7 @@ function makeStep(overrides: Partial<ProgressionRouteStep> = {}): ProgressionRou
   };
 }
 
-function makeRoute(steps: readonly ProgressionRouteStep[]): ProgressionRoute {
+function makeRoute(steps: readonly ProgressionRouteStep[], readinessProfiles: readonly ReadinessProfileAssessment[] = []): ProgressionRoute {
   return {
     schemaVersion: 1,
     game: "poe1",
@@ -37,7 +38,7 @@ function makeRoute(steps: readonly ProgressionRouteStep[]): ProgressionRoute {
     currentStage: "atlas",
     targetStage: "endgame",
     dataVersion: DATA_VERSION,
-    readinessProfiles: [],
+    readinessProfiles,
     mechanicsProfiles: [],
     steps,
   };
@@ -60,6 +61,122 @@ const goal = (id: string, priority: ItemGoal["priority"]): ItemGoal => ({
 });
 
 describe("build-aware route diagnosis", () => {
+  it("focuses a selected activity's exact cited action when its guide check is below", () => {
+    const unrelatedAction = citedStep({ id: "general-action", order: 1 });
+    const linkedAction = citedStep({
+      id: "activity-action",
+      order: 2,
+      routeKnowledgeRef: { type: "atlas_strategy", progressionPlanId: "guide-plan", id: "target-strategy" },
+    });
+    const profile: ReadinessProfileAssessment = {
+      id: "target-profile",
+      title: "T16 target",
+      activity: "t16_farming",
+      claimType: "guide_requirements",
+      summary: "Guide-backed target.",
+      sourceIds: ["guide"],
+      comparedWith: "active_build_snapshot",
+      checks: [{
+        id: "six-link",
+        type: "main_skill_support_count_at_least",
+        minimum: 5,
+        label: "Five-link main skill",
+        sourceIds: ["guide"],
+        routeReferences: [{ type: "atlas_strategy", progressionPlanId: "guide-plan", id: "target-strategy" }],
+        status: "below",
+      }],
+    };
+
+    const result = diagnoseProgressionRoute(makeRoute([unrelatedAction, linkedAction], [profile]), [], profile.id);
+
+    expect(result).toMatchObject({
+      status: "actionable",
+      focusStep: { id: "activity-action" },
+      reason: expect.stringContaining("Five-link main skill is below its guide check"),
+    });
+  });
+
+  it("does not substitute a general route action when the selected activity gap has no linked action", () => {
+    const profile: ReadinessProfileAssessment = {
+      id: "uncovered-profile",
+      title: "Uber target",
+      activity: "uber_boss",
+      claimType: "guide_requirements",
+      summary: "Guide-backed target.",
+      sourceIds: ["guide"],
+      comparedWith: "active_build_snapshot",
+      checks: [{
+        id: "defense",
+        type: "pob_metric_at_least",
+        metric: "life",
+        minimum: 6000,
+        label: "Life threshold",
+        sourceIds: ["guide"],
+        status: "below",
+      }],
+    };
+
+    const result = diagnoseProgressionRoute(makeRoute([citedStep({ id: "general-action" })], [profile]), [], profile.id);
+
+    expect(result.status).toBe("uncovered");
+    expect(result.focusStep).toBeUndefined();
+    expect(result.reason).toContain("Uber target");
+    expect(result.reason).toContain("no available, linked SSF action");
+  });
+
+  it("keeps an unassessed selected activity from being treated as ready", () => {
+    const profile: ReadinessProfileAssessment = {
+      id: "unknown-profile",
+      title: "Pinnacle target",
+      activity: "pinnacle_boss",
+      claimType: "guide_requirements",
+      summary: "Guide-backed target.",
+      sourceIds: ["guide"],
+      comparedWith: "active_build_snapshot",
+      checks: [{
+        id: "life",
+        type: "pob_metric_at_least",
+        metric: "life",
+        minimum: 5000,
+        label: "Life threshold",
+        sourceIds: ["guide"],
+        status: "not_assessed",
+      }],
+    };
+
+    const result = diagnoseProgressionRoute(makeRoute([citedStep()], [profile]), [], profile.id);
+
+    expect(result.status).toBe("needs_data");
+    expect(result.focusStep).toBeUndefined();
+    expect(result.reason).toContain("cannot be assessed");
+  });
+
+  it("names a selected target when all of its listed guide checks match", () => {
+    const profile: ReadinessProfileAssessment = {
+      id: "matched-target",
+      title: "Yellow maps",
+      activity: "yellow_maps",
+      claimType: "guide_requirements",
+      summary: "Guide-backed target.",
+      sourceIds: ["guide"],
+      comparedWith: "active_build_snapshot",
+      checks: [{
+        id: "level",
+        type: "character_level_at_least",
+        minimum: 75,
+        label: "Level 75 checkpoint",
+        sourceIds: ["guide"],
+        status: "matches",
+      }],
+    };
+
+    const result = diagnoseProgressionRoute(makeRoute([citedStep({ id: "general-route" })], [profile]), [], profile.id);
+
+    expect(result).toMatchObject({ status: "actionable", focusStep: { id: "general-route" } });
+    expect(result.reason).toContain("Selected activity “Yellow maps”: all listed guide checks match the saved ACTIVE build snapshot");
+    expect(result.reason).toContain("does not establish overall readiness or comfort");
+  });
+
   it("puts the next cited route-guide checkpoint before gear goals", () => {
     const gear = citedStep({ id: "farm-unique", order: 2, goalId: "unique", target: "Unique" });
     const checkpoint = makeStep({
