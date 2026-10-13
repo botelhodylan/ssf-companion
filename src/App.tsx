@@ -68,6 +68,7 @@ import { RouteQuantitativeEvidence } from "./components/RouteQuantitativeEvidenc
 import { BuildGoalReview } from "./components/BuildGoalReview";
 import { ProgressionPlanSelection } from "./components/ProgressionPlanSelection";
 import { ReadinessProfilePanel } from "./components/ReadinessProfilePanel";
+import { BuildMechanicsPanel } from "./components/BuildMechanicsPanel";
 import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
 import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
 import pohxRfChiefRoutePackData from "../data/packs/pohx-rf-chief-3.29.json";
@@ -2081,6 +2082,15 @@ export default function App() {
               <PobCalculationPanel
                 build={selectedBuild}
                 activeBuild={visibleBuilds.find((candidate) => candidate.role === "ACTIVE")}
+              />
+            )}
+
+            {route.mechanicsProfiles.length > 0 && routeKnowledgePack && (
+              <BuildMechanicsPanel
+                profiles={route.mechanicsProfiles}
+                packVersion={routeKnowledgePack.contentVersion}
+                sources={routeKnowledgePack.sources}
+                onOpenSource={(url) => void openTrustedLink(url)}
               />
             )}
 

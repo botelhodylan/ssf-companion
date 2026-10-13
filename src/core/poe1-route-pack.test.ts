@@ -234,6 +234,37 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
   });
 
+  it("loads guide-authored offense, defense, and execution explanations with cited evidence", () => {
+    const profile = {
+      id: "winter-orb-mechanics",
+      title: "How this guide build works",
+      summary: "A guide-authored explanation, not an ACTIVE build reading.",
+      sourceIds: ["wiki"],
+      offense: [{ id: "damage", title: "Damage model", explanation: "Guide-specific damage explanation.", sourceIds: ["wiki"] }],
+      defense: [],
+      execution: [{ id: "play", title: "How to play", explanation: "Guide-specific play pattern.", sourceIds: ["wiki"] }],
+    };
+    const plan = {
+      id: "winter-orb-mechanics-plan",
+      name: "Winter Orb plan",
+      match: { className: "Witch", mainSkillName: "Winter Orb" },
+      checkpoints: [{ id: "level-90", level: 90, title: "Checkpoint", objective: "Fixture.", steps: ["Review."], sourceIds: ["wiki"] }],
+      mechanicsProfile: profile,
+    };
+    const pack = parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [plan] }));
+
+    expect(pack.progressionPlans[0]?.mechanicsProfile).toEqual(profile);
+    const invalidSource = structuredClone(plan);
+    invalidSource.mechanicsProfile.offense[0].sourceIds = ["missing"];
+    expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidSource] })))
+      .toThrow(/not declared in sources/);
+    const invalidEmpty = structuredClone(plan);
+    invalidEmpty.mechanicsProfile.offense = [];
+    invalidEmpty.mechanicsProfile.execution = [];
+    expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidEmpty] })))
+      .toThrow(/at least one mechanics statement/);
+  });
+
   it("accepts readiness links only to declared farm, craft, checkpoint, and Atlas entries", () => {
     const profile = {
       id: "t16-readiness",
@@ -338,6 +369,24 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
     expect(pack.sources.find((item) => item.id === "thy-srs-guardian-strongbox-tree")?.url)
       .toBe("https://poeplanner.com/a/6ZtF");
+  });
+
+  it("bundles a cited SRS guide mechanics model instead of implying the ACTIVE PoB was analyzed", () => {
+    const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const profile = pack.progressionPlans[0]?.mechanicsProfile;
+
+    expect(profile).toMatchObject({
+      id: "srs-guardian-build-model",
+      sourceIds: ["thy-srs-guardian"],
+      offense: [
+        { id: "minion-levels-and-flat-damage", sourceIds: ["thy-srs-guardian"] },
+        { id: "layered-minion-scaling", sourceIds: ["thy-srs-guardian"] },
+      ],
+      defense: [{ id: "layered-defenses-and-upkeep" }, { id: "late-energy-shield-package" }],
+      execution: [{ id: "summon-and-dispatch" }, { id: "trigger-wand-operation" }],
+    });
+    expect(profile?.summary).toContain("not inferred from the imported ACTIVE character");
   });
 
   it.each([

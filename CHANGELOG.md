@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a source-linked “How this build works” profile to exact matched guide plans, beginning with the Thy SRS Guardian's offense, defense, and execution model. Keep guide explanations separate from ACTIVE character facts and withhold them when a route-plan variant is unselected.
 - Link the Thy SRS Guardian guide's below six-link check to its exact post-2-Voidstone, 117-point strongbox Atlas strategy; keep the Voidstone prerequisite player-confirmed and the farm without an invented odds or map-count estimate.
 - Compare parsed level and quality differences for matching main-skill and support gems between saved ACTIVE and target PoBs; treat incomplete fields as unknown and require reviewed PoE 1 progression data before suggesting SSF steps for higher target gem levels or quality.
 - Expose up to 32 sanitized PoB Full DPS rows in version 2 calculation snapshots, keep overlapping rows separate in a collapsed per-setup breakdown, and allow exact source-backed activity checks to compare one named row using an explicit per-instance or PoB-count-adjusted basis. Preserve version 1 snapshots and leave missing, ambiguous, legacy, or truncated-away rows unassessed.

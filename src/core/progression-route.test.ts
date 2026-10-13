@@ -783,6 +783,15 @@ describe("buildProgressionRoute", () => {
         steps: [`Use ${name} instructions only.`],
         sourceIds: ["guide"],
       }],
+      mechanicsProfile: {
+        id: `${id}-mechanics`,
+        title: `${name} mechanics`,
+        summary: `Mechanics explanation for ${name}.`,
+        sourceIds: ["guide"],
+        offense: [{ id: `${id}-offense`, title: `${name} damage`, explanation: `Use ${name} model only.`, sourceIds: ["guide"] }],
+        defense: [],
+        execution: [],
+      },
     });
     const pack = parsePoe1RouteKnowledgePack(JSON.stringify({
       ...PROGRESSION_PACK,
@@ -799,7 +808,9 @@ describe("buildProgressionRoute", () => {
 
     expect(unresolvedCheckpoints).toEqual([]);
     expect(unresolvedRoute.progressionPlan).toBeUndefined();
+    expect(unresolvedRoute.mechanicsProfiles).toEqual([]);
     expect(selectedRoute.progressionPlan).toEqual({ id: "winter-orb-low-life", name: "Low-life path" });
+    expect(selectedRoute.mechanicsProfiles).toMatchObject([{ title: "Low-life path mechanics" }]);
     expect(selectedCheckpoints).toHaveLength(1);
     expect(selectedCheckpoints[0]).toMatchObject({
       title: "Next checkpoint: Low-life checkpoint",
