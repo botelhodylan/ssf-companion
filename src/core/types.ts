@@ -103,6 +103,8 @@ export interface BuildSkillSetFact {
 }
 
 export interface EquipmentItemDetailFacts {
+  /** Item class copied from the PoB item text when present; never inferred from its slot. */
+  readonly itemClass?: string;
   readonly itemLevel?: number;
   readonly quality?: number;
   /** Socket colors and group breaks exactly as displayed by the PoB item text. */

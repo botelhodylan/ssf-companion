@@ -27,6 +27,7 @@ Old Ring</Item>
     <Item id="2">Rarity: RARE
 Foe Shell
 Torturer's Mask
+Item Class: Helmets
 --------
 Item Level: 84
 Quality: +20%
@@ -108,6 +109,7 @@ describe("normalizeBuildInput", () => {
         rarity: "RARE",
         itemName: "Foe Shell",
         baseType: "Torturer's Mask",
+        itemClass: "Helmets",
         itemLevel: 84,
         quality: 20,
         socketLayout: "R-G-G B-B-B",
