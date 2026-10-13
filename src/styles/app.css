@@ -886,6 +886,29 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-diagnosis-state-empty { border-color: var(--border); color: var(--muted); background: var(--surface); }
 .route-diagnosis-open { min-height: 42px; padding: 0 12px; white-space: nowrap; }
 .route-diagnosis-open svg { margin-left: 4px; }
+.route-readiness-panel { display: grid; gap: 10px; max-width: 1120px; min-width: 0; margin-top: 14px; padding: 14px 0; border-top: 1px solid var(--border-bright); border-bottom: 1px solid var(--border); }
+.route-readiness-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.route-readiness-heading h2 { margin: 4px 0 0; color: var(--text); font: 700 19px/1.2 var(--display); }
+.route-readiness-version { flex: 0 0 auto; color: var(--info); font: var(--code); font-variant-numeric: tabular-nums; }
+.route-readiness-intro { max-width: 82ch; margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }
+.route-readiness-profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 12px 22px; }
+.route-readiness-profile { display: grid; align-content: start; gap: 9px; min-width: 0; padding-left: 13px; border-left: 2px solid var(--border-bright); }
+.route-readiness-profile-heading { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.route-readiness-claim-kind { color: var(--info); font-size: var(--type-label); font-weight: 650; line-height: 1.4; }
+.route-readiness-profile-heading h3 { margin: 3px 0 0; color: var(--text); font: 700 16px/1.3 var(--display); overflow-wrap: anywhere; }
+.route-readiness-comparison { padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--muted); background: var(--surface); font-size: var(--type-label); line-height: 1.35; }
+.route-readiness-summary { max-width: 80ch; margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; overflow-wrap: anywhere; }
+.route-readiness-checks { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.route-readiness-check { display: grid; grid-template-columns: minmax(118px, .42fr) minmax(0, 1fr); align-items: start; gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--border); }
+.route-readiness-check-status { justify-self: start; padding: 3px 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--muted); background: var(--surface-raised); font-size: var(--type-label); font-weight: 650; line-height: 1.35; }
+.route-readiness-check-matches .route-readiness-check-status { border-color: var(--green-text); color: var(--green-text); background: var(--green-wash); }
+.route-readiness-check-below .route-readiness-check-status { border-color: var(--gold); color: var(--gold-bright); background: var(--gold-wash); }
+.route-readiness-check-player_check .route-readiness-check-status { border-color: var(--info); color: var(--info); background: var(--info-wash); }
+.route-readiness-check-copy { display: grid; gap: 3px; min-width: 0; }
+.route-readiness-check-copy strong { color: var(--text); font-size: var(--type-supporting); line-height: 1.4; overflow-wrap: anywhere; }
+.route-readiness-check-copy > span, .route-readiness-check-copy > small { color: var(--muted); font-size: var(--type-label); line-height: 1.45; overflow-wrap: anywhere; }
+.route-readiness-sources { display: flex; flex-wrap: wrap; gap: 6px 12px; }
+.route-readiness-source { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; text-align: left; }
 .route-goal-review { max-width: 1120px; margin-top: 12px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
 .route-goal-review > summary { display: flex; align-items: center; gap: 8px; min-height: 42px; color: var(--text); cursor: pointer; list-style: none; font-size: var(--type-supporting); font-weight: 650; }
 .route-goal-review > summary::-webkit-details-marker { display: none; }
@@ -1255,6 +1278,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .route-context-card { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .route-coverage-list { grid-template-columns: minmax(0, 1fr); }
   .route-context-stage { grid-column: span 2; }
+  .route-readiness-heading { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .route-readiness-profiles { grid-template-columns: minmax(0, 1fr); }
+  .route-readiness-check { grid-template-columns: minmax(0, 1fr); gap: 5px; }
   .route-tree-data { grid-template-columns: minmax(0, 1fr); }
   .atlas-tree-card-heading { flex-direction: column; }
   .atlas-tree-data-status { align-items: flex-start; flex-direction: column; }

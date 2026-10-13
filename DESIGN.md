@@ -158,6 +158,10 @@ The minimum supported Electron window is 900px wide. Build at that width without
 - Resting control outlines use `neutral-border-strong` and maintain at least 3:1 contrast against their adjacent dark fill; structural dividers may use `neutral-border`.
 - Use square-edged or lightly rounded controls. Reserve pill shapes for compact inline badges, never full-width status bars.
 - Make focus at least 2px, offset by 2px, and visible against both the control and surrounding surface.
+
+## Activity-profile results
+
+Keep every profile scoped to a named build path, activity, and declared PoE patch. Label guide-reported checkpoints separately from guide-stated requirements. Compare only the imported ACTIVE build fields named by each check; show unsupported or missing fields as **Not assessed**, and show conditions outside the import as **Check in game**. Use text status labels alongside semantic colors. Do not combine checks into a universal readiness score or let a guide's checkpoint read as a guarantee of comfort or a boss outcome.
 - In dialogs with constrained height, keep the title and action footer visible while only the dialog content area scrolls.
 - Keep current, complete, waiting, informational, and error states distinguishable without color alone.
 - Preserve the system font bundle locally so the downloadable app does not depend on a network font request.

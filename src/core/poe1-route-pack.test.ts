@@ -187,6 +187,66 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
   });
 
+  it("loads activity-specific profiles with separate creator checkpoints, guide requirements, and cited checks", () => {
+    const pack = parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [{
+        id: "minion-plan",
+        name: "Minion plan",
+        match: { className: "Templar", ascendancy: "Guardian", mainSkillName: "Summon Raging Spirit" },
+        checkpoints: [{ id: "level-90", level: 90, title: "2 stones", objective: "Guide report.", steps: ["Compare the guide."], sourceIds: ["wiki"] }],
+        readinessProfiles: [{
+          id: "four-stone-setup",
+          title: "4-Voidstone boss setup",
+          activity: "pinnacle_boss",
+          claimType: "guide_requirements",
+          summary: "Guide-reported conditions.",
+          sourceIds: ["wiki"],
+          checks: [
+            { id: "six-link", type: "main_skill_support_count_at_least", minimum: 5, label: "Six-link", sourceIds: ["wiki"] },
+            { id: "spectres", type: "player_check", label: "Review spectres", sourceIds: ["wiki"] },
+          ],
+        }],
+      }],
+    }));
+
+    expect(pack.progressionPlans[0].readinessProfiles).toMatchObject([{
+      activity: "pinnacle_boss",
+      claimType: "guide_requirements",
+      checks: [
+        { type: "main_skill_support_count_at_least", minimum: 5 },
+        { type: "player_check" },
+      ],
+    }]);
+  });
+
+  it("rejects readiness profiles with unsupported activities, thresholds, or unknown source IDs", () => {
+    const plan = {
+      id: "minion-plan",
+      name: "Minion plan",
+      match: { className: "Templar" },
+      checkpoints: [{ id: "level-90", level: 90, title: "Checkpoint", objective: "Guide report.", steps: ["Compare."], sourceIds: ["wiki"] }],
+      readinessProfiles: [{
+        id: "profile",
+        title: "Boss setup",
+        activity: "unsupported",
+        claimType: "guide_requirements",
+        summary: "Fixture.",
+        sourceIds: ["wiki"],
+        checks: [{ id: "level", type: "character_level_at_least", minimum: 101, label: "Level", sourceIds: ["wiki"] }],
+      }],
+    };
+    expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [plan] }))).toThrow(/not a supported activity/);
+    const invalidThreshold = structuredClone(plan);
+    invalidThreshold.readinessProfiles[0].activity = "pinnacle_boss";
+    expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidThreshold] }))).toThrow(/minimum is outside its supported range/);
+    const invalidSource = structuredClone(plan);
+    invalidSource.readinessProfiles[0].activity = "pinnacle_boss";
+    invalidSource.readinessProfiles[0].checks[0].minimum = 90;
+    invalidSource.readinessProfiles[0].checks[0].sourceIds = ["missing"];
+    expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidSource] }))).toThrow(/not declared in sources/);
+  });
+
   it("prefers the most specific matching plan and exposes equally specific alternatives for explicit choice", () => {
     const makePlan = (id: string, match: Record<string, string>) => ({
       id,

@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "game": "poe1",
+  "id": "thy-srs-guardian-3.29-readiness",
+  "name": "Thy's SRS Guardian SSF guide · readiness references",
+  "contentVersion": "3.29",
+  "sources": [
+    {
+      "id": "thy-srs-guardian",
+      "title": "Thy's SRS Guardian SSF League Starter [3.29]",
+      "url": "https://mobalytics.gg/poe/builds/thyworm-srs-guardian-ssf",
+      "checkedOn": "2026-10-13"
+    }
+  ],
+  "acquisitionRoutes": [],
+  "craftPlans": [],
+  "mechanicPlans": [],
+  "progressionPlans": [
+    {
+      "id": "thy-srs-guardian-3.29",
+      "name": "SRS Guardian · 3.29 guide checkpoints and boss setup",
+      "match": {
+        "className": "Templar",
+        "ascendancy": "Guardian",
+        "mainSkillName": "Summon Raging Spirit"
+      },
+      "checkpoints": [
+        {
+          "id": "level-90-two-voidstones",
+          "level": 90,
+          "title": "Level 90 · five-link · 2-Voidstone guide checkpoint",
+          "objective": "The guide places this creator run at level 90 with a five-link and reports no required unique for its 2-Voidstone setup.",
+          "steps": [
+            "Compare the ACTIVE PoB level and main-skill link with the guide's reported checkpoint.",
+            "Confirm actual Voidstone progress in game; the saved PoB cannot show boss completion."
+          ],
+          "sourceIds": ["thy-srs-guardian"]
+        }
+      ],
+      "readinessProfiles": [
+        {
+          "id": "two-voidstone-checkpoint",
+          "title": "2-Voidstone guide checkpoint",
+          "activity": "pinnacle_boss",
+          "claimType": "creator_checkpoint",
+          "summary": "The guide lists level 90 with a five-link and no required unique for its 2-Voidstone setup.",
+          "sourceIds": ["thy-srs-guardian"],
+          "checks": [
+            {
+              "id": "level-90",
+              "type": "character_level_at_least",
+              "minimum": 90,
+              "label": "Level 90 build snapshot",
+              "rationale": "The guide lists this checkpoint at level 90.",
+              "sourceIds": ["thy-srs-guardian"]
+            },
+            {
+              "id": "five-link-main-skill",
+              "type": "main_skill_support_count_at_least",
+              "minimum": 4,
+              "label": "Five-link main skill",
+              "rationale": "The guide's checkpoint pairs this level with a five-link.",
+              "sourceIds": ["thy-srs-guardian"]
+            },
+            {
+              "id": "voidstone-progress",
+              "type": "player_check",
+              "label": "Confirm two Voidstones earned",
+              "rationale": "Boss completion is not included in the imported build snapshot.",
+              "sourceIds": ["thy-srs-guardian"]
+            }
+          ]
+        },
+        {
+          "id": "four-voidstone-setup",
+          "title": "4-Voidstone boss setup",
+          "activity": "pinnacle_boss",
+          "claimType": "guide_requirements",
+          "summary": "For its 4-Voidstone setup, the guide lists 20%-quality support gems, a six-link, and decent spectres.",
+          "sourceIds": ["thy-srs-guardian"],
+          "checks": [
+            {
+              "id": "six-link-main-skill",
+              "type": "main_skill_support_count_at_least",
+              "minimum": 5,
+              "label": "Six-link main skill",
+              "rationale": "The guide lists a six-link for this setup.",
+              "sourceIds": ["thy-srs-guardian"]
+            },
+            {
+              "id": "quality-main-supports",
+              "type": "main_skill_support_quality_at_least",
+              "minimum": 20,
+              "label": "Main-skill supports at 20% quality",
+              "rationale": "The guide calls for 20%-quality support gems. This check compares only quality values present in the ACTIVE PoB's main-skill group.",
+              "sourceIds": ["thy-srs-guardian"]
+            },
+            {
+              "id": "decent-spectres",
+              "type": "player_check",
+              "label": "Review the guide's spectre setup",
+              "rationale": "The guide asks for decent spectres; this PoB import does not establish which spectre bodies are actually available in game.",
+              "sourceIds": ["thy-srs-guardian"]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

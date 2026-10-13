@@ -21,6 +21,14 @@
 9. When comparing saved ACTIVE and target PoB equipment, label each side by its import role and show modifier-like lines only when both bounded item records are complete. Compare text after whitespace and case normalization, preserve the original line, and label the result as an observation. Never map these lines to affix tiers, build value, live character gear, or an upgrade without reviewed patch-specific rules.
 10. Keep quantitative farm and craft evidence visibly distinct. A farm sample shows its league mode, patch, strategy, method, conditions, and sample size; never turn a sample into a universal drop rate. A craft estimate labels calculated models separately from simulations, states the attempt and assumptions, shows the simulation count and approximate interval, and never promises an outcome. Keep cited source links next to the values.
 
+### Activity-profile checks
+
+- Label a source claim as a creator-reported checkpoint or a guide-stated requirement; do not style either as an official game rule.
+- Place the profile's named activity and guide patch beside its checks. Compare only the imported ACTIVE build snapshot and identify it as such.
+- Give every criterion a text result: **Matches guide check**, **Below guide check**, **Not assessed**, or **Check in game**. Use semantic color as a secondary cue.
+- Keep manual requirements visible beside machine-comparable checks. Do not collapse the checks into a readiness score or a claim that the character is comfortable for all content.
+- Keep the source link and check date adjacent to the profile. Use the established info color for provenance and existing green/amber/neutral states for result labels.
+
 ## First route
 
 Keep the route as the app's primary home. Make build import the primary first-run path and local-profile setup optional: a league and character are only needed to save a build to that profile, and can be added before or after import. Name the first-run panel and example-route CTA "Add a build or guide," label its input "Build or guide link," and use "Review import" for the action. If an example route is shown, say that its steps are not based on the player's build and keep it independent of the player's league, character, stash, and saved build. Explain local/session persistence before the user closes or navigates away.

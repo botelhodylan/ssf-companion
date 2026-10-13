@@ -65,9 +65,11 @@ import { EquipmentModifierLineDiff } from "./components/EquipmentModifierLineDif
 import { RouteQuantitativeEvidence } from "./components/RouteQuantitativeEvidence";
 import { BuildGoalReview } from "./components/BuildGoalReview";
 import { ProgressionPlanSelection } from "./components/ProgressionPlanSelection";
+import { ReadinessProfilePanel } from "./components/ReadinessProfilePanel";
 import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
 import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
 import pohxRfChiefRoutePackData from "../data/packs/pohx-rf-chief-3.29.json";
+import thySrsGuardianRoutePackData from "../data/packs/thy-srs-guardian-3.29.json";
 import { Modal } from "./components/Modal";
 import { PriorityTable, type PriorityRow } from "./components/PriorityTable";
 import { goalsForBuilds, SAMPLE_BUILD_SET } from "./demo-data";
@@ -114,6 +116,7 @@ type PendingBuildImport = {
 };
 const GITHUB_ISSUES_URL = "https://github.com/botelhodylan/ssf-companion/issues";
 const BUILT_IN_POHX_RF_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pohxRfChiefRoutePackData));
+const BUILT_IN_THY_SRS_GUARDIAN_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(thySrsGuardianRoutePackData));
 
 const STORAGE = {
   leagues: "ssf-companion:leagues:v1",
@@ -462,6 +465,12 @@ export default function App() {
     ? selectedProgressionPlansForBuild(selectedBuild, routeKnowledgePack, selectedRoutePlanId)
     : [];
   const canLoadPohxRfRoute = Boolean(selectedBuild && progressionPlansForBuild(selectedBuild, BUILT_IN_POHX_RF_ROUTE_PACK).length);
+  const canLoadThySrsGuardianRoute = Boolean(selectedBuild && progressionPlansForBuild(selectedBuild, BUILT_IN_THY_SRS_GUARDIAN_ROUTE_PACK).length);
+  const matchingBuiltInGuideLabel = canLoadPohxRfRoute
+    ? "Pohx Righteous Fire"
+    : canLoadThySrsGuardianRoute
+      ? "Thy's SRS Guardian"
+      : undefined;
   const currentStage = selectedCharacter?.progressionStage ?? progressionOverride;
   const routeStage = selectedCharacter?.progressionStage
     ?? (sampleMode ? selectedBuild?.progressionStage : progressionStageConfirmed ? progressionOverride : undefined);
@@ -1054,6 +1063,21 @@ export default function App() {
     }
     setRouteKnowledgePack(BUILT_IN_POHX_RF_ROUTE_PACK);
     notify("Pohx 3.29 RF guide pack loaded (partial).");
+  }
+
+  function loadBuiltInThySrsGuardianRoutePack() {
+    if (!canLoadThySrsGuardianRoute) {
+      notify("Import a Templar · Guardian build with Summon Raging Spirit as its main skill to use this route.");
+      return;
+    }
+    setRouteKnowledgePack(BUILT_IN_THY_SRS_GUARDIAN_ROUTE_PACK);
+    notify("Thy's 3.29 SRS Guardian guide checkpoints and activity profiles loaded.");
+  }
+
+  function loadMatchingBuiltInGuidePack() {
+    if (canLoadPohxRfRoute) loadBuiltInPohxRfRoutePack();
+    else if (canLoadThySrsGuardianRoute) loadBuiltInThySrsGuardianRoutePack();
+    else routeKnowledgePackFileInputRef.current?.click();
   }
 
   async function browserStashSnapshotChosen(event: React.ChangeEvent<HTMLInputElement>) {
@@ -1806,7 +1830,8 @@ export default function App() {
       checkpoints: totals.checkpoints + plan.checkpoints.length,
       coverage: totals.coverage + plan.coverage.length,
       atlasStrategies: totals.atlasStrategies + plan.atlasStrategies.length,
-    }), { checkpoints: 0, coverage: 0, atlasStrategies: 0 });
+      readinessProfiles: totals.readinessProfiles + (plan.readinessProfiles?.length ?? 0),
+    }), { checkpoints: 0, coverage: 0, atlasStrategies: 0, readinessProfiles: 0 });
     const coverageScopeLabel = (scope: Poe1RouteCoverageScope) =>
       typeof scope.fromLevel === "number"
         ? `Levels ${scope.fromLevel}–${scope.toLevel}`
@@ -2004,6 +2029,15 @@ export default function App() {
               />
             )}
 
+            {route.readinessProfiles.length > 0 && routeKnowledgePack && (
+              <ReadinessProfilePanel
+                assessments={route.readinessProfiles}
+                packVersion={routeKnowledgePack.contentVersion}
+                sources={routeKnowledgePack.sources}
+                onOpenSource={(url) => void openTrustedLink(url)}
+              />
+            )}
+
             {selectedBuild && (
               <BuildGoalReview
                 goals={selectedBuildGoalReview}
@@ -2118,9 +2152,9 @@ export default function App() {
                                 <button
                                   className="button button-outline"
                                   type="button"
-                                  onClick={() => canLoadPohxRfRoute ? loadBuiltInPohxRfRoutePack() : routeKnowledgePackFileInputRef.current?.click()}
+                                  onClick={loadMatchingBuiltInGuidePack}
                                 >
-                                  {canLoadPohxRfRoute ? "Load matching Pohx guide" : "Import reviewed guide"}
+                                  {matchingBuiltInGuideLabel ? `Load matching ${matchingBuiltInGuideLabel} guide` : "Import reviewed guide"}
                                 </button>
                               )}
                             </div>
@@ -2392,9 +2426,9 @@ export default function App() {
                             <button
                               className="button button-outline"
                               type="button"
-                              onClick={() => canLoadPohxRfRoute ? loadBuiltInPohxRfRoutePack() : routeKnowledgePackFileInputRef.current?.click()}
+                              onClick={loadMatchingBuiltInGuidePack}
                             >
-                              {canLoadPohxRfRoute ? "Load matching Pohx guide" : "Import reviewed guide"}
+                              {matchingBuiltInGuideLabel ? `Load matching ${matchingBuiltInGuideLabel} guide` : "Import reviewed guide"}
                             </button>
                           )}
                         </div>
@@ -2528,21 +2562,22 @@ export default function App() {
               <section className="route-tree-data route-pack-data" aria-label="Path of Exile 1 route guide data">
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">REVIEWED GUIDE DATA</span>
-                  <strong>Pohx Righteous Fire campaign guide</strong>
-                  <p>Load the bundled partial 3.29 guide data for a matching Marauder → Chieftain → Righteous Fire build, or import another reviewed Path of Exile 1 guide. It includes campaign steps, later variant references, two early Atlas options, an Elder/Shaper base farm, and goal-matched Cloak of Flame acquisition options; the coverage panel shows what remains unreviewed.</p>
+                  <strong>Build-matched PoE 1 guide profiles</strong>
+                  <p>Load bundled, source-linked 3.29 route data for a matching Pohx RF Chieftain or Thy SRS Guardian build, or import another reviewed guide. The SRS guide adds separate 2- and 4-Voidstone checkpoints, with PoB-comparable facts kept apart from in-game checks.</p>
                 </div>
                 <div className="route-tree-data-controls">
                   <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 guide data</button>
+                  <button className="button button-outline" type="button" onClick={loadBuiltInThySrsGuardianRoutePack} disabled={!canLoadThySrsGuardianRoute}>Load Thy SRS Guardian 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={() => routeKnowledgePackFileInputRef.current?.click()}>Import route data</button>
                   {routeKnowledgePack && (
                     <div className="route-tree-data-status" role="status">
-                      <span>{routeKnowledgePack.name} · PoE {routeKnowledgePack.contentVersion} · {routeKnowledgePack.progressionPlans.length} progression path{routeKnowledgePack.progressionPlans.length === 1 ? "" : "s"} · {routePackTotals?.checkpoints ?? 0} checkpoint{routePackTotals?.checkpoints === 1 ? "" : "s"} · {routePackTotals?.coverage ?? 0} coverage claim{routePackTotals?.coverage === 1 ? "" : "s"} · {routePackTotals?.atlasStrategies ?? 0} Atlas strateg{routePackTotals?.atlasStrategies === 1 ? "y" : "ies"} · {routeKnowledgePack.acquisitionRoutes.length} acquisition route{routeKnowledgePack.acquisitionRoutes.length === 1 ? "" : "s"} · {routeKnowledgePack.craftPlans.length} craft plan{routeKnowledgePack.craftPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.mechanicPlans.length} mechanic playbook{routeKnowledgePack.mechanicPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.sources.length} source{routeKnowledgePack.sources.length === 1 ? "" : "s"}</span>
+                      <span>{routeKnowledgePack.name} · PoE {routeKnowledgePack.contentVersion} · {routeKnowledgePack.progressionPlans.length} progression path{routeKnowledgePack.progressionPlans.length === 1 ? "" : "s"} · {routePackTotals?.checkpoints ?? 0} checkpoint{routePackTotals?.checkpoints === 1 ? "" : "s"} · {routePackTotals?.readinessProfiles ?? 0} activity profile{routePackTotals?.readinessProfiles === 1 ? "" : "s"} · {routePackTotals?.coverage ?? 0} coverage claim{routePackTotals?.coverage === 1 ? "" : "s"} · {routePackTotals?.atlasStrategies ?? 0} Atlas strateg{routePackTotals?.atlasStrategies === 1 ? "y" : "ies"} · {routeKnowledgePack.acquisitionRoutes.length} acquisition route{routeKnowledgePack.acquisitionRoutes.length === 1 ? "" : "s"} · {routeKnowledgePack.craftPlans.length} craft plan{routeKnowledgePack.craftPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.mechanicPlans.length} mechanic playbook{routeKnowledgePack.mechanicPlans.length === 1 ? "" : "s"} · {routeKnowledgePack.sources.length} source{routeKnowledgePack.sources.length === 1 ? "" : "s"}</span>
                       <button className="text-link" type="button" onClick={() => setRouteKnowledgePack(null)}>Clear</button>
                     </div>
                   )}
                 </div>
                 <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-                <p className="route-tree-data-note">The bundled Pohx data has campaign steps, six source-only variant checkpoints, two partial early Atlas strategies, a conditional Elder/Shaper base farm, and five goal-matched Cloak of Flame options. It does not cover every item goal, full passive trees, boss readiness, or a loot filter. It matches the imported class, ascendancy, and main skill; each route links to its declared source.</p>
+                <p className="route-tree-data-note">Pohx RF provides partial campaign and early-Atlas guidance. Thy's SRS profile compares selected guide conditions with imported PoB fields, and marks Voidstone progress and spectre setup for in-game review. These packs do not cover every build or activity; each loaded path matches class, ascendancy, and main skill and links to its source.</p>
               </section>
             </section>
           </>
@@ -2559,7 +2594,7 @@ export default function App() {
                 {renderImportBar()}
                 <div className="route-source-formats" aria-label="Supported build sources">
                   <div><span>Build data</span><strong>Path of Building code or file</strong></div>
-                  <div><span>Guide links</span><strong>pobb.in · Maxroll · Pohx Righteous Fire</strong></div>
+                  <div><span>Build links</span><strong>pobb.in · Maxroll PoB shares</strong></div>
                 </div>
                 <p className="route-privacy-note">Build links are fetched only when you choose to import. Pasted codes and files are parsed locally.</p>
               </section>

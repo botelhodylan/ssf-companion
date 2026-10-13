@@ -4,6 +4,8 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a bundled, source-linked PoE 3.29 SRS Guardian profile with separate creator-reported 2-Voidstone checkpoint and guide-stated 4-Voidstone conditions. Compare imported ACTIVE PoB level and main-skill support facts; leave boss progress and in-game spectre setup as player checks, without a universal readiness score.
+- Add patch-versioned route-pack activity profiles with validated source citations, supported PoB comparison checks, explicit unassessed/manual states, and a reusable Storybook panel.
 - Use an exact target item or base already recorded in the selected ACTIVE build to mark the matching acquisition goal as aligned, while keeping saved build data distinct from live gear and modifier-value judgments.
 - Let players compare the chance of at least one craft success across a chosen number of equivalent attempts. Simulation ranges carry through as an approximate 95% interval, and a complete local stash snapshot can prefill the available attempt budget. Keep source, engine, patch, and assumptions beside the estimate.
 - Shorten quantitative-evidence copy: show the farm sample context or craft estimate directly without repeating generic guarantee warnings.

@@ -17,7 +17,7 @@ Import it from **Progression route → Import route data** under **Path of Exile
 | `acquisitionRoutes` | Optional exact-match campaign, vendor, drop, divination card, league mechanic, boss, or Atlas acquisition entries. Trade methods are rejected for SSF. A route may include cited yield samples, labeled with the sample's league mode and patch. |
 | `craftPlans` | Optional exact-match, ordered craft instructions. A plan may include a cited calculated chance or simulation result for a clearly defined attempt. |
 | `mechanicPlans` | Optional reusable, source-backed playbooks for league-mechanic setup, encounter loops, decision rules, and stop conditions. |
-| `progressionPlans` | Optional exact-build plans with level checkpoints, explicit coverage claims, and optional build-matched Atlas strategies. |
+| `progressionPlans` | Optional exact-build plans with level checkpoints, explicit coverage claims, build-matched Atlas strategies, and source-backed activity readiness profiles. |
 
 Each acquisition route, craft plan, mechanic plan, and progression checkpoint must reference one or more IDs from `sources`. URLs must use HTTPS and may not include embedded credentials. Atlas tree names or node labels require an official `pathofexile.com` Atlas share URL; the app validates that URL and offers to open it.
 
@@ -37,6 +37,19 @@ The optional `coverage` array declares what the plan supplies. A claim has `id`,
 - Each claim must cite declared sources. A checkpoint does not imply complete coverage of its surrounding level range or other domains. Omitted ranges and domains remain uncovered.
 
 Plans without `coverage` remain importable for compatibility. Their coverage is unknown; do not treat their checkpoint list as a complete route.
+
+### Activity readiness profiles
+
+The optional `readinessProfiles` array belongs to an exact-build progression plan. A profile has a unique `id`, `title`, `activity`, `claimType`, `summary`, `sourceIds`, and one or more `checks`. `activity` is one of `yellow_maps`, `red_maps`, `t16_farming`, `pinnacle_boss`, `uber_boss`, `valdo_maps`, `nightmare_maps`, `farm_strategy`, or `other`. `claimType` separates a `creator_checkpoint` (an outcome or setup the guide reports) from `guide_requirements` (conditions the author recommends for that setup).
+
+Each check has a unique `id`, `label`, `sourceIds`, optional `rationale`, and one supported `type`:
+
+- `character_level_at_least` compares `minimum` with the level field in the ACTIVE build snapshot.
+- `main_skill_support_count_at_least` compares `minimum` with the support gems in the ACTIVE build's main skill group.
+- `main_skill_support_quality_at_least` compares `minimum` with imported quality values for that main skill group's support gems. Missing quality stays unassessed.
+- `player_check` records a source-backed condition the import cannot observe, such as a boss milestone or an in-game spectre setup.
+
+The route displays the guide claim and the ACTIVE snapshot result side by side. These checks do not read live character state, determine whether a boss was killed, or combine into a universal readiness score. Missing inputs stay unassessed, and `player_check` remains a player action. Profile and check sources must refer to declared `sources` entries. The bundled [Thy SRS Guardian profile](../data/packs/thy-srs-guardian-3.29.json) is a narrow 3.29 example: it distinguishes the guide's level-90/five-link 2-Voidstone checkpoint from its stated 4-Voidstone setup conditions.
 
 ### Atlas strategy plans
 

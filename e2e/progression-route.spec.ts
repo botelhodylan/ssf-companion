@@ -236,7 +236,7 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await page.locator(".route-guidance summary").click();
 
   await expect(page.getByRole("region", { name: "Path of Exile 1 route guide data" }).getByRole("status"))
-    .toContainText("Playwright UI fixture · PoE 3.29.3b · 0 progression paths · 0 checkpoints · 0 coverage claims · 0 Atlas strategies · 1 acquisition route · 1 craft plan · 1 mechanic playbook · 2 sources");
+    .toContainText("Playwright UI fixture · PoE 3.29.3b · 0 progression paths · 0 checkpoints · 0 activity profiles · 0 coverage claims · 0 Atlas strategies · 1 acquisition route · 1 craft plan · 1 mechanic playbook · 2 sources");
   const routeStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
   await expect(routeStep).toBeVisible();
   await routeStep.click();

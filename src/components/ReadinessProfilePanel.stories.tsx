@@ -1,0 +1,77 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { evaluateReadinessProfiles } from "../core/readiness-profile";
+import type { BuildManifest } from "../core/types";
+import type { Poe1ReadinessProfile, Poe1RoutePackSource } from "../core/poe1-route-pack";
+import { ReadinessProfilePanel } from "./ReadinessProfilePanel";
+
+const sources: readonly Poe1RoutePackSource[] = [{
+  id: "guide",
+  title: "Synthetic creator guide",
+  url: "https://example.org/synthetic-guide",
+  checkedOn: "2026-10-13",
+}];
+
+const profiles: readonly Poe1ReadinessProfile[] = [{
+  id: "synthetic-four-stone-profile",
+  title: "Four-boss setup",
+  activity: "pinnacle_boss",
+  claimType: "guide_requirements",
+  summary: "Synthetic guide claim for visual review only; this is not PoE advice.",
+  sourceIds: ["guide"],
+  checks: [
+    { id: "six-link", type: "main_skill_support_count_at_least", minimum: 5, label: "Six-link main skill", rationale: "Synthetic requirement.", sourceIds: ["guide"] },
+    { id: "quality", type: "main_skill_support_quality_at_least", minimum: 20, label: "Supports at 20% quality", rationale: "Synthetic requirement.", sourceIds: ["guide"] },
+    { id: "manual", type: "player_check", label: "Review a player-controlled setup", rationale: "Synthetic manual check.", sourceIds: ["guide"] },
+  ],
+}];
+
+const activeBuild: BuildManifest = {
+  schemaVersion: 1,
+  game: "poe1",
+  id: "synthetic-active",
+  name: "Synthetic ACTIVE build",
+  level: 90,
+  role: "ACTIVE",
+  progressionStage: "endgame",
+  source: { kind: "pob_code", importState: "complete" },
+  skills: {
+    mainSkillName: "Synthetic main skill",
+    gemRoleMethod: "name_suffix_heuristic",
+    supportGemNames: ["Support A", "Support B", "Support C", "Support D", "Support E"],
+    groups: [{
+      index: 1,
+      isMainSkillGroup: true,
+      mainSkillName: "Synthetic main skill",
+      supportGemNames: ["Support A", "Support B", "Support C", "Support D", "Support E"],
+      gems: [
+        { name: "Support A", role: "support", quality: 20 },
+        { name: "Support B", role: "support", quality: 20 },
+        { name: "Support C", role: "support", quality: 20 },
+        { name: "Support D", role: "support", quality: 15 },
+        { name: "Support E", role: "support", quality: 20 },
+      ],
+    }],
+  },
+  itemGoals: [],
+};
+
+const meta = {
+  title: "Route/Guide activity checks",
+  component: ReadinessProfilePanel,
+  args: {
+    assessments: evaluateReadinessProfiles(profiles, activeBuild),
+    packVersion: "3.29",
+    sources,
+    onOpenSource: () => undefined,
+  },
+  parameters: { layout: "padded" },
+} satisfies Meta<typeof ReadinessProfilePanel>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const ActiveBuildComparison: Story = {};
+
+export const NoActiveBuild: Story = {
+  args: { assessments: evaluateReadinessProfiles(profiles) },
+};
