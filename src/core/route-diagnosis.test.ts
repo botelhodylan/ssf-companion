@@ -135,13 +135,66 @@ describe("build-aware route diagnosis", () => {
 
   it("skips a higher-priority goal already aligned with the saved ACTIVE setup", () => {
     const alreadyAligned = makeStep({ id: "aligned", order: 1, status: "already_aligned", goalId: "aligned-goal" });
-    const openGap = makeStep({ id: "open-gap", order: 2, goalId: "open-goal" });
+    const duplicateFarm = citedStep({ id: "aligned-farm", order: 2, goalId: "aligned-goal" });
+    const openGap = citedStep({ id: "open-gap", order: 3, goalId: "open-goal" });
 
     const result = diagnoseProgressionRoute(
-      makeRoute([alreadyAligned, openGap]),
+      makeRoute([alreadyAligned, duplicateFarm, openGap]),
       [goal("aligned-goal", 5), goal("open-goal", 3)],
     );
 
     expect(result.focusStep?.id).toBe("open-gap");
+    expect(result.status).toBe("actionable");
+  });
+
+  it.each(["complete", "already_aligned"] as const)(
+    "does not surface a cited acquisition action after its gear goal is %s",
+    (status) => {
+      const covered = makeStep({ id: "covered-goal", status, goalId: "covered-goal" });
+      const duplicateFarm = citedStep({ id: "covered-farm", order: 2, goalId: "covered-goal" });
+
+      const result = diagnoseProgressionRoute(makeRoute([covered, duplicateFarm]), [goal("covered-goal", 5)]);
+
+      expect(result).toMatchObject({ status: "caught_up" });
+      expect(result.focusStep).toBeUndefined();
+    },
+  );
+
+  it("keeps a separate actionable route when another goal is already covered", () => {
+    const covered = makeStep({ id: "covered-goal", status: "already_aligned", goalId: "covered-goal" });
+    const coveredFarm = citedStep({ id: "covered-farm", order: 2, goalId: "covered-goal" });
+    const openFarm = citedStep({ id: "open-farm", order: 3, goalId: "open-goal" });
+
+    const result = diagnoseProgressionRoute(
+      makeRoute([covered, coveredFarm, openFarm]),
+      [goal("covered-goal", 5), goal("open-goal", 3)],
+    );
+
+    expect(result).toMatchObject({ status: "actionable", focusStep: { id: "open-farm" } });
+  });
+
+  it("keeps the cited craft plan for a base that is already acquired", () => {
+    const baseGoal: ItemGoal = {
+      id: "crafted-base",
+      kind: "crafting",
+      priority: 4,
+      match: { baseTypes: ["Torturer's Mask"] },
+    };
+    const baseAcquired = makeStep({
+      id: "base-acquired",
+      status: "complete",
+      goalId: baseGoal.id,
+      target: "Torturer's Mask",
+    });
+    const craftPlan = citedStep({
+      id: "craft-base",
+      kind: "crafting_plan",
+      goalId: baseGoal.id,
+      target: "Torturer's Mask",
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([baseAcquired, craftPlan]), [baseGoal]);
+
+    expect(result).toMatchObject({ status: "actionable", focusStep: { id: "craft-base" } });
   });
 });

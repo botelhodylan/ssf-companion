@@ -9,7 +9,7 @@
 
 The route page already shows build goals, route steps, evidence, confidence, and missing data. The player still has to infer which step is the useful next move. A numbered route order alone does not say which recommendation is currently supported, and differences between two saved PoB setups do not prove that the target item or setup is an upgrade.
 
-This slice adds a concise diagnosis focus above the route. It prioritizes only guidance already present in the deterministic route. When the selected ACTIVE build already records a target item or base, the route marks the acquisition objective aligned between those saved setups rather than asking for another copy. It does not calculate DPS or defenses, estimate farming time or drop odds, or turn an imported PoB into a live character snapshot.
+This slice adds a concise diagnosis focus above the route. It prioritizes only guidance already present in the deterministic route. When the selected ACTIVE build already records a target item or base, or a complete stash snapshot records the target quantity, the route marks that acquisition objective covered and suppresses matching farming recommendations rather than asking for another copy. A sourced craft plan for an acquired base remains open because owning a base does not mean it has the target modifiers. ACTIVE-build alignment is between saved setups; it does not confirm live gear. It does not calculate DPS or defenses, estimate farming time or drop odds, or turn an imported PoB into a live character snapshot.
 
 The separate PoB calculation panel can display selected PoB Community metrics for imported setups when a local engine is configured. The route diagnosis does not currently use those values to rank goals or claim content readiness. The panel keeps source setup, engine version, and live-character limitations visible.
 
@@ -31,6 +31,7 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 - A source citation means the pack points to a source; the app's pack importer does not establish that the source is accurate or current. Preserve the existing low-confidence label and source-review warning.
 - Never rank an `equipment_comparison` as an upgrade. It compares saved PoB facts only.
 - If an exact item name or base type in a target gear goal is already present in a sufficiently complete ACTIVE build record, mark that acquisition goal already aligned. A base match only removes the base-acquisition request; separate modifier differences remain unresolved.
+- Suppress farming route steps for a gear goal when its corresponding `gear_gap` is complete from stash quantity or already aligned with the ACTIVE setup. Keep a sourced craft plan for an acquired base, modifier differences, and unrelated open goals eligible for diagnosis.
 - Keep ACTIVE-build alignment separate from stash quantities and live equipment. An ACTIVE build record is evidence about a saved setup, not proof of what the character currently wears.
 - Never rank a `skill_transition` as ready to execute without current socket/gem facts and reviewed acquisition data.
 - Do not present an unavailable route as zero progress, a completed build, or a farming recommendation.
@@ -58,6 +59,7 @@ States:
 - If there is no ready cited step, the panel names the relevant missing input or explicitly identifies the uncovered target.
 - Current/target PoB differences remain observations, not upgrade claims.
 - A target item/base already present in the ACTIVE build is not recommended for duplicate acquisition; its source build and the live-equipment limitation are visible.
+- A cited farming route for a gear goal marked complete or already aligned is not surfaced as an open recommendation; a craft plan for an acquired base and other goals remain eligible.
 - Source, declared patch, confidence, and missing-data detail are visible in the diagnosis or existing inspector before the player acts.
 - Keyboard selection and screen-reader announcement work; the layout remains usable at the 900px minimum window width.
 - The selection is reproducible for identical route facts and does not depend on hidden account or game data.

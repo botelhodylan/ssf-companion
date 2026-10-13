@@ -20,6 +20,13 @@ export function diagnoseProgressionRoute(
 ): RouteDiagnosis {
   const goalById = new Map(goals.map((goal) => [goal.id, goal]));
   const priorityByGoalId = new Map(goals.map((goal) => [goal.id, goal.priority]));
+  const coveredGearGoalIds = new Set(route.steps.flatMap((step) =>
+    step.kind === "gear_gap" && (step.status === "complete" || step.status === "already_aligned") && step.goalId
+      ? [step.goalId]
+      : [],
+  ));
+  const isSupersededAcquisition = (step: ProgressionRouteStep) =>
+    step.kind === "farming_atlas" && step.goalId !== undefined && coveredGearGoalIds.has(step.goalId);
   const routePackEvidence = (step: ProgressionRouteStep) =>
     step.evidence.some((evidence) => evidence.source === "route_knowledge_pack");
   const isNextGuideCheckpoint = (step: ProgressionRouteStep) =>
@@ -28,6 +35,7 @@ export function diagnoseProgressionRoute(
     && step.progressionCheckpoint.isNextCheckpoint
     && routePackEvidence(step);
   const isCitedAction = (step: ProgressionRouteStep) => {
+    if (isSupersededAcquisition(step)) return false;
     if (step.status !== "ready" || !routePackEvidence(step)) return false;
     if (isNextGuideCheckpoint(step)) return true;
     return (step.kind === "crafting_plan" || step.kind === "farming_atlas")
@@ -84,7 +92,11 @@ export function diagnoseProgressionRoute(
     };
   }
 
-  const openSteps = progressionSteps.filter((step) => step.status !== "complete" && step.status !== "already_aligned");
+  const openSteps = progressionSteps.filter((step) =>
+    step.status !== "complete"
+    && step.status !== "already_aligned"
+    && !isSupersededAcquisition(step),
+  );
   if (!openSteps.length) {
     return {
       status: "caught_up",
