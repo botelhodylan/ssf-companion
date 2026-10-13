@@ -103,7 +103,7 @@ describe("PoE 1 route knowledge packs", () => {
       }],
     });
     expect(pack.sources).toHaveLength(6);
-    expect(pack.progressionPlans[0].readinessProfiles).toMatchObject([{
+    expect(pack.progressionPlans[0].readinessProfiles?.find((profile) => profile.id === "optional-level-17-rf-start")).toMatchObject({
       id: "optional-level-17-rf-start",
       activity: "campaign_transition",
       checks: [
@@ -117,7 +117,16 @@ describe("PoE 1 route knowledge packs", () => {
         { id: "uncapped-fire-resistance-mastery", type: "player_check" },
         { id: "early-rf-sustain-review", type: "player_check" },
       ],
-    }]);
+    });
+    expect(pack.progressionPlans[0].readinessProfiles?.find((profile) => profile.id === "chieftain-t16-defense-reference")).toMatchObject({
+      activity: "t16_farming",
+      claimType: "guide_reference",
+      checks: [
+        { id: "chieftain-life-reference", type: "pob_metric_at_least", metric: "life", minimum: 7000 },
+        { id: "chieftain-other-defense-layers", type: "player_check", sourceIds: ["pohx-rf-faq"] },
+        { id: "chieftain-map-mod-review", type: "player_check", sourceIds: ["pohx-rf-faq"] },
+      ],
+    });
     expect(pack.progressionPlans[0].checkpoints).toHaveLength(8);
     expect(pack.progressionPlans[0].checkpoints.find((checkpoint) => checkpoint.id === "rf-start-sustain-check")).toMatchObject({
       sourceIds: ["pohx-rf-chief-guide", "pohx-rf-faq", "poewiki-ruby-ring", "poewiki-crafting-bench"],
@@ -210,7 +219,7 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
   });
 
-  it("loads activity-specific profiles with separate creator checkpoints, guide requirements, and cited checks", () => {
+  it("loads activity-specific profiles with separate checkpoints, requirements, references, and cited checks", () => {
     const pack = parsePoe1RouteKnowledgePack(serialize({
       ...VALID_PACK,
       progressionPlans: [{
@@ -237,6 +246,16 @@ describe("PoE 1 route knowledge packs", () => {
             instructions: "Paste into the in-game map search.",
             sourceIds: ["wiki"],
           }],
+        }, {
+          id: "t16-defense-reference",
+          title: "T16 defense reference",
+          activity: "t16_farming",
+          claimType: "guide_reference",
+          summary: "Guide reference values, not an overall readiness rule.",
+          sourceIds: ["wiki"],
+          checks: [
+            { id: "life", type: "pob_metric_at_least", metric: "life", minimum: 7000, label: "Life reference", sourceIds: ["wiki"] },
+          ],
         }],
       }],
     }));
@@ -254,6 +273,10 @@ describe("PoE 1 route knowledge packs", () => {
         content: "!example|pattern",
         sourceIds: ["wiki"],
       }],
+    }, {
+      activity: "t16_farming",
+      claimType: "guide_reference",
+      checks: [{ type: "pob_metric_at_least", metric: "life", minimum: 7000 }],
     }]);
   });
 

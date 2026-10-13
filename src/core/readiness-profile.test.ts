@@ -61,6 +61,18 @@ const TOTAL_FIRE_RESISTANCE_PROFILE: Poe1ReadinessProfile = {
   ],
 };
 
+const T16_DEFENSE_REFERENCE_PROFILE: Poe1ReadinessProfile = {
+  id: "t16-defense-reference",
+  title: "RF Chieftain defense and T16 map-mod reference",
+  activity: "t16_farming",
+  claimType: "guide_reference",
+  summary: "Guide reference values only; this is not an overall readiness assessment.",
+  sourceIds: ["guide"],
+  checks: [
+    { id: "life", type: "pob_metric_at_least", metric: "life", minimum: 7000, label: "7,000+ Life guide reference", sourceIds: ["guide"] },
+  ],
+};
+
 const DAMAGE_CHECK = {
   id: "srs-normal-damage",
   type: "pob_damage_entry_at_least",
@@ -207,6 +219,33 @@ describe("evaluateReadinessProfiles", () => {
     expect(below.checks[0]).toMatchObject({
       status: "below",
       observedText: "Saved ACTIVE PoB v2.67.2: Life 4,800 · guide threshold 5,200",
+    });
+  });
+
+  it("keeps a guide reference separate and compares its one supported value without turning it into overall readiness", () => {
+    const snapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { life: 6800 },
+    };
+    const [below] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], build({ calculationSnapshot: snapshot }));
+    const [matches] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], build({
+      calculationSnapshot: { ...snapshot, metrics: { life: 7100 } },
+    }));
+    const [notAssessed] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], build());
+
+    expect(below).toMatchObject({
+      claimType: "guide_reference",
+      activity: "t16_farming",
+      checks: [{ status: "below", observedText: "Saved ACTIVE PoB v2.67.2: Life 6,800 · guide threshold 7,000" }],
+    });
+    expect(matches.checks[0]).toMatchObject({ status: "matches" });
+    expect(notAssessed.checks[0]).toMatchObject({
+      status: "not_assessed",
+      observedText: "No saved ACTIVE PoB calculation snapshot is available; this metric was not assessed.",
     });
   });
 

@@ -178,8 +178,8 @@ export interface Poe1ReadinessProfile {
   readonly id: string;
   readonly title: string;
   readonly activity: Poe1ReadinessActivity;
-  /** A creator checkpoint is an observed route milestone; requirements are guide-authored recommendations. */
-  readonly claimType: "creator_checkpoint" | "guide_requirements";
+  /** A checkpoint is an observed route milestone; requirements and reference values remain guide-authored claims. */
+  readonly claimType: "creator_checkpoint" | "guide_requirements" | "guide_reference";
   readonly summary: string;
   readonly sourceIds: readonly string[];
   readonly checks: readonly Poe1ReadinessCheck[];
@@ -730,8 +730,8 @@ function parseReadinessProfiles(
     if (typeof profile.activity !== "string" || !VALID_READINESS_ACTIVITIES.has(profile.activity as Poe1ReadinessActivity)) {
       throw new Error(`${label}[${index}].activity is not a supported activity.`);
     }
-    if (profile.claimType !== "creator_checkpoint" && profile.claimType !== "guide_requirements") {
-      throw new Error(`${label}[${index}].claimType must be creator_checkpoint or guide_requirements.`);
+    if (profile.claimType !== "creator_checkpoint" && profile.claimType !== "guide_requirements" && profile.claimType !== "guide_reference") {
+      throw new Error(`${label}[${index}].claimType must be creator_checkpoint, guide_requirements, or guide_reference.`);
     }
     const searchSnippets = parseGuideSearchSnippets(profile.searchSnippets, knownSources, `${label}[${index}].searchSnippets`);
     if (!Array.isArray(profile.checks) || profile.checks.length === 0 || profile.checks.length > 20) {

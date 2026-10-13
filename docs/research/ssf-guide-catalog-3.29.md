@@ -21,6 +21,8 @@ The public Thyworm SRS Guardian page is now represented in [`data/packs/thy-srs-
 
 The public Pohx RF Chieftain guide and FAQ are represented by the partial route in [`data/packs/pohx-rf-chief-3.29.json`](../../data/packs/pohx-rf-chief-3.29.json). Its mechanics profile explains the guide's density-based clear/explosion model, Fire Trap's single-target role, stated bossing limitation, RF sustain branch, recovery-related map cautions, and execution pattern. It is a second exact-match source-authored profile across a distinct damage-over-time archetype; its explanation is not inferred from an ACTIVE build and does not establish current sustain, map safety, or readiness.
 
+The pack also adds a T16 `guide_reference` profile based on Pohx's Chieftain defensive-layer list and map-mod cautions. The saved PoB comparison covers only the cited 7,000+ Life value; the other layers and rolled map checks remain player-reviewed, and the profile does not claim T16 comfort or provide a corrective route for low Life.
+
 The same pack includes the source's T16.5/Nightmare map search string as copyable text. The source's separate T16 string is marked WIP due to reflect changes, so it is excluded. The app does not interpret either pattern or decide whether a map is safe.
 
 The guide page showed 119 favorites when reviewed, but that popularity signal is not included as build-quality evidence or an in-app ranking. The pack stores brief structured claims and a source link rather than guide prose, video media, or the creator's PoB payload.

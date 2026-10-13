@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a Pohx RF Chieftain T16 guide-reference profile: compare its cited 7,000+ Life value with saved ACTIVE PoB Life and show defense/map-mod checks for player review without claiming overall T16 readiness.
 - Pair unambiguous same-wording numeric modifier-line changes between complete ACTIVE and target PoB item records; keep ambiguous lines separate and make no upgrade judgment.
 - Expand the optional early RF correction checkpoint with sourced Ruby Ring resistance and starting bench-craft options. Link the gap to practical SSF actions while leaving Ruby Ring acquisition odds unknown and preserving the standard level-30 route.
 - Add a source-backed optional level-17 Righteous Fire Chieftain switch profile. Compare PoB's uncapped total Fire Resistance with Pohx's 120% FAQ condition, show the required Fire Mastery and in-game sustain as player checks, and link a below threshold to the exact RF sustain checkpoint. Keep the usual level-30 guide route and distinguish these conditions from overall readiness.
