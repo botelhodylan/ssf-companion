@@ -318,6 +318,28 @@ describe("PoE 1 route knowledge packs", () => {
     });
   });
 
+  it("connects the SRS six-link guide check to its exact post-2-Voidstone Atlas strategy", () => {
+    const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const plan = pack.progressionPlans[0];
+    const profile = plan?.readinessProfiles?.find((item) => item.id === "four-voidstone-setup");
+    const sixLinkCheck = profile?.checks.find((check) => check.id === "six-link-main-skill");
+
+    expect(plan?.atlasStrategies).toMatchObject([{
+      id: "strongboxes-for-four-voidstone-six-link",
+      stage: "atlas",
+      milestones: [{ atlasPoints: 117 }],
+      sourceIds: ["thy-srs-guardian", "thy-srs-guardian-strongbox-tree"],
+    }]);
+    expect(sixLinkCheck?.routeReferences).toEqual([{
+      type: "atlas_strategy",
+      progressionPlanId: "thy-srs-guardian-3.29",
+      id: "strongboxes-for-four-voidstone-six-link",
+    }]);
+    expect(pack.sources.find((item) => item.id === "thy-srs-guardian-strongbox-tree")?.url)
+      .toBe("https://poeplanner.com/a/6ZtF");
+  });
+
   it.each([
     ["unknown source", { id: "orphan", label: "Orphaned string", surface: "in_game_search", content: "text", sourceIds: ["missing"] }],
     ["unsupported surface", { id: "bad-surface", label: "Unsupported string", surface: "shell_command", content: "text", sourceIds: ["wiki"] }],

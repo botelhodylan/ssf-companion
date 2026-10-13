@@ -7,7 +7,6 @@ const srsGuardianBuild = `<?xml version="1.0"?>
     <Gem nameSpec="Summon Raging Spirit" level="20" quality="20" enabled="true"/>
     <Gem nameSpec="Minion Damage Support" level="20" quality="20" enabled="true"/>
     <Gem nameSpec="Unleash Support" level="20" quality="20" enabled="true"/>
-    <Gem nameSpec="Melee Splash Support" level="20" quality="20" enabled="true"/>
     <Gem nameSpec="Elemental Damage with Attacks Support" level="20" quality="20" enabled="true"/>
     <Gem nameSpec="Multistrike Support" level="20" quality="15" enabled="true"/>
   </Skill></SkillSet></Skills>
@@ -67,8 +66,10 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(panel).toContainText("Below guide check");
   await expect(panel).toContainText("No source-backed route step is linked to this gap in the loaded pack yet.");
   await expect(panel).toContainText("Check in game");
-  await expect(panel).toContainText("ACTIVE build: 5 main-skill supports");
-  await expect(panel).toContainText("4/5 main-skill supports at 20% quality or higher");
+  await expect(panel).toContainText("ACTIVE build: 4 main-skill supports");
+  await expect(panel).toContainText("3/4 main-skill supports at 20% quality or higher");
+  const sixLinkRouteButton = panel.getByRole("button", { name: "Open route step: Atlas strategy: Post-2-Voidstone strongboxes for the 4-Voidstone six-link" });
+  await expect(sixLinkRouteButton).toBeVisible();
   await expect(panel).toContainText("T16.5 / Nightmare map search");
   await expect(panel).toContainText("Copy this source-supplied string into the in-game map search.");
   const copyButton = panel.getByRole("button", { name: "Copy T16.5 / Nightmare map search string" });
@@ -91,6 +92,14 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await page.screenshot({ path: testInfo.outputPath("readiness-1440x1000-viewport.png") });
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await sixLinkRouteButton.click();
+  const selectedRouteStep = page.locator(".route-step-card.is-selected");
+  await expect(selectedRouteStep).toContainText("Post-2-Voidstone strongboxes for the 4-Voidstone six-link");
+  const selectedRouteDetails = page.getByRole("complementary", { name: "Selected route step details" });
+  await expect(selectedRouteDetails).toContainText("Buffs & Blasting Strongboxes (117 points)");
+  await expect(selectedRouteDetails).toContainText("Confirm in game that the character has earned 2 Voidstones");
+  await expect(selectedRouteDetails.locator(".route-evidence-link")).toHaveCount(2);
+  await expect(page.locator(".route-selection-announcement")).toHaveText("Linked route step opened from an activity check.");
   await searchableText.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("readiness-900x800-viewport.png") });
   await panel.screenshot({ path: testInfo.outputPath("readiness-profiles-900x800.png") });

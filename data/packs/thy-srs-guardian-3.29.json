@@ -10,6 +10,12 @@
       "title": "Thy's SRS Guardian SSF League Starter [3.29]",
       "url": "https://mobalytics.gg/poe/builds/thyworm-srs-guardian-ssf",
       "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "thy-srs-guardian-strongbox-tree",
+      "title": "SRS Guardian Atlas Tree 2 · Buffs & Blasting Strongboxes (117 points)",
+      "url": "https://poeplanner.com/a/6ZtF",
+      "checkedOn": "2026-10-13"
     }
   ],
   "acquisitionRoutes": [],
@@ -35,6 +41,36 @@
             "Confirm actual Voidstone progress in game; the saved PoB cannot show boss completion."
           ],
           "sourceIds": ["thy-srs-guardian"]
+        }
+      ],
+      "atlasStrategies": [
+        {
+          "id": "strongboxes-for-four-voidstone-six-link",
+          "title": "Post-2-Voidstone strongboxes for the 4-Voidstone six-link",
+          "stage": "atlas",
+          "appliesWhen": "The guide places Atlas Tree 2 after 2 Voidstones and recommends its strongbox focus when the build still needs a six-link.",
+          "objective": "Pursue the six-link listed for the guide's 4-Voidstone setup through its post-2-Voidstone strongbox Atlas tree.",
+          "farmFocus": [
+            "Use the guide's Atlas Tree 2 · Buffs & Blasting Strongboxes (117 points); the author recommends strongboxes as a six-link farm focus."
+          ],
+          "prerequisites": [
+            "Confirm in game that the character has earned 2 Voidstones; the saved PoB cannot verify boss progress.",
+            "Review the linked 117-point tree and the guide's current patch before allocating Atlas passives."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 117,
+              "steps": [
+                "Follow the guide-linked Buffs & Blasting Strongboxes Atlas tree.",
+                "Run maps with that strongbox focus while pursuing a usable six-link for the guide's 4-Voidstone setup."
+              ]
+            }
+          ],
+          "cautions": [
+            "This is the creator's build-specific route suggestion, not an estimated number of maps or a drop-rate calculation."
+          ],
+          "stopCondition": "Once the actual character has a usable six-link, stop treating this as an open six-link farm goal and reassess the remaining guide checks.",
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-strongbox-tree"]
         }
       ],
       "readinessProfiles": [
@@ -85,7 +121,14 @@
               "minimum": 5,
               "label": "Six-link main skill",
               "rationale": "The guide lists a six-link for this setup.",
-              "sourceIds": ["thy-srs-guardian"]
+              "sourceIds": ["thy-srs-guardian"],
+              "routeReferences": [
+                {
+                  "type": "atlas_strategy",
+                  "progressionPlanId": "thy-srs-guardian-3.29",
+                  "id": "strongboxes-for-four-voidstone-six-link"
+                }
+              ]
             },
             {
               "id": "quality-main-supports",
