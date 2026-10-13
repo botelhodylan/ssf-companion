@@ -505,6 +505,7 @@ function parseEquipmentSets(xml: string, warnings: string[]): BuildEquipmentSetF
         ...(parsed.itemName ? { itemName: parsed.itemName } : {}),
         ...(parsed.rarity === "UNIQUE" && parsed.itemName ? { uniqueName: parsed.itemName } : {}),
         ...(parsed.baseType ? { baseType: parsed.baseType } : {}),
+        ...(parsed.itemClass ? { itemClass: parsed.itemClass } : {}),
         ...(parsed.itemLevel !== undefined ? { itemLevel: parsed.itemLevel } : {}),
         ...(parsed.quality !== undefined ? { quality: parsed.quality } : {}),
         ...(parsed.socketLayout ? { socketLayout: parsed.socketLayout } : {}),
@@ -530,6 +531,7 @@ interface ParsedPobItem {
   readonly rarity?: string;
   readonly itemName?: string;
   readonly baseType?: string;
+  readonly itemClass?: string;
   readonly itemLevel?: number;
   readonly quality?: number;
   readonly socketLayout?: string;
@@ -565,6 +567,7 @@ function parsePobItemText(rawText: string, warnings: string[]): ParsedPobItem | 
   const rarity = rarityLine.replace(/^rarity\s*:/i, "").trim().toUpperCase();
   const itemFlags: string[] = [];
   const itemProperties: EquipmentItemPropertyFact[] = [];
+  let itemClass: string | undefined;
   let itemLevel: number | undefined;
   let quality: number | undefined;
   let socketLayout: string | undefined;
@@ -594,7 +597,11 @@ function parsePobItemText(rawText: string, warnings: string[]): ParsedPobItem | 
       continue;
     }
     const normalizedName = property.name.toLowerCase();
-    if (normalizedName === "rarity" || normalizedName === "item class" || normalizedName === "note" || normalizedName === "source") continue;
+    if (normalizedName === "item class") {
+      itemClass = property.value.trim() || undefined;
+      continue;
+    }
+    if (normalizedName === "rarity" || normalizedName === "note" || normalizedName === "source") continue;
     if (normalizedName === "item level") {
       const parsed = property.value.match(/^(\d{1,3})\b/);
       if (parsed?.[1]) itemLevel = Number(parsed[1]);
@@ -638,6 +645,7 @@ function parsePobItemText(rawText: string, warnings: string[]): ParsedPobItem | 
     rarity,
     ...(itemName ? { itemName } : {}),
     ...(baseType ? { baseType } : {}),
+    ...(itemClass ? { itemClass } : {}),
     ...(itemLevel !== undefined ? { itemLevel } : {}),
     ...(quality !== undefined ? { quality } : {}),
     ...(socketLayout ? { socketLayout } : {}),

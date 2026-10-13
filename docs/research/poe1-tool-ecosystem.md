@@ -42,4 +42,4 @@ An LLM may help explain retrieved evidence or organize a player's notes, but sho
 
 ## Next useful engineering step
 
-Continue the local route-pack evidence work, then add a small versioned PoE 1 modifier-reference adapter with fixtures for exact, ambiguous, and unmatched imported text. Keep the first fixture set synthetic or authored from individually verified records; do not fetch PoEDB/RePoE data at runtime. Only after matching has explicit provenance should the app attempt build-gap ranking or craft-method enumeration.
+The first versioned modifier-reference schema and literal-template resolver now live in `src/core/poe1-modifier-reference.ts`; synthetic fixtures cover exact, ambiguous, unmatched, and context-restricted cases. It is not connected to route diagnosis and contains no real game-derived records. Next, validate the provenance and reuse status of a patch-specific snapshot, add only records permitted for local use, and connect reviewed candidates to item comparisons. Keep runtime fetches out of route evaluation; only after matching has explicit provenance should the app attempt affix-based gap ranking or craft-method enumeration.

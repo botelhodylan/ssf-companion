@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, and separate ACTIVE-versus-target activity-check comparisons are implemented. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, and the first local patch-scoped modifier-reference resolver are implemented. The resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -99,6 +99,15 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **Interpretation:** Target comparisons are saved setup observations. They do not become current character evidence, fulfill in-game player checks, declare an upgrade, or override the route's ACTIVE-based remediation behavior. Missing or unsupported target facts remain not assessed.
 - **Acceptance:** A target that meets a check can be distinguished from an ACTIVE setup below it; the reverse is also clear; no duplicate target result appears when the ACTIVE build itself is selected; player checks remain singular; the extra row fits desktop and the 900px minimum width.
 - **Implementation status:** Implemented for guide activity profiles. Broader checks still require patch-scoped evidence, and no player study has validated the wording.
+
+### Current implementation slice — patch-scoped modifier text resolution
+
+- **Gap observed:** Equipment comparison preserves raw PoB item lines but cannot map a line to a patch-specific modifier candidate. That leaves the planner unable to distinguish a known item requirement from similar-looking or ambiguous text, and blocks sourced craft-method enumeration.
+- **User need:** Turn an imported item's exact modifier wording into a reviewable candidate when the patch, base/item class, item level, value range, and provenance support it; keep uncertain lines visible without guessing.
+- **Scope:** Add a local, versioned PoE 1 reference schema and a deterministic literal-template resolver. Capture the item class explicitly from PoB item text and accept optional base, exact unique-name, item-level, and numeric-range restrictions. Return matched, ambiguous, unmatched, missing-context, needs-review, or patch-mismatch outcomes with candidate IDs and source references.
+- **Interpretation:** The resolver does not fetch data, assign build value, call a candidate an upgrade, or produce a craft route. Only reviewed records with approved local-use provenance can be returned as matched. Similar wording is not a match. Synthetic test fixtures exercise the contract; no unreviewed third-party game data is bundled.
+- **Acceptance:** Exact templates resolve only in the matching patch and item context; ambiguous candidates remain multiple; unmatched lines remain raw; item-level/value restrictions and missing context are explicit; invalid source references and unsupported template syntax are rejected; item class is retained from the imported PoB.
+- **Implementation status:** Resolver and parser coverage implemented. Connecting a rights-cleared patch snapshot to the route and exposing candidate details remain follow-up work.
 
 ### Core journey
 
