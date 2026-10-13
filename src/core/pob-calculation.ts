@@ -2,7 +2,7 @@
 export const POB_CALCULATED_METRICS = [
   "hitDps", "combinedDps", "damageOverTimeDps", "life", "energyShield", "mana", "effectiveHitPool",
   "physicalMaximumHit", "fireMaximumHit", "coldMaximumHit", "lightningMaximumHit", "chaosMaximumHit",
-  "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance",
+  "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
   "coldResistance", "lightningResistance", "chaosResistance",
 ] as const;
 
@@ -77,6 +77,7 @@ export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
   { key: "spellBlockChance", label: "Spell block chance", group: "Defenses", unit: "percent" },
   { key: "spellSuppressionChance", label: "Spell suppression chance", group: "Defenses", unit: "percent" },
   { key: "fireResistance", label: "Fire resistance", group: "Resistances", unit: "percent" },
+  { key: "fireResistanceTotal", label: "Uncapped fire resistance", group: "Resistances", unit: "percent" },
   { key: "coldResistance", label: "Cold resistance", group: "Resistances", unit: "percent" },
   { key: "lightningResistance", label: "Lightning resistance", group: "Resistances", unit: "percent" },
   { key: "chaosResistance", label: "Chaos resistance", group: "Resistances", unit: "percent" },

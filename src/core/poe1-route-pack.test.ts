@@ -103,6 +103,21 @@ describe("PoE 1 route knowledge packs", () => {
       }],
     });
     expect(pack.sources).toHaveLength(4);
+    expect(pack.progressionPlans[0].readinessProfiles).toMatchObject([{
+      id: "optional-level-17-rf-start",
+      activity: "campaign_transition",
+      checks: [
+        {
+          id: "uncapped-fire-resistance",
+          type: "pob_metric_at_least",
+          metric: "fireResistanceTotal",
+          minimum: 120,
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "pohx-rf-chief-campaign-transition", id: "rf-start-sustain-check" }],
+        },
+        { id: "uncapped-fire-resistance-mastery", type: "player_check" },
+        { id: "early-rf-sustain-review", type: "player_check" },
+      ],
+    }]);
     expect(pack.progressionPlans[0].checkpoints).toHaveLength(8);
     expect(pack.progressionPlans[0].coverage.map((claim) => [claim.id, claim.support])).toEqual([
       ["leveling-melee", "in_app_steps"],
@@ -451,10 +466,12 @@ describe("PoE 1 route knowledge packs", () => {
       minimum: 5200,
     }]);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistance", 150)))).not.toThrow();
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistanceTotal", 120)))).not.toThrow();
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("chaosResistance", -60)))).not.toThrow();
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("liveCharacterLife", 5200)))).toThrow(/metric is not a supported PoB metric/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("life", -1)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistance", 1001)))).toThrow(/minimum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistanceTotal", 1001)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("blockChance", 101)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("life", 5200.5)))).toThrow(/minimum is outside its supported range/);
   });

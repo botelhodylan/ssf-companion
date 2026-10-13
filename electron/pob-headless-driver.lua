@@ -29,6 +29,7 @@ local metricNames = {
   spellBlockChance = "SpellBlockChance",
   spellSuppressionChance = "EffectiveSpellSuppressionChance",
   fireResistance = "FireResist",
+  fireResistanceTotal = "FireResistTotal",
   coldResistance = "ColdResist",
   lightningResistance = "LightningResist",
   chaosResistance = "ChaosResist",

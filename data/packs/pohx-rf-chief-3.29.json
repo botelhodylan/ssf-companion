@@ -244,6 +244,48 @@
           }
         ]
       },
+      "readinessProfiles": [
+        {
+          "id": "optional-level-17-rf-start",
+          "title": "Optional level-17 Righteous Fire start",
+          "activity": "campaign_transition",
+          "claimType": "guide_requirements",
+          "summary": "Pohx's FAQ describes an optional level-17 RF start that needs 120% uncapped Fire Resistance and a specific Fire Mastery. The main guide route starts RF around level 30. These checks describe the FAQ's conditions; they do not confirm live gear, allocated passives, or overall sustainability.",
+          "sourceIds": ["pohx-rf-faq", "pohx-rf-chief-guide"],
+          "checks": [
+            {
+              "id": "uncapped-fire-resistance",
+              "type": "pob_metric_at_least",
+              "metric": "fireResistanceTotal",
+              "minimum": 120,
+              "label": "120% uncapped Fire Resistance",
+              "rationale": "Compare PoB's total resistance before the cap; capped Fire Resistance alone cannot show this requirement.",
+              "sourceIds": ["pohx-rf-faq"],
+              "routeReferences": [
+                {
+                  "type": "progression_checkpoint",
+                  "progressionPlanId": "pohx-rf-chief-campaign-transition",
+                  "id": "rf-start-sustain-check"
+                }
+              ]
+            },
+            {
+              "id": "uncapped-fire-resistance-mastery",
+              "type": "player_check",
+              "label": "Confirm the uncapped Fire Resistance regeneration mastery",
+              "rationale": "The FAQ calls for the Fire Mastery that regenerates 1 Life per 1 uncapped Fire Resistance. This app does not yet verify that allocated passive in the saved PoB tree or in game.",
+              "sourceIds": ["pohx-rf-faq"]
+            },
+            {
+              "id": "early-rf-sustain-review",
+              "type": "player_check",
+              "label": "Review RF sustain in the matching level-17 setup before switching",
+              "rationale": "Pohx directs players to check PoB for more information. Meeting the listed resistance and mastery conditions is not an app-verified guarantee of comfortable play.",
+              "sourceIds": ["pohx-rf-faq"]
+            }
+          ]
+        }
+      ],
       "coverage": [
         {
           "id": "leveling-melee",

@@ -52,6 +52,15 @@ const RESISTANCE_PROFILE: Poe1ReadinessProfile = {
   ],
 };
 
+const TOTAL_FIRE_RESISTANCE_PROFILE: Poe1ReadinessProfile = {
+  ...METRIC_PROFILE,
+  id: "uncapped-fire-resistance-requirement",
+  activity: "campaign_transition",
+  checks: [
+    { id: "uncapped-fire-resistance", type: "pob_metric_at_least", metric: "fireResistanceTotal", minimum: 120, label: "120% uncapped Fire Resistance", sourceIds: ["guide"] },
+  ],
+};
+
 const DAMAGE_CHECK = {
   id: "srs-normal-damage",
   type: "pob_damage_entry_at_least",
@@ -238,6 +247,30 @@ describe("evaluateReadinessProfiles", () => {
     expect(assessment.checks[0]).toMatchObject({
       status: "below",
       observedText: "Saved ACTIVE PoB v2.67.2: Fire resistance 148.25% · guide threshold 150.5%",
+    });
+  });
+
+  it("compares uncapped fire resistance separately from capped resistance", () => {
+    const snapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { fireResistance: 75, fireResistanceTotal: 120 },
+    };
+    const [matching] = evaluateReadinessProfiles([TOTAL_FIRE_RESISTANCE_PROFILE], build({ calculationSnapshot: snapshot }));
+    const [below] = evaluateReadinessProfiles([TOTAL_FIRE_RESISTANCE_PROFILE], build({
+      calculationSnapshot: { ...snapshot, metrics: { fireResistance: 75, fireResistanceTotal: 119 } },
+    }));
+
+    expect(matching.checks[0]).toMatchObject({
+      status: "matches",
+      observedText: "Saved ACTIVE PoB v2.67.2: Uncapped fire resistance 120% · guide threshold 120%",
+    });
+    expect(below.checks[0]).toMatchObject({
+      status: "below",
+      observedText: "Saved ACTIVE PoB v2.67.2: Uncapped fire resistance 119% · guide threshold 120%",
     });
   });
 

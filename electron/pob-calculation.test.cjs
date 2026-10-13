@@ -24,10 +24,10 @@ test("decodes compressed PoB code with an output-size limit", () => {
 });
 
 test("keeps only finite, supported metrics from the versioned engine output", () => {
-  const parsed = parseHeadlessOutput(`PoB startup log\nSSF_JSON:{"treeDataVersion":"3_29","metrics":{"life":4210,"hitDps":1500000,"futureInternalStat":900,"mana":"unknown"}}\n`);
+  const parsed = parseHeadlessOutput(`PoB startup log\nSSF_JSON:{"treeDataVersion":"3_29","metrics":{"life":4210,"hitDps":1500000,"fireResistance":75,"fireResistanceTotal":120,"futureInternalStat":900,"mana":"unknown"}}\n`);
   assert.deepEqual(parsed, {
     treeDataVersion: "3_29",
-    metrics: { life: 4210, hitDps: 1500000 },
+    metrics: { life: 4210, hitDps: 1500000, fireResistance: 75, fireResistanceTotal: 120 },
   });
   assert.equal(parseHeadlessOutput("no result"), undefined);
 });
