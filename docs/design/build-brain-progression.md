@@ -31,6 +31,14 @@ Given a player-provided current build/state and a chosen target build, help the 
 
 If SSF Companion combines PoB-derived build facts, player-confirmed current state, patch-pinned game data, and creator-authored progression evidence, then players can replace several routine lookups with one explainable next-step route. The app should return an estimate when its inputs support one; it should not wait for a mathematically perfect model before giving a useful, clearly scoped answer.
 
+### Implementation timing and coverage strategy
+
+Do not wait for a universal build brain before implementing the route experience. Start with narrow vertical slices now, then expand coverage against varied imported builds. PoB import can be broad before recommendations are: parsing a build does not mean the app has enough reviewed knowledge to prescribe a safe or useful SSF route for it.
+
+Each initial slice should connect the same chain: normalize the selected PoB facts; identify the player's confirmed current state and missing inputs; match only applicable, patch-scoped build knowledge; rank a concrete goal; and open an exact sourced farm, craft, or progression action when the pack supplies one. Show the source, assumptions, estimate method, and unsupported gaps beside the recommendation. Where the route pack lacks evidence, say what is unknown and keep the imported build usable. Grow this chain by mechanics family and content target, using representative PoB fixtures to expose parser and coverage gaps before calling the feature broadly supported.
+
+The first broad milestone is therefore reliable import plus an explainable, source-backed route for selected build profiles, not automatic expert guidance for every possible build. A future general model can improve match coverage and mechanics interpretation, but must preserve provenance, user confirmation for live state, and explicit unknowns.
+
 ## Wren — user journey, information structure, and language
 
 ### Current implementation slice — PoB damage breakdown
@@ -48,6 +56,15 @@ If SSF Companion combines PoB-derived build facts, player-confirmed current stat
 - **Placement:** Keep the comparison in the existing route-step inspector beside the active and target skill groups.
 - **Interpretation:** Compare a level or quality only when both saved records contain that value for the exactly named gem. Missing values are not matches. This is not an upgrade rating. Higher target levels/quality require reviewed PoE 1 progression data before the planner can give an SSF action.
 - **Acceptance:** Level-only and quality-only changes appear, identical or incomplete records do not produce a false difference, multiple same-name gem facts are not paired ambiguously, and the detail remains readable at the 900px minimum window width.
+
+### Current implementation slice — other skill-group comparison
+
+- **Gap observed:** The ACTIVE-to-target comparison currently reads only the selected main skill group. A PoB's other skill groups can contain additional damage, movement, defense, curses, or trigger setup that the route otherwise omits.
+- **User need:** See what the two saved setups actually contain across their selected skill sets before deciding whether a transition is needed.
+- **Scope:** Compare exact named gems in non-main groups from each selected skill set, including group and gem enabled state, support classification, unclassified gem names, and socketed-in slot when supplied. Show the groups side by side in the existing skill-transition inspector and surface target-only/ACTIVE-only names.
+- **Interpretation:** These remain saved-PoB observations. Do not assign a tactical role, call a difference an upgrade, or claim the gems are socketed on the live character. A newly named target gem requires reviewed PoE 1 acquisition/progression data before the route can give steps; group ordering and display-label-only changes do not create a difference.
+- **Acceptance:** A non-main-only change creates a review step; the inspector shows exact ACTIVE and target groups, including source enabled-state facts; reordered or relabeled identical groups do not create false differences; unknown skill purpose and missing progression guidance remain explicit; the detail fits at the 900px minimum width.
+- **Implementation status:** Implemented. Unit tests cover non-main-only changes, unknown gem classification, new-name data requirements, and label/order-only equality; the Electron workflow checks desktop and 900px inspector layout.
 
 ### Current implementation slice — guide-authored build mechanics
 
