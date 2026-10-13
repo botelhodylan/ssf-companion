@@ -16,7 +16,7 @@ export interface Poe1AcquisitionRoute {
     readonly baseTypes?: readonly string[];
   };
   readonly stage: ProgressionStage;
-  readonly method: "campaign" | "vendor" | "drop" | "divination_card" | "league_mechanic" | "boss" | "atlas";
+  readonly method: "campaign" | "vendor" | "gambling" | "drop" | "divination_card" | "league_mechanic" | "boss" | "atlas";
   readonly title: string;
   readonly steps: readonly string[];
   readonly atlasTreeName?: string;
@@ -26,6 +26,17 @@ export interface Poe1AcquisitionRoute {
   readonly mechanicPlanId?: string;
   /** Optional numeric samples from a cited farming source. These are observations, not drop guarantees. */
   readonly yieldSamples?: readonly Poe1FarmYieldSample[];
+  /** A source-reported chance for one explicitly defined farm attempt. */
+  readonly estimate?: Poe1RouteEstimate;
+  readonly sourceIds: readonly string[];
+}
+
+export interface Poe1RouteEstimate {
+  readonly method: "source_reported";
+  readonly targetOutcome: string;
+  readonly attemptDefinition: string;
+  readonly probability: number;
+  readonly assumptions: readonly string[];
   readonly sourceIds: readonly string[];
 }
 
@@ -119,6 +130,8 @@ export interface Poe1ProgressionPlan {
     readonly className?: string;
     readonly ascendancy?: string;
     readonly mainSkillName?: string;
+    /** Every listed gem must be present in the imported active skill set. */
+    readonly requiredSkillNames?: readonly string[];
   };
   readonly checkpoints: readonly Poe1ProgressionCheckpoint[];
   /** Claims about what this pack actually covers; absent claims mean unknown/uncovered. */
@@ -271,6 +284,7 @@ export interface Poe1RouteKnowledgePlan {
   readonly cautions?: readonly string[];
   readonly packContentVersion?: string;
   readonly farmYieldSamples?: readonly Poe1FarmYieldSample[];
+  readonly routeEstimate?: Poe1RouteEstimate;
   readonly craftEstimate?: Poe1CraftEstimate;
   readonly mechanicPlaybook?: Pick<Poe1MechanicPlan,
     "mechanicId" | "name" | "objective" | "prerequisites" | "setupSteps" | "executionSteps" | "decisionRules" | "stopCondition"
@@ -437,6 +451,26 @@ function parseCraftEstimate(value: unknown, label: string, knownSources: Readonl
   return { ...common, method, successes: Number(estimate.successes), trials: Number(estimate.trials) };
 }
 
+function parseRouteEstimate(value: unknown, label: string, knownSources: ReadonlySet<string>): Poe1RouteEstimate | undefined {
+  if (value === undefined) return undefined;
+  const estimate = record(value, label);
+  if (estimate.method !== "source_reported") throw new Error(`${label}.method must be source_reported.`);
+  if (typeof estimate.probability !== "number" || !Number.isFinite(estimate.probability)
+    || estimate.probability < 0 || estimate.probability > 1) {
+    throw new Error(`${label}.probability must be a number from 0 to 1.`);
+  }
+  const assumptions = textList(estimate.assumptions, `${label}.assumptions`, 20);
+  if (!assumptions.length) throw new Error(`${label}.assumptions must include at least one assumption.`);
+  return {
+    method: "source_reported",
+    targetOutcome: boundedText(estimate.targetOutcome, `${label}.targetOutcome`, 500),
+    attemptDefinition: boundedText(estimate.attemptDefinition, `${label}.attemptDefinition`, 1_000),
+    probability: estimate.probability,
+    assumptions,
+    sourceIds: sourceIds(estimate.sourceIds, `${label}.sourceIds`, knownSources),
+  };
+}
+
 function httpsUrl(value: unknown, label: string): string {
   const text = boundedText(value, label, 2_000);
   let url: URL;
@@ -503,13 +537,17 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id) || planIds.has(id)) throw new Error(`progressionPlans[${index}].id is invalid or duplicated.`);
     planIds.add(id);
     const matchInput = record(input.match, `progressionPlans[${index}].match`);
+    const requiredSkillNames = matchInput.requiredSkillNames === undefined
+      ? []
+      : textList(matchInput.requiredSkillNames, `progressionPlans[${index}].match.requiredSkillNames`, 20);
     const match = {
       ...(matchInput.className === undefined ? {} : { className: boundedText(matchInput.className, `progressionPlans[${index}].match.className`, 100) }),
       ...(matchInput.ascendancy === undefined ? {} : { ascendancy: boundedText(matchInput.ascendancy, `progressionPlans[${index}].match.ascendancy`, 100) }),
       ...(matchInput.mainSkillName === undefined ? {} : { mainSkillName: boundedText(matchInput.mainSkillName, `progressionPlans[${index}].match.mainSkillName`, 160) }),
+      ...(requiredSkillNames.length ? { requiredSkillNames } : {}),
     };
-    if (!match.className && !match.ascendancy && !match.mainSkillName) {
-      throw new Error(`progressionPlans[${index}].match needs a className, ascendancy, or mainSkillName selector.`);
+    if (!match.className && !match.ascendancy && !match.mainSkillName && !requiredSkillNames.length) {
+      throw new Error(`progressionPlans[${index}].match needs a className, ascendancy, mainSkillName, or requiredSkillNames selector.`);
     }
     if (!Array.isArray(input.checkpoints) || input.checkpoints.length === 0 || input.checkpoints.length > 100) {
       throw new Error(`progressionPlans[${index}].checkpoints must contain between 1 and 100 entries.`);
@@ -781,7 +819,7 @@ function parseAcquisitionRoutes(value: unknown, knownSources: ReadonlySet<string
     if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id) || ids.has(id)) throw new Error(`acquisitionRoutes[${index}].id is invalid or duplicated.`);
     ids.add(id);
     const method = input.method;
-    if (!["campaign", "vendor", "drop", "divination_card", "league_mechanic", "boss", "atlas"].includes(String(method))) {
+    if (!["campaign", "vendor", "gambling", "drop", "divination_card", "league_mechanic", "boss", "atlas"].includes(String(method))) {
       throw new Error(`acquisitionRoutes[${index}].method is not supported by the SSF route planner.`);
     }
     const atlasNodeNames = input.atlasNodeNames === undefined ? [] : textList(input.atlasNodeNames, `acquisitionRoutes[${index}].atlasNodeNames`, 60);
@@ -789,6 +827,7 @@ function parseAcquisitionRoutes(value: unknown, knownSources: ReadonlySet<string
       ? undefined
       : parseAtlasTreeShareUrl(boundedText(input.atlasShareUrl, `acquisitionRoutes[${index}].atlasShareUrl`, 16_000)).sourceUrl;
     const yieldSamples = parseYieldSamples(input.yieldSamples, `acquisitionRoutes[${index}].yieldSamples`, knownSources);
+    const estimate = parseRouteEstimate(input.estimate, `acquisitionRoutes[${index}].estimate`, knownSources);
     if ((input.atlasTreeName !== undefined || atlasNodeNames.length > 0) && !atlasShareUrl) {
       throw new Error(`acquisitionRoutes[${index}] must include a validated GGG Atlas share URL when naming an Atlas setup.`);
     }
@@ -804,6 +843,7 @@ function parseAcquisitionRoutes(value: unknown, knownSources: ReadonlySet<string
       ...(atlasShareUrl ? { atlasShareUrl } : {}),
       ...(input.mechanicPlanId === undefined ? {} : { mechanicPlanId: boundedText(input.mechanicPlanId, `acquisitionRoutes[${index}].mechanicPlanId`, 80) }),
       ...(yieldSamples.length ? { yieldSamples } : {}),
+      ...(estimate ? { estimate } : {}),
       sourceIds: sourceIds(input.sourceIds, `acquisitionRoutes[${index}].sourceIds`, knownSources),
     };
   });
@@ -956,10 +996,28 @@ export function progressionPlansForBuild(build: BuildManifest, pack?: Poe1RouteK
   const mainSkillName = build.skills?.mainSkillName
     ?? build.skillSets?.flatMap((set) => set.groups).find((group) => group.isMainSkillGroup)?.mainSkillName;
   const normalize = poe1Provider.normalizeItemIdentity;
+  const activeSkillNames = new Set<string>();
+  if (mainSkillName) activeSkillNames.add(normalize(mainSkillName));
+  const activeGroups = build.skills?.groups.length
+    ? build.skills.groups
+    : build.skillSets?.find((set) => set.isActive)?.groups ?? [];
+  for (const group of activeGroups) {
+    if (group.enabled === false) continue;
+    if (group.mainSkillName) activeSkillNames.add(normalize(group.mainSkillName));
+    const enabledGems = group.gems.filter((gem) => gem.enabled !== false && gem.name);
+    for (const gem of enabledGems) activeSkillNames.add(normalize(gem.name!));
+    if (!group.gems.length) {
+      for (const name of group.supportGemNames) activeSkillNames.add(normalize(name));
+    }
+  }
+  if (!activeGroups.length) {
+    for (const name of build.skills?.supportGemNames ?? []) activeSkillNames.add(normalize(name));
+  }
   const matches = pack.progressionPlans.filter((plan) =>
     (!plan.match.className || normalize(plan.match.className) === normalize(build.className ?? ""))
     && (!plan.match.ascendancy || normalize(plan.match.ascendancy) === normalize(build.ascendancy ?? ""))
-    && (!plan.match.mainSkillName || normalize(plan.match.mainSkillName) === normalize(mainSkillName ?? "")),
+    && (!plan.match.mainSkillName || normalize(plan.match.mainSkillName) === normalize(mainSkillName ?? ""))
+    && (plan.match.requiredSkillNames ?? []).every((name) => activeSkillNames.has(normalize(name))),
   );
   if (matches.length < 2) return matches;
   const specificity = (plan: Poe1ProgressionPlan) => Object.values(plan.match).filter(Boolean).length;

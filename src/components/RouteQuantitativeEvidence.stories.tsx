@@ -9,6 +9,7 @@ const meta = {
     sources: [
       { id: "synthetic-craft", title: "Synthetic craft fixture", url: "https://example.org/synthetic-craft" },
       { id: "synthetic-farm", title: "Synthetic farm fixture", url: "https://example.org/synthetic-farm" },
+      { id: "synthetic-rate", title: "Synthetic source-reported route fixture", url: "https://example.org/synthetic-route-rate" },
     ],
     onOpenSource: () => undefined,
     craftEstimate: {
@@ -62,5 +63,20 @@ export const CalculatedModelFixture: Story = {
       sourceIds: ["synthetic-craft"],
     },
     ownedAttemptBudget: 3,
+  },
+};
+
+export const SourceReportedRouteRateFixture: Story = {
+  args: {
+    farmYieldSamples: [],
+    craftEstimate: undefined,
+    routeEstimate: {
+      method: "source_reported",
+      targetOutcome: "Synthetic target drop; not game data.",
+      attemptDefinition: "One synthetic encounter.",
+      probability: 0.08,
+      assumptions: ["Synthetic rate only.", "Cumulative estimate assumes independent equivalent attempts."],
+      sourceIds: ["synthetic-rate"],
+    },
   },
 };

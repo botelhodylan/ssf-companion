@@ -4,6 +4,9 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add the Path of Chores Luminary 3.29 guide as a partial source-backed progression example. Match it to Scion/Luminary builds with Flame Link enabled in the active skill set, add the guide's level-41 Sceptre-gamble checkpoint, and expose exact SSF routes for Nycta's Lantern and Enmity's Embrace.
+- Add source-reported acquisition chances to route data and calculate a player-budgeted cumulative estimate from equivalent attempts. Keep the cited per-attempt rate and assumptions distinct from craft calculations and sample-backed farm yields.
+- Extend progression selectors to require active imported skill names, and add `gambling` as an explicit acquisition method for guide-reported Sceptre gambles.
 - Add a local Path of Building Community headless-calculation adapter for imported PoB setups. Compare saved setups with the imported skill, PoB engine version, passive-tree version, and calculation date tied to each column; show neutral arithmetic changes and a narrow-screen scroll cue; explain that the current preview does not include the local runtime. Keep build import and route planning available without the engine, and do not treat PoB values as live character state, upgrade judgments, or activity readiness.
 - Keep build import available in the Builds workspace after the first setup, so players can add an ACTIVE, NEXT, or INTERESTED PoB and return directly to its route.
 - Add a bundled, source-linked PoE 3.29 SRS Guardian profile with separate creator-reported 2-Voidstone checkpoint and guide-stated 4-Voidstone conditions. Compare imported ACTIVE PoB level and main-skill support facts; leave boss progress and in-game spectre setup as player checks, without a universal readiness score.
