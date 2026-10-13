@@ -87,7 +87,16 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" });
   await expect(loadRoute).toBeEnabled();
   await loadRoute.click();
-  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 0 activity profiles · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 4 sources");
+  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 1 activity profile · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 4 sources");
+
+  const activityTarget = page.getByLabel("Build this route toward");
+  await activityTarget.selectOption("optional-level-17-rf-start");
+  const readiness = page.getByRole("region", { name: "Guide activity checks" });
+  await expect(readiness).toContainText("Optional level-17 Righteous Fire start");
+  await expect(readiness).toContainText("Not assessed");
+  await expect(readiness).toContainText("No saved ACTIVE PoB calculation snapshot is available");
+  await expect(readiness).toContainText("Confirm the uncapped Fire Resistance regeneration mastery");
+  await expect(readiness).toContainText("The main guide route starts RF around level 30");
 
   const mechanics = page.locator(".route-mechanics-panel");
   await expect(mechanics).toContainText("How this build works");

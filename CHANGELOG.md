@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a source-backed optional level-17 Righteous Fire Chieftain switch profile. Compare PoB's uncapped total Fire Resistance with Pohx's 120% FAQ condition, show the required Fire Mastery and in-game sustain as player checks, and link a below threshold to the exact RF sustain checkpoint. Keep the usual level-30 guide route and distinguish these conditions from overall readiness.
 - Add a source-linked mechanics profile to the exact Pohx Righteous Fire Chieftain route, explaining its density-driven clear and Fire Trap bossing role, recovery and map-mod cautions, and execution pattern. Keep these guide claims distinct from ACTIVE build analysis and readiness.
 - Let players choose one guide-backed activity target for the selected build and route variant. Remember the choice locally, focus the profile evidence, and prioritize only its below checks and exact linked SSF routes; keep missing evidence and unsupported corrections explicit.
 - Add a source-linked “How this build works” profile to exact matched guide plans, beginning with the Thy SRS Guardian's offense, defense, and execution model. Keep guide explanations separate from ACTIVE character facts and withhold them when a route-plan variant is unselected.

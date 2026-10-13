@@ -163,6 +163,7 @@ export interface Poe1BuildMechanicsStatement {
 }
 
 export type Poe1ReadinessActivity =
+  | "campaign_transition"
   | "yellow_maps"
   | "red_maps"
   | "t16_farming"
@@ -352,7 +353,7 @@ const MAX_YIELD_SAMPLES = 20;
 const MAX_QUANTITATIVE_VALUE = 1_000_000_000;
 const VALID_ROUTE_COVERAGE_DOMAINS = new Set<string>(POE1_ROUTE_COVERAGE_DOMAINS);
 const VALID_READINESS_ACTIVITIES = new Set<Poe1ReadinessActivity>([
-  "yellow_maps", "red_maps", "t16_farming", "pinnacle_boss", "uber_boss", "valdo_maps", "nightmare_maps", "farm_strategy", "other",
+  "campaign_transition", "yellow_maps", "red_maps", "t16_farming", "pinnacle_boss", "uber_boss", "valdo_maps", "nightmare_maps", "farm_strategy", "other",
 ]);
 
 type UnknownRecord = Record<string, unknown>;
@@ -778,14 +779,14 @@ function parseReadinessProfiles(
         }
       }
       const minimumAllowed = type === "main_skill_support_quality_at_least" ? 0
-        : type === "pob_metric_at_least" ? metricDefinition?.key.endsWith("Resistance") ? -1000 : 0
+        : type === "pob_metric_at_least" ? metricDefinition?.group === "Resistances" ? -1000 : 0
           : type === "pob_damage_entry_at_least" ? 0
           : 1;
       const maximum = type === "character_level_at_least" ? 100
         : type === "main_skill_support_count_at_least" ? 10
           : type === "main_skill_support_quality_at_least" ? 100
             : type === "pob_metric_at_least" ? metricDefinition?.unit === "percent"
-              ? metricDefinition.key.endsWith("Resistance") ? 1000 : 100
+              ? metricDefinition.group === "Resistances" ? 1000 : 100
               : 1_000_000_000_000
             : type === "pob_damage_entry_at_least" ? 1_000_000_000_000
               : undefined;

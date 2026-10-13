@@ -13,6 +13,7 @@ const STATUS_LABELS: Readonly<Record<ReadinessCheckStatus, string>> = {
 };
 
 const ACTIVITY_LABELS: Readonly<Record<ReadinessProfileAssessment["activity"], string>> = {
+  campaign_transition: "Campaign transition",
   yellow_maps: "Yellow maps",
   red_maps: "Red maps",
   t16_farming: "Tier 16 farming",

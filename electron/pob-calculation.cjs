@@ -15,7 +15,7 @@ const MAX_DAMAGE_ENTRY_TEXT_LENGTH = 160;
 const METRIC_KEYS = new Set([
   "hitDps", "combinedDps", "damageOverTimeDps", "life", "energyShield", "mana", "effectiveHitPool",
   "physicalMaximumHit", "fireMaximumHit", "coldMaximumHit", "lightningMaximumHit", "chaosMaximumHit",
-  "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance",
+  "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
   "coldResistance", "lightningResistance", "chaosResistance",
 ]);
 
