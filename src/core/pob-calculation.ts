@@ -1,0 +1,84 @@
+/** Compact calculations produced by Path of Building Community for an imported setup. */
+export const POB_CALCULATED_METRICS = [
+  "hitDps", "combinedDps", "damageOverTimeDps", "life", "energyShield", "mana", "effectiveHitPool",
+  "physicalMaximumHit", "fireMaximumHit", "coldMaximumHit", "lightningMaximumHit", "chaosMaximumHit",
+  "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance",
+  "coldResistance", "lightningResistance", "chaosResistance",
+] as const;
+
+export type PobCalculatedMetric = (typeof POB_CALCULATED_METRICS)[number];
+
+export interface PobCalculationSnapshot {
+  readonly schemaVersion: 1;
+  readonly engine: "Path of Building Community";
+  readonly engineVersion: string;
+  /** PoB's latest available passive-tree version; not a claim about every game-data patch. */
+  readonly treeDataVersion?: string;
+  readonly calculatedAt: string;
+  readonly scope: "imported_pob_configuration";
+  readonly metrics: Partial<Record<PobCalculatedMetric, number>>;
+}
+
+export type PobCalculationUnavailableReason =
+  | "engine_not_configured"
+  | "engine_version_unsupported"
+  | "invalid_build_input"
+  | "engine_timeout"
+  | "engine_failed";
+
+export type PobCalculationResult =
+  | { readonly status: "ready"; readonly snapshot: PobCalculationSnapshot }
+  | { readonly status: "unavailable"; readonly reason: PobCalculationUnavailableReason };
+
+export interface PobMetricDefinition {
+  readonly key: PobCalculatedMetric;
+  readonly label: string;
+  readonly group: "Damage" | "Defenses" | "Resistances";
+  readonly unit?: "dps" | "percent";
+}
+
+export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
+  { key: "hitDps", label: "Hit DPS", group: "Damage", unit: "dps" },
+  { key: "combinedDps", label: "Combined DPS", group: "Damage", unit: "dps" },
+  { key: "damageOverTimeDps", label: "Damage over time DPS", group: "Damage", unit: "dps" },
+  { key: "life", label: "Life", group: "Defenses" },
+  { key: "energyShield", label: "Energy shield", group: "Defenses" },
+  { key: "mana", label: "Mana", group: "Defenses" },
+  { key: "effectiveHitPool", label: "Effective hit pool", group: "Defenses" },
+  { key: "physicalMaximumHit", label: "Physical maximum hit", group: "Defenses" },
+  { key: "fireMaximumHit", label: "Fire maximum hit", group: "Defenses" },
+  { key: "coldMaximumHit", label: "Cold maximum hit", group: "Defenses" },
+  { key: "lightningMaximumHit", label: "Lightning maximum hit", group: "Defenses" },
+  { key: "chaosMaximumHit", label: "Chaos maximum hit", group: "Defenses" },
+  { key: "armour", label: "Armour", group: "Defenses" },
+  { key: "evasion", label: "Evasion", group: "Defenses" },
+  { key: "blockChance", label: "Block chance", group: "Defenses", unit: "percent" },
+  { key: "spellBlockChance", label: "Spell block chance", group: "Defenses", unit: "percent" },
+  { key: "spellSuppressionChance", label: "Spell suppression chance", group: "Defenses", unit: "percent" },
+  { key: "fireResistance", label: "Fire resistance", group: "Resistances", unit: "percent" },
+  { key: "coldResistance", label: "Cold resistance", group: "Resistances", unit: "percent" },
+  { key: "lightningResistance", label: "Lightning resistance", group: "Resistances", unit: "percent" },
+  { key: "chaosResistance", label: "Chaos resistance", group: "Resistances", unit: "percent" },
+];
+
+export function formatPobMetric(value: number, definition: PobMetricDefinition): string {
+  const formatted = new Intl.NumberFormat("en", {
+    maximumFractionDigits: definition.unit === "dps" ? 1 : 0,
+  }).format(value);
+  return definition.unit === "percent" ? `${formatted}%` : formatted;
+}
+
+export function describePobCalculationUnavailable(reason: PobCalculationUnavailableReason): string {
+  switch (reason) {
+    case "engine_not_configured":
+      return "The current preview does not include the local Path of Building runtime, so calculations are unavailable. Imported build facts and route planning remain available.";
+    case "engine_version_unsupported":
+      return "The configured local Path of Building version is not supported. Imported build facts remain available.";
+    case "invalid_build_input":
+      return "This import could not be decoded for local Path of Building calculations. Imported build facts remain available.";
+    case "engine_timeout":
+      return "Local Path of Building calculations timed out. Imported build facts remain available.";
+    case "engine_failed":
+      return "Local Path of Building calculations did not return supported summary metrics. Imported build facts remain available.";
+  }
+}

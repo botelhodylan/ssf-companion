@@ -68,6 +68,9 @@ jobs:
             test-results/**/current-character-route.png
             test-results/**/first-run-900.png
             test-results/**/route-selected-900.png
+            test-results/**/pob-calculation-panel-desktop.png
+            test-results/**/pob-calculation-panel-900px.png
+            test-results/**/pob-calculation-panel-900px-focused.png
           if-no-files-found: ignore
       - name: Save Playwright diagnostics on failure
         if: failure()

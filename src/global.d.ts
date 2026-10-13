@@ -1,9 +1,12 @@
 export {};
 
+import type { PobCalculationResult } from "./core/pob-calculation";
+
 declare global {
   interface Window {
     ssfDesktop?: {
       getAppVersion: () => Promise<string>;
+      calculatePobBuild: (input: string) => Promise<PobCalculationResult>;
       openBuildFile: () => Promise<{ name: string; content: string } | null>;
       openPassiveTreeDataFile: () => Promise<{ name: string; content: string } | null>;
       openAtlasTreeFile: () => Promise<{ name: string; content: string } | null>;

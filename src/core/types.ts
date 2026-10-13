@@ -6,6 +6,8 @@
  * provider and must not leak PoE 1 item or progression assumptions into it.
  */
 
+import type { PobCalculationSnapshot, PobCalculationUnavailableReason } from "./pob-calculation";
+
 export type GameId = "poe1";
 
 export type BuildRole = "ACTIVE" | "NEXT" | "INTERESTED";
@@ -178,6 +180,10 @@ export interface BuildManifest {
   readonly passiveAllocationCount?: number;
   /** Named passive specs from the export; this does not rank or simulate nodes. */
   readonly passiveSpecs?: readonly PassiveSpecFact[];
+  /** Local calculation failure provenance when a supported PoB snapshot could not be produced. */
+  readonly calculationUnavailableReason?: PobCalculationUnavailableReason;
+  /** Compact output from the local PoB engine, when available for this import. */
+  readonly calculationSnapshot?: PobCalculationSnapshot;
   readonly parseWarnings?: readonly string[];
   readonly confidence?: BuildManifestConfidence;
   readonly itemGoals: readonly ItemGoal[];

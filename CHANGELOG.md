@@ -4,6 +4,8 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a local Path of Building Community headless-calculation adapter for imported PoB setups. Compare saved setups with the imported skill, PoB engine version, passive-tree version, and calculation date tied to each column; show neutral arithmetic changes and a narrow-screen scroll cue; explain that the current preview does not include the local runtime. Keep build import and route planning available without the engine, and do not treat PoB values as live character state, upgrade judgments, or activity readiness.
+- Keep build import available in the Builds workspace after the first setup, so players can add an ACTIVE, NEXT, or INTERESTED PoB and return directly to its route.
 - Add a bundled, source-linked PoE 3.29 SRS Guardian profile with separate creator-reported 2-Voidstone checkpoint and guide-stated 4-Voidstone conditions. Compare imported ACTIVE PoB level and main-skill support facts; leave boss progress and in-game spectre setup as player checks, without a universal readiness score.
 - Add patch-versioned route-pack activity profiles with validated source citations, supported PoB comparison checks, explicit unassessed/manual states, and a reusable Storybook panel.
 - Use an exact target item or base already recorded in the selected ACTIVE build to mark the matching acquisition goal as aligned, while keeping saved build data distinct from live gear and modifier-value judgments.
