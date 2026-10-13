@@ -19,6 +19,13 @@ import {
   X,
 } from "lucide-react";
 import type { BuildManifest, BuildRole, EquippedItemFact, EquipmentItemDetailFacts, ItemGoal, ProgressionStage } from "./core/types";
+import {
+  buildWithGoalPreferences,
+  reviewBuildGoals,
+  updateBuildGoalPreference,
+  type BuildGoalPreference,
+  type BuildGoalPriority,
+} from "./core/build-goal-preferences";
 import { normalizeBuildInput } from "./core/build-import";
 import { buildProgressionRoute, POE1_ROUTE_RULES_VERSION } from "./core/progression-route";
 import { diagnoseProgressionRoute } from "./core/route-diagnosis";
@@ -54,6 +61,7 @@ import { AtlasTreesPage } from "./components/AtlasTreesPage";
 import { ExplanationPanel } from "./components/ExplanationPanel";
 import { RouteExamplePreview } from "./components/RouteExamplePreview";
 import { RouteDiagnosisSummary, ROUTE_DIAGNOSIS_STATUS_LABELS } from "./components/RouteDiagnosisSummary";
+import { BuildGoalReview } from "./components/BuildGoalReview";
 import { ProgressionPlanSelection } from "./components/ProgressionPlanSelection";
 import { ROUTE_EVIDENCE_SOURCE_LABELS, ROUTE_STATUS_EXPLANATIONS, ROUTE_STATUS_LABELS, ROUTE_STEP_LABELS } from "./components/route-labels";
 import { SAMPLE_PROGRESSION_ROUTE } from "./core/sample-route";
@@ -110,6 +118,7 @@ const STORAGE = {
   characters: "ssf-companion:characters:v1",
   builds: "ssf-companion:builds:v1",
   goals: "ssf-companion:goals:v1",
+  buildGoalPreferences: "ssf-companion:build-goal-preferences:v1",
   passiveSpecLevels: "ssf-companion:passive-spec-levels:v1",
   leagueId: "ssf-companion:selected-league:v1",
   characterId: "ssf-companion:selected-character:v1",
@@ -274,6 +283,7 @@ export default function App() {
   const [characters, setCharacters] = useStoredValue<StoredCharacter[]>(STORAGE.characters, []);
   const [savedBuilds, setSavedBuilds] = useStoredValue<StoredBuild[]>(STORAGE.builds, []);
   const [savedGoals, setSavedGoals] = useStoredValue<StoredGoal[]>(STORAGE.goals, []);
+  const [buildGoalPreferences, setBuildGoalPreferences] = useStoredValue<BuildGoalPreference[]>(STORAGE.buildGoalPreferences, []);
   const [savedPassiveSpecLevels, setSavedPassiveSpecLevels] = useStoredValue<StoredPassiveSpecLevel[]>(STORAGE.passiveSpecLevels, []);
   const [selectedLeagueId, setSelectedLeagueId] = useStoredValue<string>(STORAGE.leagueId, "");
   const [selectedCharacterId, setSelectedCharacterId] = useStoredValue<string>(STORAGE.characterId, "");
@@ -422,6 +432,16 @@ export default function App() {
     : passiveTreeVersionOptions[0] ?? "";
   const roleBuilds = visibleBuilds.filter((build) => build.role === roleTab);
   const selectedBuild = roleBuilds.find((build) => build.id === selectedBuildId) ?? roleBuilds[0];
+  const selectedBuildGoalReview = useMemo(() => selectedBuild
+    ? reviewBuildGoals(
+        selectedBuild,
+        savedGoals.filter((entry) => entry.buildId === selectedBuild.id).map((entry) => entry.goal),
+        buildGoalPreferences,
+      )
+    : [], [selectedBuild, savedGoals, buildGoalPreferences]);
+  const selectedBuildWithGoalPreferences = useMemo(() => selectedBuild
+    ? buildWithGoalPreferences(selectedBuild, selectedBuildGoalReview)
+    : undefined, [selectedBuild, selectedBuildGoalReview]);
   const routePlanCandidates = selectedBuild && routeKnowledgePack
     ? progressionPlansForBuild(selectedBuild, routeKnowledgePack)
     : [];
@@ -445,7 +465,7 @@ export default function App() {
     ?? (sampleMode ? selectedBuild?.progressionStage : progressionStageConfirmed ? progressionOverride : undefined);
 
   const progressionRoute = useMemo(() => {
-    if (!selectedBuild) return undefined;
+    if (!selectedBuildWithGoalPreferences) return undefined;
     const currentLevel = selectedCharacter?.level ?? sessionCurrentLevel;
     const source = selectedCharacter || progressionStageConfirmed || sessionCurrentLevel !== undefined
       ? "manual"
@@ -455,7 +475,7 @@ export default function App() {
     const stage = routeStage ?? "unknown";
     const snapshotVersion = "local-" + (selectedCharacter?.id ?? (sampleMode ? "example" : "session")) + "-" + stage + "-level-" + (currentLevel ?? "unknown");
     return buildProgressionRoute({
-      build: selectedBuild,
+      build: selectedBuildWithGoalPreferences,
       currentBuild: visibleBuilds.find((build) => build.role === "ACTIVE"),
       stash: selectedLeagueStash,
       passiveTreeData,
@@ -478,13 +498,12 @@ export default function App() {
         } : {}),
       },
     });
-  }, [selectedBuild, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, selectedRoutePlanId, savedPassiveSpecLevels]);
+  }, [selectedBuildWithGoalPreferences, visibleBuilds, selectedCharacter, selectedLeagueStash, selectedLeagueAtlasProgress, progressionStageConfirmed, sampleMode, routeStage, sessionCurrentLevel, passiveTreeData, routeKnowledgePack, selectedRoutePlanId, savedPassiveSpecLevels]);
   const exampleProgressionRoute = SAMPLE_PROGRESSION_ROUTE;
   const visibleProgressionRoute = sampleMode ? undefined : progressionRoute;
-  const routeDiagnosis = visibleProgressionRoute ? diagnoseProgressionRoute(visibleProgressionRoute, [
-    ...(selectedBuild?.itemGoals ?? []),
-    ...savedGoals.filter((entry) => entry.buildId === selectedBuild?.id).map((entry) => entry.goal),
-  ]) : undefined;
+  const routeDiagnosis = visibleProgressionRoute
+    ? diagnoseProgressionRoute(visibleProgressionRoute, selectedBuildWithGoalPreferences?.itemGoals ?? [])
+    : undefined;
   const routeDiagnosisGuideEvidence = routeDiagnosis?.focusStep?.evidence.find((evidence) => evidence.source === "route_knowledge_pack");
   const routeDiagnosisPatchSeparator = routeDiagnosisGuideEvidence?.version.lastIndexOf("@");
   const routeDiagnosisDeclaredPatch = routeDiagnosisGuideEvidence && routeDiagnosisPatchSeparator !== undefined && routeDiagnosisPatchSeparator >= 0
@@ -564,13 +583,14 @@ export default function App() {
     };
   }, [visibleProgressionRoute, selectedRouteStepId]);
 
-  const buildsForScoring = useMemo(() => visibleBuilds.map((build) => ({
-    ...build,
-    itemGoals: [
-      ...build.itemGoals,
-      ...savedGoals.filter((entry) => entry.buildId === build.id).map((entry) => entry.goal),
-    ],
-  })), [visibleBuilds, savedGoals]);
+  const buildsForScoring = useMemo(() => visibleBuilds.map((build) => {
+    const reviewedGoals = reviewBuildGoals(
+      build,
+      savedGoals.filter((entry) => entry.buildId === build.id).map((entry) => entry.goal),
+      buildGoalPreferences,
+    );
+    return buildWithGoalPreferences(build, reviewedGoals);
+  }), [visibleBuilds, savedGoals, buildGoalPreferences]);
 
   const candidates = useMemo(() => goalsForBuilds(buildsForScoring, sampleMode).map((candidate) => {
     if (!selectedLeagueStash) return candidate;
@@ -1301,6 +1321,14 @@ export default function App() {
     notify(`${candidate.name} added as a goal for ${selectedBuild.name}.`);
   }
 
+  function updateSelectedBuildGoalPreference(
+    goalId: string,
+    patch: { readonly includeInRoute?: boolean; readonly priority?: BuildGoalPriority | null },
+  ) {
+    if (!selectedBuild) return;
+    setBuildGoalPreferences((previous) => updateBuildGoalPreference(previous, selectedBuild.id, goalId, patch));
+  }
+
   function saveCurrentBuildToCharacter() {
     if (!selectedCharacter || !selectedLeague) {
       notify("Choose a league first, then create or select a character to save this build.");
@@ -1950,6 +1978,14 @@ export default function App() {
                   setRouteSelectionAnnouncement("Route step details opened.");
                   document.getElementById(`route-step-${step.id}`)?.focus();
                 }}
+              />
+            )}
+
+            {selectedBuild && (
+              <BuildGoalReview
+                goals={selectedBuildGoalReview}
+                onIncludeChange={(goalId, included) => updateSelectedBuildGoalPreference(goalId, { includeInRoute: included })}
+                onPriorityChange={(goalId, priority) => updateSelectedBuildGoalPreference(goalId, { priority: priority ?? null })}
               />
             )}
 

@@ -532,3 +532,46 @@ test("equally matched route variants require a local, pack-version-scoped choice
   await expect(routeSteps).not.toContainText("Low-life Atlas strategy");
   await expect(coverage).toContainText("Choose a guide path");
 });
+
+test("lets a player reprioritize and set aside a goal without changing its imported build facts", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.locator("#build-import").fill(syntheticBuild);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByRole("radio", { name: /ACTIVE/ }).check();
+  await review.getByRole("button", { name: "Use ACTIVE this session" }).click();
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+
+  await page.getByTestId("route-pack-input").setInputFiles({
+    name: "goal-review-route-pack.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(routePack)),
+  });
+
+  const goals = page.locator(".route-goal-review");
+  await expect(goals.locator("summary")).toContainText("1 in route");
+  await goals.locator("summary").click();
+  const priority = goals.getByRole("combobox", { name: "Torturer's Mask route and loot priority" });
+  await priority.selectOption("5");
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.screenshot({ path: testInfo.outputPath("build-goal-review-wide.png") });
+  await page.setViewportSize({ width: 900, height: 800 });
+  await expect(priority).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await page.screenshot({ path: testInfo.outputPath("build-goal-review-900px.png") });
+  await page.locator("#route-stage-select").selectOption("atlas");
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  await expect(diagnosis.locator(".route-diagnosis-reason")).toContainText("priority 5 build goal");
+  await expect(page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toBeVisible();
+
+  await goals.getByRole("checkbox", { name: "Include Torturer's Mask in route and loot priorities" }).uncheck();
+  await expect(goals.locator("summary")).toContainText("0 in route · 1 set aside");
+  await expect(page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ssf-companion:build-goal-preferences:v1") ?? "[]")))
+    .toEqual([expect.objectContaining({ buildId: expect.any(String), goalId: expect.any(String), includeInRoute: false, priority: 5 })]);
+
+  await goals.getByRole("checkbox", { name: "Include Torturer's Mask in route and loot priorities" }).check();
+  await expect(page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toBeVisible();
+  await priority.selectOption("default");
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ssf-companion:build-goal-preferences:v1") ?? "[]"))).toEqual([]);
+});

@@ -19,7 +19,7 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 
 1. The player selects a target build and optionally supplies current character, stash, Atlas, and route-guide context.
 2. SSF Companion builds the deterministic route from those facts.
-3. A central **Next route step** panel selects the next available cited action. A matching route-pack checkpoint marked next takes precedence; otherwise, cited crafting or farming steps are ordered by the target's existing goal priority, with route order as the stable tie-breaker. The rationale names the selected goal and stored priority.
+3. A central **Next route step** panel selects the next available cited action. A matching route-pack checkpoint marked next takes precedence; otherwise, cited crafting or farming steps are ordered by the target's effective goal priority, with route order as the stable tie-breaker. The rationale names the selected goal and its build-default or player-set priority.
 4. If no cited action is ready, the panel identifies the highest-priority unresolved goal and says whether personal data, guide data, or both are needed. If a goal has no matching cited route, it says so directly.
 5. The player opens the selected step to review its full instructions, sources, patch scope, confidence, and prerequisites in the existing route details.
 
@@ -32,6 +32,9 @@ The target build is the player's chosen PoB. An `ACTIVE` PoB, when supplied, is 
 - Do not present an unavailable route as zero progress, a completed build, or a farming recommendation.
 - Do not estimate build value, expected outcome, probability, or time. This is route focus, not an optimizer.
 - Selection must be deterministic: next cited progression checkpoint first; then goal priority descending; then existing route order; stable step ID as final tie-breaker.
+- Goal priority and relevance can be overridden per build as local player annotations. Excluded goals do not create route steps or contribute loot relevance for that build; they do not affect another build.
+- Player-pinned loot goals join the same route goal set. They receive only exact matching knowledge-pack facts; otherwise the existing uncovered state remains.
+- Imported manifests stay unchanged, and a target PoB item still does not prove the player's current gear or that the item is an upgrade.
 
 ## Screen behavior
 

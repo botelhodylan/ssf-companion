@@ -886,6 +886,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-diagnosis-state-empty { border-color: var(--border); color: var(--muted); background: var(--surface); }
 .route-diagnosis-open { min-height: 42px; padding: 0 12px; white-space: nowrap; }
 .route-diagnosis-open svg { margin-left: 4px; }
+.route-goal-review { max-width: 1120px; margin-top: 12px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.route-goal-review > summary { display: flex; align-items: center; gap: 8px; min-height: 42px; color: var(--text); cursor: pointer; list-style: none; font-size: var(--type-supporting); font-weight: 650; }
+.route-goal-review > summary::-webkit-details-marker { display: none; }
+.route-goal-review > summary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; border-radius: var(--radius-sm); }
+.route-goal-review > summary > svg:first-child { flex: 0 0 auto; color: var(--gold); }
+.route-goal-review-count { margin-left: auto; color: var(--muted); font-size: var(--type-label); font-weight: 500; text-align: right; }
+.route-goal-review-chevron { flex: 0 0 auto; color: var(--muted); transition: transform 140ms ease; }
+.route-goal-review[open] .route-goal-review-chevron { transform: rotate(180deg); }
+.route-goal-review-content { display: grid; gap: 10px; padding: 0 0 14px; }
+.route-goal-review-note, .route-goal-review-empty { max-width: 76ch; margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.5; }
+.route-goal-review-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
+.route-goal-review-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(205px, 250px); align-items: center; gap: 16px; padding: 11px 0; border-top: 1px solid var(--border); }
+.route-goal-review-row.is-set-aside .route-goal-review-copy > strong { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
+.route-goal-review-include { display: flex; align-items: flex-start; gap: 10px; min-width: 0; cursor: pointer; }
+.route-goal-review-include > input { flex: 0 0 auto; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--gold-bright); }
+.route-goal-review-copy { display: grid; gap: 3px; min-width: 0; }
+.route-goal-review-copy > strong { color: var(--text); font-size: var(--type-supporting); font-weight: 650; overflow-wrap: anywhere; }
+.route-goal-review-copy > span { color: var(--muted); font-size: var(--type-label); line-height: 1.4; overflow-wrap: anywhere; }
+.route-goal-review-copy > .route-goal-review-why { color: var(--dim); }
+.route-goal-review-priority { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: var(--type-label); }
+.route-goal-review-priority > select { width: 100%; min-height: 42px; padding: 0 10px; border: 1px solid var(--border-bright); border-radius: var(--radius-sm); color: var(--text); background: var(--surface); font: 500 var(--type-supporting)/1.35 var(--ui); }
+.route-goal-review-priority > select:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
 .route-coverage { max-width: 1120px; margin-top: 14px; padding: 14px 0 4px; border-top: 1px solid var(--border); }
 .route-coverage-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 34px; color: var(--text); cursor: pointer; list-style: none; }
 .route-coverage-details > summary::-webkit-details-marker { display: none; }
@@ -1156,6 +1178,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 @media (max-width: 1050px) {
   .route-context-card { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 16px; }
   .route-diagnosis-summary { gap: 14px; padding: 13px 12px; }
+  .route-goal-review-row { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .route-goal-review-priority { padding-left: 28px; }
   .route-plan-choice { padding: 12px; }
   .route-step-card { grid-template-columns: 32px minmax(0, 1fr) 13px; }
   .route-step-card > .route-step-status-group { grid-column: 2; justify-self: start; }
