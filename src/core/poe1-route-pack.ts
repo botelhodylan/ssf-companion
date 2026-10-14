@@ -17,6 +17,8 @@ export interface Poe1AcquisitionRoute {
     readonly baseTypes?: readonly string[];
     /** Exact skill-gem names; kept separate from equipment and crafting item identity. */
     readonly gemNames?: readonly string[];
+    /** Apply a conditional vendor-stock check to a target-only gem of any name. */
+    readonly anyGem?: boolean;
   };
   readonly stage: ProgressionStage;
   readonly method: "campaign" | "vendor" | "gambling" | "drop" | "divination_card" | "league_mechanic" | "boss" | "atlas";
@@ -480,6 +482,18 @@ function exactMatch(value: unknown, label: string): Poe1AcquisitionRoute["match"
     ...(baseTypes.length ? { baseTypes } : {}),
     ...(gemNames.length ? { gemNames } : {}),
   };
+}
+
+function acquisitionRouteMatch(value: unknown, label: string): Poe1AcquisitionRoute["match"] {
+  const match = record(value, label);
+  if (match.anyGem !== undefined) {
+    if (match.anyGem !== true) throw new Error(`${label}.anyGem must be true when provided.`);
+    if (match.itemNames !== undefined || match.baseTypes !== undefined || match.gemNames !== undefined) {
+      throw new Error(`${label}.anyGem cannot be combined with exact item, base, or gem matches.`);
+    }
+    return { anyGem: true };
+  }
+  return exactMatch(value, label);
 }
 
 function stage(value: unknown, label: string): ProgressionStage {
@@ -1317,16 +1331,24 @@ function parseAcquisitionRoutes(value: unknown, knownSources: ReadonlySet<string
       : parseAtlasTreeShareUrl(boundedText(input.atlasShareUrl, `acquisitionRoutes[${index}].atlasShareUrl`, 16_000)).sourceUrl;
     const yieldSamples = parseYieldSamples(input.yieldSamples, `acquisitionRoutes[${index}].yieldSamples`, knownSources);
     const estimate = parseRouteEstimate(input.estimate, `acquisitionRoutes[${index}].estimate`, knownSources);
+    const match = acquisitionRouteMatch(input.match, `acquisitionRoutes[${index}].match`);
+    const appliesWhen = input.appliesWhen === undefined ? undefined : boundedText(input.appliesWhen, `acquisitionRoutes[${index}].appliesWhen`, 1_000);
+    if (match.anyGem && method !== "vendor") {
+      throw new Error(`acquisitionRoutes[${index}].match.anyGem is supported only for conditional vendor-stock checks.`);
+    }
+    if (match.anyGem && !appliesWhen) {
+      throw new Error(`acquisitionRoutes[${index}].appliesWhen is required when match.anyGem is true.`);
+    }
     if ((input.atlasTreeName !== undefined || atlasNodeNames.length > 0) && !atlasShareUrl) {
       throw new Error(`acquisitionRoutes[${index}] must include a validated GGG Atlas share URL when naming an Atlas setup.`);
     }
     return {
       id,
-      match: exactMatch(input.match, `acquisitionRoutes[${index}].match`),
+      match,
       stage: stage(input.stage, `acquisitionRoutes[${index}].stage`),
       method: method as Poe1AcquisitionRoute["method"],
       title: boundedText(input.title, `acquisitionRoutes[${index}].title`, 200),
-      ...(input.appliesWhen === undefined ? {} : { appliesWhen: boundedText(input.appliesWhen, `acquisitionRoutes[${index}].appliesWhen`, 1_000) }),
+      ...(appliesWhen ? { appliesWhen } : {}),
       steps: textList(input.steps, `acquisitionRoutes[${index}].steps`, MAX_STEPS),
       ...(input.atlasTreeName === undefined ? {} : { atlasTreeName: boundedText(input.atlasTreeName, `acquisitionRoutes[${index}].atlasTreeName`, 160) }),
       ...(atlasNodeNames.length ? { atlasNodeNames } : {}),
@@ -1476,7 +1498,8 @@ export function acquisitionRoutesForGemName(gemName: string, pack?: Poe1RouteKno
   if (!pack || !gemName.trim()) return [];
   const target = poe1Provider.normalizeItemIdentity(gemName);
   return pack.acquisitionRoutes.filter((route) =>
-    (route.match.gemNames ?? []).some((candidate) => poe1Provider.normalizeItemIdentity(candidate) === target),
+    route.match.anyGem === true
+      || (route.match.gemNames ?? []).some((candidate) => poe1Provider.normalizeItemIdentity(candidate) === target),
   );
 }
 

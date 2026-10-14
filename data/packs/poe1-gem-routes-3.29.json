@@ -28,6 +28,24 @@
       "title": "Ruthless mode gem vendor — PoE Wiki",
       "url": "https://www.poewiki.net/wiki/Ruthless_mode",
       "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "lilly-roth",
+      "title": "Lilly Roth — PoE Wiki",
+      "url": "https://www.poewiki.net/wiki/Lilly_Roth",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "quest-rewards",
+      "title": "Quest Rewards — PoE Wiki",
+      "url": "https://www.poewiki.net/wiki/Quest_Rewards",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "drop-only-gems",
+      "title": "List of drop-only gems — PoE Wiki",
+      "url": "https://www.poewiki.net/wiki/List_of_drop-only_gems",
+      "checkedOn": "2026-10-14"
     }
   ],
   "acquisitionRoutes": [
@@ -44,6 +62,20 @@
         "Visit Siosa in the Library and buy Spark; his stock includes completed quest-reward gems across classes. Bring currency in your inventory because the Library does not provide access to stash currency."
       ],
       "sourceIds": ["spark-vendor-rewards", "siosa-vendor", "a-fixture-of-fate", "ruthless-mode-gem-vendor"]
+    },
+    {
+      "id": "lilly-drop-enabled-gem-check",
+      "match": { "anyGem": true },
+      "stage": "campaign",
+      "method": "vendor",
+      "title": "Check Lilly Roth's Act 6 gem stock",
+      "appliesWhen": "Standard (non-Ruthless) PoE 1. This is a shop-stock check, not a claim that this exact gem is sold: Lilly's post-Act 6 quest stock covers unleveled drop-enabled gems. Drop-only, vendor-recipe-only, Vaal, and transfigured gems need another route. Buy only if the exact target gem appears in stock; gem-leveling and quality progression are not covered.",
+      "steps": [
+        "Complete Fallen from Grace in Act 6 to unlock Lilly Roth's gem shop.",
+        "Check the shop for the exact target gem. Lilly's listed stock covers unleveled drop-enabled gems; special or drop-only variants can require a different source.",
+        "If the exact gem is listed, buy it. If it is absent, this candidate route does not apply and another acquisition route is needed."
+      ],
+      "sourceIds": ["lilly-roth", "quest-rewards", "drop-only-gems", "ruthless-mode-gem-vendor"]
     }
   ],
   "craftPlans": [],

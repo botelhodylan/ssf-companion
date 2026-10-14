@@ -53,7 +53,12 @@ function citedStep(overrides: Partial<ProgressionRouteStep> = {}): ProgressionRo
   });
 }
 
-function gemRouteStep(gemName: string, id: string, order: number): ProgressionRouteStep {
+function gemRouteStep(
+  gemName: string,
+  id: string,
+  order: number,
+  matchScope?: "generic_vendor_stock_check",
+): ProgressionRouteStep {
   return makeStep({
     id,
     order,
@@ -65,12 +70,13 @@ function gemRouteStep(gemName: string, id: string, order: number): ProgressionRo
     skillGemAcquisition: {
       gemName,
       routeId: id,
+      ...(matchScope ? { matchScope } : {}),
       stage: "campaign",
       method: "vendor",
       title: `Review the ${gemName} vendor route.`,
       steps: [`Check whether ${gemName} is already available.`],
     },
-    evidence: [{ source: "route_knowledge_pack", version: "gem-routes@3.29", title: `${gemName} route`, detail: "Exact cited gem route." }],
+    evidence: [{ source: "route_knowledge_pack", version: "gem-routes@3.29", title: `${gemName} route`, detail: "Cited gem route option." }],
   });
 }
 
@@ -446,7 +452,7 @@ describe("build-aware route diagnosis", () => {
       id: "spark-siosa",
       order: 2,
       kind: "skill_gem_acquisition",
-      title: "Review Spark route (if needed)",
+      title: "Review Spark route: Buy Spark from Siosa after A Fixture of Fate",
       action: "If Spark is not already owned, review the cited Siosa route.",
       target: "Spark",
       routeKnowledgeRef: { type: "acquisition_route", id: "spark-siosa" },
@@ -491,6 +497,25 @@ describe("build-aware route diagnosis", () => {
     expect(result.rankedGaps[1]?.routeOptions.map(({ id }) => id)).toEqual(["spark-siosa", "spark-quest"]);
     expect(result.rankedGaps[1]?.targetSkillRole).toBe("main_skill");
     expect(result.rankedGaps[1]?.reason).toContain("does not confirm current gem ownership");
+  });
+
+  it("keeps a generic gem-vendor check conditional in the ranked rationale", () => {
+    const transition = makeStep({
+      id: "skill-transition",
+      kind: "skill_transition",
+      skillTransition: skillTransition({
+        mainSkillChanged: true,
+        activeMainSkill: "Winter Orb",
+        targetMainSkill: "Flame Dash",
+      }),
+    });
+    const result = diagnoseProgressionRoute(makeRoute([
+      gemRouteStep("Flame Dash", "lilly-gem-check", 1, "generic_vendor_stock_check"),
+      transition,
+    ]));
+
+    expect(result.rankedGaps[0]).toMatchObject({ title: "Flame Dash", status: "actionable" });
+    expect(result.rankedGaps[0]?.reason).toContain("this exact gem is in stock before buying");
   });
 
   it("splits gem progression gaps by exact target gem and orders them by PoB group role", () => {
