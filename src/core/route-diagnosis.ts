@@ -1,5 +1,5 @@
 import type { ItemGoal } from "./types";
-import type { ProgressionRoute, ProgressionRouteStep, RouteDataRequirement } from "./progression-route";
+import type { ProgressionRoute, ProgressionRouteStep, RouteDataRequirement, SkillTransitionComparison } from "./progression-route";
 import { relatedRouteStepsForCheck, type ReadinessCheckAssessment } from "./readiness-profile";
 import type { Poe1ReadinessGuidanceRole } from "./poe1-route-pack";
 
@@ -8,6 +8,7 @@ export type RouteDiagnosisStatus = "actionable" | "needs_data" | "uncovered" | "
 export type RankedRouteGapStatus = "actionable" | "needs_data" | "uncovered";
 
 export type RankedRouteGapKind = "item_goal" | "target_skill" | "skill_progression";
+export type RankedTargetSkillRole = "main_skill" | "main_support" | "other_skill" | "unknown";
 
 export interface RankedRouteGap {
   readonly id: string;
@@ -15,6 +16,8 @@ export interface RankedRouteGap {
   readonly goalId?: string;
   readonly title: string;
   readonly priority?: ItemGoal["priority"];
+  /** Position in the selected target PoB, not a damage or build-value score. */
+  readonly targetSkillRole?: RankedTargetSkillRole;
   readonly status: RankedRouteGapStatus;
   /** First step to open for this goal; same-goal route options remain grouped below. */
   readonly step: ProgressionRouteStep;
@@ -36,12 +39,45 @@ export interface RankedActivityGap {
 export interface RouteDiagnosis {
   readonly status: RouteDiagnosisStatus;
   readonly focusStep?: ProgressionRouteStep;
-  /** Open item goals and target-skill gaps ordered by route availability and explicit item-goal priority. */
+  /** Open item/gem gaps ordered by route availability, player item-goal priority, then PoB gem position. */
   readonly rankedGaps: readonly RankedRouteGap[];
   /** Selected-profile gaps confirmed below by the saved ACTIVE setup, ordered by reviewed role then route availability. */
   readonly rankedActivityGaps: readonly RankedActivityGap[];
   readonly missingRequirements: readonly RouteDataRequirement[];
   readonly reason: string;
+}
+
+const TARGET_SKILL_ROLE_ORDER: Readonly<Record<RankedTargetSkillRole, number>> = {
+  main_skill: 0,
+  main_support: 1,
+  other_skill: 2,
+  unknown: 3,
+};
+
+function normalizeGemName(value: string): string {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+}
+
+function targetSkillRole(transition: SkillTransitionComparison, gemName: string): RankedTargetSkillRole {
+  const key = normalizeGemName(gemName);
+  if (transition.targetMainSkill && normalizeGemName(transition.targetMainSkill) === key) return "main_skill";
+  if (transition.targetSupportGems.some((name) => normalizeGemName(name) === key)) return "main_support";
+  const otherGroupNames = transition.targetOtherSkillGroups.flatMap((group) => [
+    ...group.skillGems.map((gem) => gem.name),
+    ...group.supportGems.map((gem) => gem.name),
+    ...group.unclassifiedGems.map((gem) => gem.name),
+  ]);
+  if (otherGroupNames.some((name) => normalizeGemName(name) === key)) return "other_skill";
+  return "unknown";
+}
+
+function targetSkillRoleDescription(role: RankedTargetSkillRole): string {
+  switch (role) {
+    case "main_skill": return "the selected main skill";
+    case "main_support": return "a support listed in the selected main skill group";
+    case "other_skill": return "another configured target skill group";
+    case "unknown": return "a target gem with no identified PoB group role";
+  }
 }
 
 /**
@@ -237,11 +273,19 @@ export function diagnoseProgressionRoute(
   for (const step of route.steps) {
     const detail = step.skillGemAcquisition;
     if (step.kind !== "skill_gem_acquisition" || !detail || step.status === "complete" || step.status === "already_aligned") continue;
-    const key = detail.gemName.trim().toLocaleLowerCase("en-US");
+    const key = normalizeGemName(detail.gemName);
     const existing = gemRoutesByName.get(key);
     if (existing) existing.steps.push(step);
     else gemRoutesByName.set(key, { name: detail.gemName, steps: [step] });
   }
+  const skillTransitions = route.steps.filter((step) => step.kind === "skill_transition" && step.skillTransition);
+  const roleForTargetGem = (gemName: string): RankedTargetSkillRole => {
+    for (const step of skillTransitions) {
+      const role = targetSkillRole(step.skillTransition!, gemName);
+      if (role !== "unknown") return role;
+    }
+    return "unknown";
+  };
   const rankedSkillRouteGaps: RankedRouteGap[] = [...gemRoutesByName.entries()].map(([key, group]) => {
     const routeOptions = group.steps.filter(isCitedAction).sort((left, right) =>
       left.order - right.order || left.id.localeCompare(right.id),
@@ -262,15 +306,16 @@ export function diagnoseProgressionRoute(
       id: `target-gem:${key}`,
       kind: "target_skill",
       title: group.name,
+      targetSkillRole: roleForTargetGem(group.name),
       status,
       step,
       routeOptions: options,
       missingRequirements,
       reason: status === "actionable"
-        ? `The target PoB names ${group.name}; this does not confirm current gem ownership. ${routeOptions.length} exact cited route ${routeOptions.length === 1 ? "option is" : "options are"} available to review if needed.`
+        ? `The target PoB lists ${group.name} as ${targetSkillRoleDescription(roleForTargetGem(group.name))}; this does not confirm current gem ownership or measure build impact. ${routeOptions.length} exact cited route ${routeOptions.length === 1 ? "option is" : "options are"} available to review if needed.`
         : status === "needs_data"
-          ? `The target PoB names ${group.name}, but the linked route needs additional input before it is supported.`
-          : `The target PoB names ${group.name}, but this route pack has no usable cited acquisition step for it.`,
+          ? `The target PoB lists ${group.name} as ${targetSkillRoleDescription(roleForTargetGem(group.name))}, but the linked route needs additional input before it is supported.`
+          : `The target PoB lists ${group.name} as ${targetSkillRoleDescription(roleForTargetGem(group.name))}, but this route pack has no usable cited acquisition step for it.`,
     };
   });
   const rankedSkillDataGaps: RankedRouteGap[] = route.steps.flatMap((step): RankedRouteGap[] => {
@@ -279,21 +324,101 @@ export function diagnoseProgressionRoute(
       requirement.category === "curated" && requirement.key === "poe1_gem_unlock_and_progression",
     );
     if (missingGemProgression.length === 0) return [];
-    return [{
-      id: `skill-progression:${step.id}`,
-      kind: "skill_progression",
-      title: "Target gem progression",
-      status: "needs_data",
-      step,
-      routeOptions: [],
-      missingRequirements: missingGemProgression,
-      reason: "The saved target PoB contains gem differences that need reviewed PoE 1 progression data before the app can give an SSF step.",
-    }];
+    const transition = step.skillTransition;
+    const unresolvedByGem = new Map<string, {
+      gemName: string;
+      targetSkillRole: RankedTargetSkillRole;
+      missingAcquisitionRoute: boolean;
+      higherLevelOrQuality: string[];
+    }>();
+    const recordGap = (gemName: string, kind: "acquisition" | "progression", detail?: string) => {
+      const key = normalizeGemName(gemName);
+      if (!key) return;
+      const existing = unresolvedByGem.get(key) ?? {
+        gemName,
+        targetSkillRole: transition ? targetSkillRole(transition, gemName) : "unknown",
+        missingAcquisitionRoute: false,
+        higherLevelOrQuality: [],
+      };
+      if (kind === "acquisition") existing.missingAcquisitionRoute = true;
+      if (kind === "progression" && detail) existing.higherLevelOrQuality.push(detail);
+      unresolvedByGem.set(key, existing);
+    };
+
+    if (transition) {
+      const targetOnlyNames = [
+        ...(transition.mainSkillChanged && transition.targetMainSkill ? [transition.targetMainSkill] : []),
+        ...transition.addedSupportGems,
+        ...transition.addedOtherGemNames,
+      ];
+      for (const gemName of targetOnlyNames) {
+        if (!gemRoutesByName.has(normalizeGemName(gemName))) recordGap(gemName, "acquisition");
+      }
+      for (const difference of transition.gemStatDifferences) {
+        const higherStats = [
+          difference.level && difference.level.target > difference.level.active
+            ? `level ${difference.level.active} → ${difference.level.target}`
+            : undefined,
+          difference.quality && difference.quality.target > difference.quality.active
+            ? `quality ${difference.quality.active}% → ${difference.quality.target}%`
+            : undefined,
+        ].filter((value): value is string => value !== undefined);
+        if (higherStats.length > 0) recordGap(difference.name, "progression", higherStats.join(", "));
+      }
+    }
+
+    if (unresolvedByGem.size === 0) {
+      return [{
+        id: `skill-progression:${step.id}`,
+        kind: "skill_progression",
+        title: "Target gem progression",
+        targetSkillRole: "unknown",
+        status: "needs_data",
+        step,
+        routeOptions: [],
+        missingRequirements: missingGemProgression,
+        reason: "The saved target PoB contains gem differences that need reviewed PoE 1 progression data before the app can give an SSF step.",
+      }];
+    }
+
+    return [...unresolvedByGem.entries()].map(([key, gap]) => {
+      const facts = [
+        gap.missingAcquisitionRoute ? "No exact cited SSF acquisition route is loaded for this target change." : undefined,
+        gap.higherLevelOrQuality.length
+          ? `The target PoB records a higher ${gap.higherLevelOrQuality.join(" and ")} than ACTIVE; sourced gem progression for that difference is not loaded.`
+          : undefined,
+      ].filter((value): value is string => value !== undefined);
+      const missingEvidence = [
+        gap.missingAcquisitionRoute ? "an exact, cited SSF acquisition route" : undefined,
+        gap.higherLevelOrQuality.length
+          ? `reviewed PoE 1 progression evidence for ${gap.higherLevelOrQuality.join(" and ")}`
+          : undefined,
+      ].filter((value): value is string => value !== undefined);
+      return {
+        id: `skill-progression:${step.id}:${key}`,
+        kind: "skill_progression",
+        title: gap.gemName,
+        targetSkillRole: gap.targetSkillRole,
+        status: "needs_data",
+        step,
+        routeOptions: [],
+        missingRequirements: [{
+          category: missingGemProgression[0]!.category,
+          key: missingGemProgression[0]!.key,
+          description: `Add ${missingEvidence.join(" and ")} for ${gap.gemName} before presenting it as an SSF step.`,
+        }],
+        reason: `The target PoB lists ${gap.gemName} as ${targetSkillRoleDescription(gap.targetSkillRole)}. ${facts.join(" ")} This is a PoB-structure cue, not a damage-impact score or proof of current gem ownership.`,
+      };
+    });
   });
   const rankedGaps = [...rankedGoalGaps, ...rankedSkillRouteGaps, ...rankedSkillDataGaps].sort((left, right) => {
     const statusOrder: Record<RankedRouteGapStatus, number> = { actionable: 0, needs_data: 1, uncovered: 2 };
+    const gapKindOrder: Record<RankedRouteGapKind, number> = { item_goal: 0, target_skill: 1, skill_progression: 1 };
     return statusOrder[left.status] - statusOrder[right.status]
       || (right.priority ?? 0) - (left.priority ?? 0)
+      || gapKindOrder[left.kind] - gapKindOrder[right.kind]
+      || ((left.targetSkillRole ? TARGET_SKILL_ROLE_ORDER[left.targetSkillRole] : 4)
+        - (right.targetSkillRole ? TARGET_SKILL_ROLE_ORDER[right.targetSkillRole] : 4))
       || left.step.order - right.step.order
       || left.id.localeCompare(right.id);
   });

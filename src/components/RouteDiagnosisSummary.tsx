@@ -37,6 +37,18 @@ const GAP_STATUS_LABEL = {
   uncovered: "No cited route",
 } as const;
 
+const TARGET_SKILL_ROLE_LABEL = {
+  main_skill: "Main skill",
+  main_support: "Main-skill support",
+  other_skill: "Other configured gem",
+  unknown: "PoB role unavailable",
+} as const;
+
+const SKILL_GAP_KIND_LABEL = {
+  target_skill: "Target gem route",
+  skill_progression: "Gem progression data",
+} as const;
+
 const ACTIVITY_GAP_STATUS_LABEL = {
   actionable: "Cited route ready",
   needs_data: "Route needs input",
@@ -80,9 +92,14 @@ function RankedBuildGapRow({
               {gap.priority === undefined ? "Priority unavailable" : `Priority ${gap.priority}/5`}
             </span>
           ) : (
-            <span className="route-diagnosis-gap-kind">
-              {gap.kind === "target_skill" ? "Target gem" : "Gem data"}
-            </span>
+            <>
+              {gap.targetSkillRole && (
+                <span className="route-diagnosis-guidance-role">
+                  {TARGET_SKILL_ROLE_LABEL[gap.targetSkillRole]}
+                </span>
+              )}
+              <span className="route-diagnosis-gap-kind">{SKILL_GAP_KIND_LABEL[gap.kind]}</span>
+            </>
           )}
           <span className={`route-diagnosis-gap-state route-diagnosis-gap-state-${gap.status}`}>
             {GAP_STATUS_LABEL[gap.status]}
@@ -305,7 +322,7 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
         <div className="route-diagnosis-ranked" aria-labelledby="route-diagnosis-ranked-heading">
           <div className="route-diagnosis-ranked-heading">
             <h3 id="route-diagnosis-ranked-heading">Ranked open build gaps</h3>
-            <p>Ready cited routes come first. Item-goal ties follow your saved priorities; target-gem routes stay conditional on ownership and their stated requirements. Gaps needing inputs or guide coverage follow.</p>
+            <p>Ready cited routes come first. Item-goal ties follow your saved priorities; target-gem routes stay conditional on ownership. Within equally ranked gem gaps, the selected main skill appears before its supports, then other configured gems. These labels reflect PoB structure, not build impact.</p>
           </div>
           <ol className="route-diagnosis-gap-list">
             {visibleGaps.map((gap, index) => (
