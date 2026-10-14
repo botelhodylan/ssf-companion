@@ -333,7 +333,7 @@ function EquipmentItemFacts({ facts }: { readonly facts: EquipmentItemDetailFact
           ) : null}
           {facts.itemFlags?.length ? <p>Item flags: {facts.itemFlags.join(", ")}</p> : null}
           {facts.detailTextComplete === false ? <p>Some item text exceeded import limits and was clipped. The displayed facts are incomplete.</p> : null}
-          <small>Lines stay source facts; a patch-confirmed comparison may show source-provided tiers and roll ranges when the local reference includes them. This view does not calculate item value or craft odds.</small>
+          <small>Lines stay source facts; a patch-confirmed comparison may show sourced tiers and roll ranges. A one-orb estimate is available only when the exact item state and complete local pool are supplied; this view does not rate item value.</small>
         </details>
       ) : null}
     </div>
@@ -2954,7 +2954,7 @@ export default function App() {
                   )}
                 </div>
                 <input data-testid="modifier-reference-input" ref={modifierReferenceFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserModifierReferenceChosen(event)} />
-                <p className="route-tree-data-note">Source records marked proposed, ambiguous, or not cleared for local use remain visibly unverified. Base spawn weights do not evaluate generation multipliers, existing-item tags, or craft methods. Imported PoB text and this reference are stored locally; Path of Exile files are not read.</p>
+                <p className="route-tree-data-note">Source records marked proposed, ambiguous, or not cleared for local use remain visibly unverified. A one-orb estimate requires complete local pools and exact item state; other crafting methods are not modeled. Imported PoB text and this reference are stored locally; Path of Exile files are not read.</p>
               </section>
 
               <section className="route-tree-data route-pack-data" aria-label="Path of Exile 1 route guide data">

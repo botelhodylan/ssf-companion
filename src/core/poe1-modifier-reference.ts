@@ -56,12 +56,26 @@ export interface Poe1ModifierReferenceEntry {
   readonly minimumItemLevel?: number;
   readonly maximumItemLevel?: number;
   readonly generationType?: "prefix" | "suffix" | "implicit" | "crafted" | "unknown";
+  /** Prefix/suffix occupancy for existing crafted modifiers when known from the source. */
+  readonly affixType?: "prefix" | "suffix";
+  /** Tags contributed to the current item's spawn state, when source data provides them. */
+  readonly addsTags?: readonly string[];
   readonly groups?: readonly string[];
   readonly spawnWeights?: readonly Poe1ModifierSpawnWeight[];
   readonly generationWeights?: readonly Poe1ModifierSpawnWeight[];
   readonly translations: readonly Poe1ModifierTranslation[];
   readonly sourceIds: readonly string[];
   readonly reviewStatus: ModifierReviewStatus;
+}
+
+export interface Poe1NormalAffixPool {
+  readonly baseType: string;
+  readonly itemClass: string;
+  readonly itemLevel: number;
+  readonly generationType: "prefix" | "suffix";
+  readonly completeness: "complete" | "partial";
+  readonly modifierIds: readonly string[];
+  readonly sourceIds: readonly string[];
 }
 
 /** A local, patch-pinned reference snapshot. The resolver never fetches it. */
@@ -73,6 +87,8 @@ export interface Poe1ModifierReferenceDataset {
   readonly sources: readonly Poe1ModifierReferenceSource[];
   readonly modifiers: readonly Poe1ModifierReferenceEntry[];
   readonly baseItems?: readonly Poe1ModifierBaseItem[];
+  /** Optional complete/partial normal-affix pools for exact base and item-level contexts. */
+  readonly normalAffixPools?: readonly Poe1NormalAffixPool[];
 }
 
 export interface Poe1ModifierItemContext {
@@ -290,6 +306,10 @@ function parseModifier(value: unknown, index: number, knownSourceIds: ReadonlySe
   if (generationType !== undefined && !["prefix", "suffix", "implicit", "crafted", "unknown"].includes(String(generationType))) {
     throw new Error(`${label}.generationType is not supported.`);
   }
+  const affixType = modifier.affixType;
+  if (affixType !== undefined && affixType !== "prefix" && affixType !== "suffix") {
+    throw new Error(`${label}.affixType must be prefix or suffix.`);
+  }
   const minimumItemLevel = modifier.minimumItemLevel === undefined
     ? undefined
     : boundedInteger(modifier.minimumItemLevel, `${label}.minimumItemLevel`, 1, 100);
@@ -303,6 +323,7 @@ function parseModifier(value: unknown, index: number, knownSourceIds: ReadonlySe
   const groups = modifier.groups === undefined ? undefined : stringList(modifier.groups, `${label}.groups`);
   const spawnWeights = modifier.spawnWeights === undefined ? undefined : parseWeightList(modifier.spawnWeights, `${label}.spawnWeights`);
   const generationWeights = modifier.generationWeights === undefined ? undefined : parseWeightList(modifier.generationWeights, `${label}.generationWeights`);
+  const addsTags = modifier.addsTags === undefined ? undefined : stringList(modifier.addsTags, `${label}.addsTags`);
   return {
     id,
     name,
@@ -313,12 +334,57 @@ function parseModifier(value: unknown, index: number, knownSourceIds: ReadonlySe
     ...(minimumItemLevel === undefined ? {} : { minimumItemLevel }),
     ...(maximumItemLevel === undefined ? {} : { maximumItemLevel }),
     ...(generationType === undefined ? {} : { generationType: generationType as Poe1ModifierReferenceEntry["generationType"] }),
+    ...(affixType === undefined ? {} : { affixType }),
+    ...(addsTags === undefined ? {} : { addsTags }),
     ...(groups === undefined ? {} : { groups }),
     ...(spawnWeights === undefined ? {} : { spawnWeights }),
     ...(generationWeights === undefined ? {} : { generationWeights }),
     translations: translationsInput.map((translation, translationIndex) => parseTranslation(translation, `${label}.translations[${translationIndex}]`)),
     sourceIds,
     reviewStatus,
+  };
+}
+
+function parseNormalAffixPool(
+  value: unknown,
+  index: number,
+  knownSourceIds: ReadonlySet<string>,
+  modifiersById: ReadonlyMap<string, Poe1ModifierReferenceEntry>,
+): Poe1NormalAffixPool {
+  const label = `normalAffixPools[${index}]`;
+  const pool = record(value, label);
+  const generationType = pool.generationType;
+  if (generationType !== "prefix" && generationType !== "suffix") {
+    throw new Error(`${label}.generationType must be prefix or suffix.`);
+  }
+  const completeness = pool.completeness;
+  if (completeness !== "complete" && completeness !== "partial") {
+    throw new Error(`${label}.completeness must be complete or partial.`);
+  }
+  if (!Array.isArray(pool.modifierIds) || pool.modifierIds.length > MAX_MODIFIERS) {
+    throw new Error(`${label}.modifierIds must be a list with at most ${MAX_MODIFIERS} entries.`);
+  }
+  const modifierIds = pool.modifierIds.map((modifierId, modifierIndex) => idText(modifierId, `${label}.modifierIds[${modifierIndex}]`));
+  if (new Set(modifierIds).size !== modifierIds.length) throw new Error(`${label}.modifierIds must not contain duplicates.`);
+  for (const modifierId of modifierIds) {
+    const modifier = modifiersById.get(modifierId);
+    if (!modifier) throw new Error(`${label}.modifierIds references undeclared modifier ${modifierId}.`);
+    if (modifier.generationType !== generationType) {
+      throw new Error(`${label}.modifierIds entry ${modifierId} must have generationType ${generationType}.`);
+    }
+  }
+  const sourceIds = stringList(pool.sourceIds, `${label}.sourceIds`);
+  if (!sourceIds.length || sourceIds.some((sourceId) => !knownSourceIds.has(sourceId))) {
+    throw new Error(`${label}.sourceIds must reference one or more declared sources.`);
+  }
+  return {
+    baseType: boundedText(pool.baseType, `${label}.baseType`, 200),
+    itemClass: boundedText(pool.itemClass, `${label}.itemClass`, 200),
+    itemLevel: boundedInteger(pool.itemLevel, `${label}.itemLevel`, 1, 100),
+    generationType,
+    completeness,
+    modifierIds,
+    sourceIds,
   };
 }
 
@@ -342,6 +408,20 @@ export function parsePoe1ModifierReferenceDataset(value: unknown): Poe1ModifierR
   if (new Set(modifiers.map((modifier) => modifier.id)).size !== modifiers.length) {
     throw new Error("modifier reference dataset.modifiers contains duplicate IDs.");
   }
+  let normalAffixPools: Poe1NormalAffixPool[] | undefined;
+  if (dataset.normalAffixPools !== undefined) {
+    if (!Array.isArray(dataset.normalAffixPools) || dataset.normalAffixPools.length > 256) {
+      throw new Error("modifier reference dataset.normalAffixPools must be a list with at most 256 entries.");
+    }
+    const modifiersById = new Map(modifiers.map((modifier) => [modifier.id, modifier]));
+    normalAffixPools = dataset.normalAffixPools.map((pool, index) =>
+      parseNormalAffixPool(pool, index, sourceIds, modifiersById));
+    const poolKeys = normalAffixPools.map((pool) => [pool.itemClass, pool.baseType, String(pool.itemLevel), pool.generationType]
+      .map(normalizeText).join("\u0000"));
+    if (new Set(poolKeys).size !== poolKeys.length) {
+      throw new Error("modifier reference dataset.normalAffixPools contains duplicate item class, base type, item level, and generation type records.");
+    }
+  }
   let baseItems: Poe1ModifierBaseItem[] | undefined;
   if (dataset.baseItems !== undefined) {
     if (!Array.isArray(dataset.baseItems) || dataset.baseItems.length > MAX_BASE_ITEMS) {
@@ -359,6 +439,7 @@ export function parsePoe1ModifierReferenceDataset(value: unknown): Poe1ModifierR
     sources,
     modifiers,
     ...(baseItems === undefined ? {} : { baseItems }),
+    ...(normalAffixPools === undefined ? {} : { normalAffixPools }),
   };
 }
 

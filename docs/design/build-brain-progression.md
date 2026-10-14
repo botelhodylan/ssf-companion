@@ -8,7 +8,7 @@
 
 ### Problem
 
-Players currently move between Path of Building, build guides, a wiki, crafting simulators, farm guides, Atlas planners, trade/ladder sites, and loot-filter tools. SSF Companion's route foundation collects some of that context, but it does not yet explain a build's scaling, compare its current setup to a content target, estimate a craft from game data, or account for whether the target farm can be sustained.
+Players currently move between Path of Building, build guides, a wiki, crafting simulators, farm guides, Atlas planners, trade/ladder sites, and loot-filter tools. SSF Companion's route foundation collects some of that context and can estimate one standard Exalted Orb add from a complete local modifier snapshot, but it does not yet explain arbitrary build scaling, compare a build with a named content target, or account for whether the target farm can be sustained.
 
 ### Desired outcome
 
@@ -201,12 +201,22 @@ When the relation is absent, omit the `Why this matters` block. Do not present a
 ### Current implementation slice — expose source tier and normal base-pool evidence
 
 - **Gap observed:** Exact modifier IDs and values still do not tell a player which source-declared tier range the line falls in or whether the candidate is present in the normal spawn pool for the imported base.
-- **User need:** See the strongest exact item evidence that the local snapshot can support, without treating a raw spawn weight as a craft probability or a better-build judgment.
+- **User need:** See exact, source-provided item evidence and distinguish a raw spawn weight from a state-aware craft estimate or better-build judgment.
 - **Scope:** Add optional source-provided tier labels, value bands, modifier groups, ordered spawn/generation weights, and exact base tag records to the local snapshot schema. Resolve only the first matching base-tag spawn weight and surface excluded, normal-pool, and unresolved states in the existing candidate inspector.
-- **Interpretation:** Tier labels are never inferred from IDs or values. A positive normal base-pool weight is a source fact, not full method eligibility; generation weights stay unresolved because current item state and method-specific rules are not modeled. Do not change build-gap ranking or claim an upgrade.
-- **Acceptance:** Older snapshots still parse; invalid weights and duplicate bases are rejected; spawn-weight tag order is preserved; zero weight is distinct from missing data; conditional generation weights remain unresolved; source label, value band, pool evidence, and their limits fit at minimum width.
+- **Interpretation:** Tier labels are never inferred from IDs or values. A positive normal base-pool weight alone is not a craft probability; the follow-up Exalted estimate applies conditional weights only when exact ACTIVE tags and complete base/item-level pools are present. Method-specific rules outside that one add remain unsupported. Do not change build-gap ranking or claim an upgrade.
+- **Acceptance:** Older snapshots still parse; invalid weights and duplicate bases are rejected; spawn-weight tag order is preserved; zero weight is distinct from missing data; conditional weights stay unresolved in source-only rows and are evaluated only by the complete-pool single-add model; source label, value band, pool evidence, and their limits fit at minimum width.
 - **Evidence:** RePoE documents modifier groups, ordered spawn weights, generation-weight multipliers, base tags, and format changes. Its README credits GGG as the owner of game data. We do not fetch or bundle its files; the local schema records user-imported source facts and does not establish rights or accuracy.
 - **Implementation status:** Implemented in the local parser, equipment comparison, Storybook, and synthetic Playwright fixture. Real-data tier and pool correctness remains unverified until a reviewed, permitted snapshot is available.
+
+### Current implementation slice — estimate one Exalted Orb add
+
+- **Gap observed:** A source-provided spawn weight did not account for the current item's occupied groups, open prefix/suffix slots, tags contributed by existing modifiers, or conditional generation weights. Players could inspect a candidate but still had no chance estimate for a simple single add.
+- **User need:** Compare one practical Exalted Orb add against exact target-only modifier IDs using the player's current saved item state and a source-reviewed normal pool.
+- **Scope:** Add optional `affixType` and `addsTags` modifier fields plus `normalAffixPools` keyed by exact base, item class, item level, and prefix/suffix. When both complete saved items resolve exactly, estimate the chance that one standard Exalted Orb adds any target-only modifier still eligible on ACTIVE. Apply ordered spawn weights, generation multipliers, existing modifier groups, and rare-item affix capacity. Show the result, patch, item context, source links, or one specific missing-data reason inside the equipment comparison.
+- **Interpretation:** This is a per-single-add estimate from the imported ACTIVE item state, not the odds of finishing the target item, a recommendation to spend the orb, an item-value judgment, or a route-ranking signal. Recalculate after each add because state changes. Do not bundle or fetch modifier data.
+- **Acceptance:** A complete synthetic pool produces the expected weighted ratio; occupied groups and full affixes are excluded; current item-added tags affect ordered weights; partial/missing pools, unresolved lines, patch mismatch, unsupported item state, and unreviewed source records do not produce a number; the explanation and source remain readable in the 900px inspector.
+- **Evidence:** RePoE documents ordered spawn weights, generation-weight percentages, `adds_tags`, and exclusive modifier groups. Its current data source and format remain community-maintained; local source and completeness fields are declarations and are not independently verified by the app.
+- **Implementation status:** Core estimator, route comparison data, component display, and synthetic unit coverage are implemented. Desktop Playwright covers the confirmed and unavailable states at 900px and 1440px. Only synthetic modifier data has been exercised; a permitted, patch-verified real snapshot is still needed before describing estimates as validated against live game data.
 
 ### Evaluation finding — selected-activity gaps need a clear order
 
@@ -311,7 +321,7 @@ Use Path of Building calculations where practical instead of rebuilding a second
 - For a larger state space, run a local Monte Carlo simulation with a trial count and approximate interval.
 - When the source provides only a per-attempt estimate, show it as source-reported. For `p` success chance per equivalent attempt and budget `n`, compute `1 - (1 - p)^n`; display the long-run average `1/p` only when `p > 0`. This assumes each try starts from the same state.
 - If data is incomplete, still show a source-backed range or community estimate with its method and date when available. If no evidence exists, let the player supply an estimate or show “not estimated” for that one calculation; do not bury the whole route in disclaimers.
-- The UI's first slice is the repeat-attempt calculator in `RouteQuantitativeEvidence`. It transforms an imported probability/simulation into a cumulative chance and can prefill attempts from a complete local stash snapshot. It does not yet derive the base probability from modifier data.
+- The repeat-attempt calculator in `RouteQuantitativeEvidence` transforms an imported probability/simulation into a cumulative chance and can prefill attempts from a complete local stash snapshot. A separate first modifier-derived slice estimates one standard Exalted Orb add toward exact target-only modifier IDs when the player supplies a complete, patch-pinned, source-reviewed normal affix pool and the exact ACTIVE item state resolves. It does not model a multi-craft sequence or derive a build-value ranking.
 
 ### First source-profile implementations
 

@@ -31,6 +31,8 @@ Example shape (all values are synthetic; this is not PoE game data):
     "id": "fixture_modifier",
     "name": "Synthetic modifier",
     "tierLabel": "T3",
+    "generationType": "prefix",
+    "addsTags": [],
     "groups": ["SyntheticLifeGroup"],
     "spawnWeights": [{ "tag": "ring", "weight": 500 }],
     "translations": [{
@@ -39,17 +41,30 @@ Example shape (all values are synthetic; this is not PoE game data):
     }],
     "sourceIds": ["fixture-source"],
     "reviewStatus": "proposed"
+  }],
+  "normalAffixPools": [{
+    "baseType": "Synthetic Ring",
+    "itemClass": "Rings",
+    "itemLevel": 84,
+    "generationType": "prefix",
+    "completeness": "complete",
+    "modifierIds": ["fixture_modifier"],
+    "sourceIds": ["fixture-source"]
   }]
 }
 ```
 
-Templates are literal and case/spacing normalized. `{value}` marks numeric values in order; if `valueRanges` is supplied, it must have one finite, ordered range per placeholder. The resolver does not fuzzy-match wording or infer a modifier from a similar line. Tier labels are shown only when the snapshot supplies them; tier names are never guessed from a modifier ID or roll value. Optional context fields are `itemClasses`, `baseTypes`, `uniqueNames`, `minimumItemLevel`, `maximumItemLevel`, and `generationType` (`prefix`, `suffix`, `implicit`, `crafted`, or `unknown`).
+Templates are literal and case/spacing normalized. `{value}` marks numeric values in order; if `valueRanges` is supplied, it must have one finite, ordered range per placeholder. The resolver does not fuzzy-match wording or infer a modifier from a similar line. Tier labels are shown only when the snapshot supplies them; tier names are never guessed from a modifier ID or roll value. Optional context fields are `itemClasses`, `baseTypes`, `uniqueNames`, `minimumItemLevel`, `maximumItemLevel`, `generationType` (`prefix`, `suffix`, `implicit`, `crafted`, or `unknown`), and `addsTags`. `affixType` identifies whether an existing crafted modifier occupies a prefix or suffix. A pool record applies only to its exact base, item class, item level, and affix type; `completeness: "complete"` declares that every normal candidate modifier ID for that context is present. Older snapshots may omit these optional fields and continue to resolve text and display evidence without producing an estimate.
 
-## Base-pool evidence
+## Base-pool evidence and one-Exalted estimate
 
-When a snapshot supplies exact base tags and ordered spawn weights, the resolver selects the first spawn-weight tag found in that base's tags. A positive value is shown as a source-provided normal-pool relative weight; zero is shown as excluded from that normal pool. The base-tag record carries source IDs that are shown with their reuse status. If the base, weights, or a matching tag is missing, or the modifier declares `generationWeights`, the UI keeps the pool result unresolved.
+When a snapshot supplies base tags and ordered spawn weights, the resolver shows the source-reported normal-pool weight. The estimate additionally requires `normalAffixPools`: a complete record for the exact base, item class, item level, and each affix type that currently has an open slot. Each record lists all normal candidate modifier IDs and its source IDs. Pool records are source assertions; the app cannot prove that a user-supplied list is complete.
 
-This is deliberately narrower than crafting eligibility or craft odds. The comparison does not apply generation-weight multipliers, tags contributed by other item modifiers, method-specific pools, affix-slot limits, or operation rules. It does not calculate a chance, label a build upgrade, or change route ranking. [RePoE's modifier documentation](https://github.com/repoe-fork/repoe/blob/master/RePoE/docs/mods.md) describes modifier groups, spawn weights, generation weights, and their data limits; [its base-item documentation](https://github.com/repoe-fork/repoe/blob/master/RePoE/docs/base_items.md) describes base item tags. RePoE credits Grinding Gear Games as the owner of its game data. SSF Companion does not fetch or bundle these files, and the snapshot's reuse fields are source assertions, not an independent rights or accuracy review.
+For one standard Exalted Orb add, the app combines both open affix pools, applies each candidate's ordered spawn-weight entry using the current item tags, applies a matching generation-weight percentage when supplied, and removes candidates that conflict with an existing modifier group or exceed the item's prefix/suffix limit. Current tags are the base tags plus `addsTags` from every exact existing modifier. If a conditional pool needs item tags that the imported modifiers do not provide, the app shows why it cannot estimate. A non-matching weight tag contributes zero. The result is the relative chance that this one add lands on an exact target-only modifier, given the declared complete pool.
+
+The supported estimate covers an identified, uncorrupted, non-mirrored, non-split, non-synthesized, non-influenced, non-veiled, non-Foulborn rare item with complete exact modifier text and at least one open prefix or suffix. It does not model influenced/Foulborn pools, other crafting methods, a sequence of crafts, a completed target item, build value, or route priority. Recalculate from the new item state after every add because its groups, affix slots, and tags can change.
+
+[RePoE's modifier documentation](https://github.com/brather1ng/RePoE/blob/master/RePoE/docs/mods.md) describes ordered spawn weights, generation-weight percentages, tags added by existing modifiers, and exclusive modifier groups. Its [data README](https://github.com/repoe-fork/repoe/blob/master/README.md) credits Grinding Gear Games as the owner and warns that data formats may change. SSF Companion does not fetch or bundle those files. Snapshot source-reuse and pool-completeness fields are submitted assertions; the app does not independently review the source's accuracy, rights, or completeness. It calculates only when each referenced record declares a reviewed modifier and approved local-use or redistribution status.
 
 ## Review and patch behavior
 
