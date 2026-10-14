@@ -33,7 +33,13 @@
       "id": "pohx-rf-atlas",
       "title": "Pohx RF Atlas strategies for 3.29",
       "url": "https://pohx.net/atlas/",
-      "checkedOn": "2026-10-12"
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "pohx-rf-shield-craft",
+      "title": "Pohx RF Shaper shield crafting guide",
+      "url": "https://pohx.net/crafts/shield/",
+      "checkedOn": "2026-10-13"
     },
     {
       "id": "pohx-rf-elder-helmet-craft",
@@ -187,12 +193,13 @@
           "id": "rf-block-variant-90",
           "level": 90,
           "title": "Review the level-90 block variant",
-          "objective": "The guide lists a level-90 block-based variant. Pohx's Atlas notes separately warn that the Beyond strategy is very dangerous without block; this variant label alone does not prove the character is block-ready.",
+          "objective": "The guide lists a level-90 block-based variant. Pohx says Beyond is very dangerous and recommends running it only when block-based; the variant label alone does not prove the character is block-ready.",
           "steps": [
-            "Open the level-90 block variant and compare its defensive tree and equipment with your current character before reallocating.",
-            "Confirm block values, recovery, and refund costs in the imported PoB and your actual setup; this pack does not calculate readiness."
+            "Open the guide's level-90 block variant and compare its defensive tree and equipment with your current character before reallocating.",
+            "For a Shaper recovery shield, Pohx recommends Pristine Fossil or Harvest Reforge Life until the shield recovers at least 4% of Life when you block. The guide also mentions Harvest resistance swapping and crafting maximum Life when an affix is open.",
+            "Check base, influence, and item-level eligibility in current game data before crafting; the cited shield guide does not state an item-level requirement or roll odds. This route does not calculate readiness or prove that Beyond is safe for the character."
           ],
-          "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-atlas"]
+          "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-atlas", "pohx-rf-faq", "pohx-rf-shield-craft"]
         },
         {
           "id": "rf-small-cluster-95",
@@ -248,6 +255,18 @@
             "title": "Recovery-reducing map modifiers change the risk",
             "explanation": "Pohx's FAQ says not to run no-regeneration maps and advises against less-recovery maps in yellow and red tiers. It also flags reduced maximum elemental resistance as dangerous; these are the creator's map-roll cautions, not an automatic map-safety check in the app.",
             "sourceIds": ["pohx-rf-faq"]
+          },
+          {
+            "id": "rf-beyond-block-gate",
+            "title": "Pohx reserves Beyond for the block-based setup",
+            "explanation": "Pohx calls Beyond very dangerous for this build and recommends running it only when block-based. The Chieftain guide has a level-90 block variant; its existence is a route to review, not evidence that the saved or live character has the required setup.",
+            "sourceIds": ["pohx-rf-atlas", "pohx-rf-chief-guide"]
+          },
+          {
+            "id": "rf-block-recovery-on-shield",
+            "title": "Block chance needs recovery behind it",
+            "explanation": "Pohx pairs capped block with recovery in the Chieftain defense reference. The RF FAQ points to a Shaper shield with 3–5% Life gained on block, and the shield guide recommends aiming for at least 4%. The current PoB snapshot does not establish the equipped shield's recovery or how it performs in an encounter.",
+            "sourceIds": ["pohx-rf-faq", "pohx-rf-shield-craft"]
           }
         ],
         "execution": [
@@ -296,7 +315,8 @@
               "label": "Attack block chance at the PoB-reported cap",
               "rationale": "Pohx lists capped block. This compares the saved PoB's attack block chance with its reported maximum; it does not assess recovery from blocked hits.",
               "guidanceRole": "reference",
-              "sourceIds": ["pohx-rf-faq"]
+              "sourceIds": ["pohx-rf-faq"],
+              "routeReferences": [{ "type": "progression_checkpoint", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "rf-block-variant-90" }]
             },
             {
               "id": "chieftain-spell-block-cap",
@@ -306,15 +326,18 @@
               "label": "Spell block chance at the PoB-reported cap",
               "rationale": "Pohx lists capped spell block. This compares the saved PoB's spell block chance with its reported maximum; it does not assess recovery from blocked hits.",
               "guidanceRole": "reference",
-              "sourceIds": ["pohx-rf-faq"]
+              "sourceIds": ["pohx-rf-faq"],
+              "routeReferences": [{ "type": "progression_checkpoint", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "rf-block-variant-90" }]
             },
             {
               "id": "chieftain-other-defense-layers",
               "type": "player_check",
               "label": "Review block recovery and the remaining Chieftain defense layers",
               "rationale": "Pohx pairs capped attack and spell block with recovery, which the current PoB snapshot does not assess. Maximum elemental resistance, 5+ Endurance Charges, freeze and ignite immunity, shock resistance, 30% reduced critical damage taken, physical damage-over-time mitigation from Cloak of Flame, and Flesh and Stone also remain player-reviewed.",
+              "mechanicsStatementId": "rf-block-recovery-on-shield",
               "guidanceRole": "comfort_support",
-              "sourceIds": ["pohx-rf-faq"]
+              "sourceIds": ["pohx-rf-faq"],
+              "routeReferences": [{ "type": "progression_checkpoint", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "rf-block-variant-90" }]
             },
             {
               "id": "chieftain-map-mod-review",
@@ -324,6 +347,67 @@
               "mechanicsStatementId": "rf-map-mod-recovery-risks",
               "guidanceRole": "comfort_support",
               "sourceIds": ["pohx-rf-faq"]
+            }
+          ]
+        },
+        {
+          "id": "chieftain-beyond-block-farm",
+          "title": "RF Chieftain · Beyond farming gate",
+          "activity": "farm_strategy",
+          "claimType": "guide_requirements",
+          "summary": "Pohx calls Beyond very dangerous for this build and recommends it only when block-based. These checks point to the guide's level-90 block variant and cited recovery references. They do not establish encounter comfort, live equipment, or overall readiness.",
+          "sourceIds": ["pohx-rf-atlas", "pohx-rf-chief-guide", "pohx-rf-faq", "pohx-rf-shield-craft"],
+          "checks": [
+            {
+              "id": "beyond-block-variant-review",
+              "type": "player_check",
+              "label": "Confirm the selected setup uses the guide's block-based variant",
+              "rationale": "Pohx says the Beyond strategy is very dangerous and recommends running it only when block-based. Review the guide's level-90 variant and current tree/equipment before allocating or committing to the farm.",
+              "mechanicsStatementId": "rf-beyond-block-gate",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["pohx-rf-atlas", "pohx-rf-chief-guide"],
+              "routeReferences": [{ "type": "progression_checkpoint", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "rf-block-variant-90" }]
+            },
+            {
+              "id": "beyond-attack-block-reference",
+              "type": "pob_metric_at_capacity",
+              "metric": "blockChance",
+              "maximumMetric": "blockChanceMax",
+              "label": "Attack block against the guide's capped-block reference",
+              "rationale": "Pohx lists capped attack block with recovery in the Chieftain defense reference. This saved-PoB comparison is supporting evidence, not a standalone Beyond requirement or safety verdict.",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["pohx-rf-faq"],
+              "routeReferences": [{ "type": "progression_checkpoint", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "rf-block-variant-90" }]
+            },
+            {
+              "id": "beyond-spell-block-reference",
+              "type": "pob_metric_at_capacity",
+              "metric": "spellBlockChance",
+              "maximumMetric": "spellBlockChanceMax",
+              "label": "Spell block against the guide's capped-block reference",
+              "rationale": "Pohx lists capped spell block with recovery in the Chieftain defense reference. This saved-PoB comparison is supporting evidence, not a standalone Beyond requirement or safety verdict.",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["pohx-rf-faq"],
+              "routeReferences": [{ "type": "progression_checkpoint", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "rf-block-variant-90" }]
+            },
+            {
+              "id": "beyond-life-on-block-recovery",
+              "type": "player_check",
+              "label": "Confirm the selected shield recovers Life when you block",
+              "rationale": "Pohx pairs capped block with recovery; his Shaper shield guide recommends at least 4% Life recovered on block. The app does not read equipped items or calculate that recovery from PoB metrics.",
+              "mechanicsStatementId": "rf-block-recovery-on-shield",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["pohx-rf-faq", "pohx-rf-shield-craft"],
+              "routeReferences": [{ "type": "progression_checkpoint", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "rf-block-variant-90" }]
+            },
+            {
+              "id": "beyond-map-mod-review",
+              "type": "player_check",
+              "label": "Review Beyond map modifiers and encounter risk before entry",
+              "rationale": "Pohx's map-mod cautions apply across the RF Atlas strategies. Review recovery and resistance penalties before investing; the app does not inspect the rolled map or predict encounter safety.",
+              "mechanicsStatementId": "rf-map-mod-recovery-risks",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["pohx-rf-atlas", "pohx-rf-faq"]
             }
           ]
         },

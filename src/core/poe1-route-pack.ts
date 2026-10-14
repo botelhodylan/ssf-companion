@@ -904,9 +904,6 @@ function parseReadinessProfiles(
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is required.`);
       }
       const routeReferences = parseReadinessRouteReferences(check.routeReferences, `${label}[${index}].checks[${checkIndex}].routeReferences`);
-      if (type === "player_check" && routeReferences.length > 0) {
-        throw new Error(`${label}[${index}].checks[${checkIndex}].routeReferences are only supported on checks with an assessed threshold.`);
-      }
       const common = {
         id: checkId,
         label: boundedText(check.label, `${label}[${index}].checks[${checkIndex}].label`, 200),

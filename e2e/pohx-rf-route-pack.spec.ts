@@ -87,7 +87,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" });
   await expect(loadRoute).toBeEnabled();
   await loadRoute.click();
-  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 2 activity profiles · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 6 sources");
+  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 3 activity profiles · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 7 sources");
 
   const activityTarget = page.getByLabel("Build this route toward");
   await activityTarget.selectOption("optional-level-17-rf-start");
@@ -115,6 +115,24 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(mapModifierCheck.locator(".route-readiness-mechanics")).toContainText("Recovery-reducing map modifiers change the risk");
   await expect(mapModifierCheck.locator(".route-readiness-mechanics")).toContainText("not an automatic map-safety check in the app");
 
+  await activityTarget.selectOption("chieftain-beyond-block-farm");
+  await expect(readiness).toContainText("RF Chieftain · Beyond farming gate");
+  await expect(readiness).toContainText("recommends it only when block-based");
+  await page.setViewportSize({ width: 900, height: 800 });
+  await readiness.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await page.screenshot({ path: testInfo.outputPath("pohx-beyond-readiness-900x800.png") });
+  const beyondVariantCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Confirm the selected setup uses the guide's block-based variant" });
+  await expect(beyondVariantCheck).toContainText("Check in game");
+  await expect(beyondVariantCheck.locator(".route-readiness-mechanics")).toContainText("Pohx reserves Beyond for the block-based setup");
+  const openBlockVariant = beyondVariantCheck.getByRole("button", { name: "Open route step: Level 90: Review the level-90 block variant" });
+  await expect(openBlockVariant).toBeVisible();
+  await openBlockVariant.click();
+  const blockVariantInspector = page.getByRole("complementary", { name: "Selected route step details" });
+  await expect(blockVariantInspector).toContainText("at least 4% of Life when you block");
+  await expect(blockVariantInspector).toContainText("does not state an item-level requirement or roll odds");
+  await expect(blockVariantInspector.getByRole("button", { name: "Open source" })).toHaveCount(4);
+
   const mechanics = page.locator(".route-mechanics-panel");
   await expect(mechanics).toContainText("How this build works");
   await expect(mechanics.locator("details")).not.toHaveAttribute("open", "");
@@ -124,7 +142,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(mechanics).toContainText("Check recovery before turning on Righteous Fire");
   await expect(mechanics).toContainText("Recovery-reducing map modifiers change the risk");
   await expect(mechanics).toContainText("Move through packs and add skills for tougher targets");
-  await expect(mechanics.getByRole("button", { name: /Open source:/ })).toHaveCount(6);
+  await expect(mechanics.getByRole("button", { name: /Open source:/ })).toHaveCount(10);
 
   const coverage = page.getByRole("region", { name: "Guide coverage" });
   await expect(coverage).toBeVisible();

@@ -35,14 +35,23 @@ const routePack = {
       claimType: "guide_requirements",
       summary: "Synthetic route-link fixture; not PoE advice.",
       sourceIds: ["guide"],
-      checks: [{
-        id: "level-80-check",
-        type: "character_level_at_least",
-        minimum: 80,
-        label: "Level 80 build snapshot",
-        sourceIds: ["guide"],
-        routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "witch-route", id: "level-80" }],
-      }],
+      checks: [
+        {
+          id: "level-80-check",
+          type: "character_level_at_least",
+          minimum: 80,
+          label: "Level 80 build snapshot",
+          sourceIds: ["guide"],
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "witch-route", id: "level-80" }],
+        },
+        {
+          id: "manual-review",
+          type: "player_check",
+          label: "Confirm the manual setup",
+          sourceIds: ["guide"],
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "witch-route", id: "level-80" }],
+        },
+      ],
     }],
   }],
 };
@@ -74,11 +83,16 @@ test("opens an exact linked progression step from a below activity check", async
   await expect(diagnosis.getByRole("heading", { name: "Ranked activity gaps" })).toBeVisible();
   await expect(diagnosis).toContainText("Saved ACTIVE result: Below guide check");
   await expect(diagnosis).toContainText("Route needs input");
-  await expect(readiness.getByRole("button", { name: "Open route step: Level 80: Synthetic level 80 checkpoint" })).toBeVisible();
+  const belowCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Level 80 build snapshot" });
+  const checkpointButtonName = "Open route step: Level 80: Synthetic level 80 checkpoint";
+  await expect(belowCheck.getByRole("button", { name: checkpointButtonName })).toBeVisible();
+  const manualCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Confirm the manual setup" });
+  await expect(manualCheck).toContainText("Check in game");
+  await expect(manualCheck.getByRole("button", { name: checkpointButtonName })).toBeVisible();
 
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
-  await readiness.getByRole("button", { name: "Open route step: Level 80: Synthetic level 80 checkpoint" }).click();
+  await manualCheck.getByRole("button", { name: checkpointButtonName }).click();
   await expect(page.locator(".route-step-card.is-selected")).toContainText("Synthetic level 80 checkpoint");
   await expect(page.locator(".route-selection-announcement")).toHaveText("Linked route step opened from an activity check.");
   expect(pageErrors).toEqual([]);

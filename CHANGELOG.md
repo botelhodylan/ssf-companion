@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a Pohx 3.29 RF Chieftain Beyond farming gate. Compare saved PoB block values with the guide's capped-block reference, keep block variant and life-on-block recovery as player checks, and link those checks to the level-90 guide variant with its cited Shaper shield craft direction. The profile does not claim Beyond comfort or map safety.
 - Extend the Pohx RF Chieftain T16 guide-reference checks to saved PoB Life Regeneration and current attack/spell block chance versus their reported maxima. Keep block recovery, maximum elemental resistance, and other unsupported defenses player-reviewed; do not imply T16 comfort.
 - Link selected guide-authored mechanics explanations inline to the activity checks they explain. Validate each link against the same progression plan during import and preserve existing check status and diagnosis behavior.
 - Extend the optional pinned PoB calculation snapshot with main-skill hit/critical chance and action rate, plus net life/ES/mana regeneration, leech rates, and ES recharge. Show recovery and execution values in the existing comparison and permit source-backed thresholds with PoB-precision `/s` values; keep all values tied to the saved PoB configuration, not live state or universal activity readiness.
