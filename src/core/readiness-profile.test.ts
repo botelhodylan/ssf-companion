@@ -336,7 +336,7 @@ describe("evaluateReadinessProfiles", () => {
       claimType: "guide_requirements",
       checks: [
         { id: "six-link", status: "matches" },
-        { id: "quality", status: "below", observedText: "ACTIVE build: 4/5 supports meet 20% quality · Estimated need from saved ACTIVE PoB: 10 Gemcutter's Prisms (D 10% → 20%); stash unknown." },
+        { id: "quality", status: "below", observedText: "4/5 meet 20% · Saved ACTIVE PoB estimate: 10 Gemcutter's Prisms (D 10% → 20%); stash unknown." },
         { id: "spectres", status: "player_check" },
       ],
     });
@@ -372,10 +372,10 @@ describe("evaluateReadinessProfiles", () => {
 
     expect(profile?.checks[1]).toMatchObject({
       status: "below",
-      observedText: expect.stringContaining("Estimated need from saved ACTIVE PoB: 10 Gemcutter's Prisms"),
+      observedText: expect.stringContaining("Saved ACTIVE PoB estimate: 10 Gemcutter's Prisms"),
       targetComparison: {
         status: "below",
-        observedText: expect.stringContaining("Estimated need from saved NEXT target PoB: 4 Gemcutter's Prisms (D 16% → 20%)"),
+        observedText: expect.stringContaining("Saved NEXT target PoB estimate: 4 Gemcutter's Prisms (D 16% → 20%)"),
       },
     });
   });
@@ -405,7 +405,7 @@ describe("evaluateReadinessProfiles", () => {
     expect(requirements.checks[0].status).toBe("below");
     expect(requirements.checks[1]).toMatchObject({
       status: "not_assessed",
-      observedText: expect.stringContaining("ACTIVE build: 1/2 identified supports meet 20% quality · gem quality or role data is incomplete · No total Prism estimate"),
+      observedText: expect.stringContaining("1/2 identified supports meet 20% quality · quality or gem-role data is incomplete · No saved ACTIVE PoB estimate; support quality or gem-role data is incomplete."),
     });
   });
 

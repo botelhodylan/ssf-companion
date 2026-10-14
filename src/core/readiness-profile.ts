@@ -456,10 +456,10 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
     .map((gem) => `${gem.name ?? "Unnamed support"} ${gem.quality}% → ${check.minimum}%`);
   const qualityBudgetText = qualityShortfall > 0
     ? allQualitiesKnown && !unknownGemRoles
-      ? `Estimated need from saved ${savedPob}: ${qualityShortfall} Gemcutter's ${qualityShortfall === 1 ? "Prism" : "Prisms"}${shortfallGems.length ? ` (${shortfallGems.join(", ")})` : ""}; stash unknown.`
+      ? `Saved ${savedPob} estimate: ${qualityShortfall} Gemcutter's ${qualityShortfall === 1 ? "Prism" : "Prisms"}${shortfallGems.length ? ` (${shortfallGems.join(", ")})` : ""}; stash unknown.`
       : `Known lower bound from saved ${savedPob}: at least ${qualityShortfall} quality point${qualityShortfall === 1 ? "" : "s"}${shortfallGems.length ? ` (${shortfallGems.join(", ")})` : ""}; total Prism need unavailable because support role or quality data is incomplete.`
     : !allQualitiesKnown || unknownGemRoles
-      ? `No total Prism estimate because saved ${savedPob} support quality or gem-role data is incomplete.`
+      ? `No saved ${savedPob} estimate; support quality or gem-role data is incomplete.`
       : undefined;
   const status: ReadinessCheckStatus = hasKnownGap
     ? "below"
@@ -467,8 +467,8 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       ? "matches"
       : "not_assessed";
   const observedText = allQualitiesKnown && !unknownGemRoles
-    ? `${subject}: ${meetingCount}/${supports.length} supports meet ${check.minimum}% quality${qualityBudgetText ? ` · ${qualityBudgetText}` : ""}`
-    : `${subject}: ${meetingCount}/${supports.length} identified supports meet ${check.minimum}% quality · gem quality or role data is incomplete${qualityBudgetText ? ` · ${qualityBudgetText}` : ""}`;
+    ? `${meetingCount}/${supports.length} meet ${check.minimum}%${qualityBudgetText ? ` · ${qualityBudgetText}` : ""}`
+    : `${meetingCount}/${supports.length} identified supports meet ${check.minimum}% quality · quality or gem-role data is incomplete${qualityBudgetText ? ` · ${qualityBudgetText}` : ""}`;
   return { ...check, status, observedText };
 }
 

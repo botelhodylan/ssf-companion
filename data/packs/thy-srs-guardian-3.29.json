@@ -548,7 +548,7 @@
               "type": "main_skill_support_quality_at_least",
               "minimum": 20,
               "label": "Main-skill supports at 20% quality",
-              "rationale": "The guide calls for 20%-quality support gems. Each result uses only the quality values listed in its saved PoB's main-skill group; live gem quality is not checked.",
+              "rationale": "Uses saved PoB quality only; in-game gem quality is not checked.",
               "mechanicsStatementId": "layered-minion-scaling",
               "guidanceRole": "build_requirement",
               "sourceIds": ["thy-srs-guardian"],
@@ -756,7 +756,7 @@
           {
             "id": "layered-minion-scaling",
             "title": "Several scaling layers multiply together",
-            "explanation": "The guide layers increased minion damage and attack speed with support-gem multipliers, enemy damage modifiers, and enough SRS to reach its 20-minion cap using Unleash. These are guide-specific explanations, not a general upgrade ranking.",
+            "explanation": "The guide layers minion damage and attack speed with support and enemy damage modifiers; Unleash reaches the 20-SRS cap.",
             "sourceIds": ["thy-srs-guardian"]
           }
         ],
