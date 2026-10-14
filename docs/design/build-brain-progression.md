@@ -60,6 +60,13 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **Evidence and limits:** The label is imported PoB text, not live character state or independent proof of guide correctness. No levels are derived from spec order, node IDs, or traversal. Non-level titles and labels outside the supported prefix remain unassigned. The checkpoint only organizes a creator's saved setup; it does not add SSF instructions or infer a build-specific action.
 - **Validation:** Parser and route tests cover supported label forms, level bounds, non-level variants, local overrides, next-checkpoint ordering, and pack-link de-duplication. Automated coverage does not establish that every creator uses level titles consistently.
 
+### Current implementation slice — connect the SRS Atlas progression choices
+
+- **Context:** The SRS plan already linked its below six-link check to the post-2-Voidstone strongbox tree, but left the guide's early sustain/Ritual tree and its Maven invitation path toward four Voidstones outside the route.
+- **Change:** Add source-linked creator options for the 53-point early mapping tree, the 100-point Ritual/Abyss expansion toward Darkness Enthroned, retain the 117-point strongbox six-link route, and add the 103-point Maven boss-rush tree. Link the manual invitation-progress check to the Maven route.
+- **Evidence and limits:** The guide describes the first tree as map sustain plus Ritual for Forest Warrior, the expanded tree as a way to seek an Abyssal Depth for Darkness Enthroned, Tree 2 as a post-2-Voidstone strongbox focus for a six-link, and Tree 3 as a Maven invitation/map route for four Voidstones in SSF. These remain source-authored choices and manual game-state checks. The guide supplies no drop rate, map-count, or time estimate for the listed farms; no tree is treated as a universal best option or a readiness verdict.
+- **Validation:** Pack tests assert point thresholds, source URLs, stage labels, and the invitation check's exact route link. The desktop workflow opens the Maven route from that check and verifies its source evidence. This does not validate the guide's strategy in live gameplay.
+
 ### Current research plan — validate the explanation-to-route chain
 
 - **Research question:** Can SSF players distinguish a guide claim from a PoB observation, explain why one check applies to the selected build, and find the cited action that addresses a below check?
