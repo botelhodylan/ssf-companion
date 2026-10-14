@@ -6,7 +6,7 @@ const plans: readonly Poe1ProgressionPlan[] = [
   {
     id: "standard-route",
     name: "Standard league starter",
-    match: { className: "Marauder", ascendancy: "Chieftain", mainSkillName: "Righteous Fire" },
+    match: { className: "Marauder", ascendancy: "Chieftain", mainSkillName: "Righteous Fire", mainSkillId: "RighteousFireFixture" },
     checkpoints: [{
       id: "standard-campaign",
       level: 40,
@@ -21,7 +21,7 @@ const plans: readonly Poe1ProgressionPlan[] = [
   {
     id: "low-life-route",
     name: "Low-life variant",
-    match: { className: "Marauder", ascendancy: "Chieftain", mainSkillName: "Righteous Fire" },
+    match: { className: "Marauder", ascendancy: "Chieftain", mainSkillName: "Righteous Fire", requiredSkillIds: ["SupportFixtureOne", "SupportFixtureTwo"] },
     checkpoints: [{
       id: "low-life-campaign",
       level: 40,

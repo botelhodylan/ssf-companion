@@ -2826,7 +2826,7 @@ export default function App() {
                   ) : routePlanCandidates.length > 1 && matchingRoutePlans.length === 0 ? (
                     <p>Choose one of the equally matched guide paths above to review its coverage. No candidate path is treated as selected yet.</p>
                   ) : matchingRoutePlans.length === 0 ? (
-                    <p>No progression plan in “{routeKnowledgePack.name}” matches this build’s exact class, ascendancy, or main-skill selectors. Build facts remain available; no guide steps are inferred.</p>
+                    <p>No progression plan in “{routeKnowledgePack.name}” matches this build’s recorded selectors. Build facts remain available; no guide steps are inferred.</p>
                   ) : matchingRoutePlans.map((plan) => (
                     <div className="route-coverage-plan" key={plan.id}>
                       <p className="route-coverage-scope">{plan.name} · guide data scope PoE {routeKnowledgePack.contentVersion}. This is not a live game-version check.</p>

@@ -787,6 +787,128 @@ describe("PoE 1 route knowledge packs", () => {
       .toEqual(["class-and-skill"]);
   });
 
+  it("matches exact PoB skill IDs against the selected main gem and enabled gems in the active skill set", () => {
+    const makePlan = (id: string, match: Record<string, unknown>) => ({
+      id,
+      name: id,
+      match,
+      checkpoints: [{
+        id: `${id}-level-30`,
+        level: 30,
+        title: id,
+        objective: "Fixture only.",
+        steps: ["Fixture only."],
+        sourceIds: ["wiki"],
+      }],
+    });
+    const pack = parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [
+        makePlan("main-id", { mainSkillId: "LightningStrike" }),
+        makePlan("required-id", { requiredSkillIds: ["SupportMeleePhysicalDamage"] }),
+        makePlan("wrong-case-id", { mainSkillId: "lightningStrike" }),
+        makePlan("disabled-gem-id", { requiredSkillIds: ["SupportMultistrike"] }),
+        makePlan("disabled-group-id", { requiredSkillIds: ["SupportDisabledGroup"] }),
+      ],
+    }));
+    const build: BuildManifest = {
+      schemaVersion: 1,
+      game: "poe1",
+      id: "lightning-strike-fixture",
+      name: "Lightning Strike fixture",
+      className: "Shadow",
+      ascendancy: "Assassin",
+      role: "ACTIVE",
+      progressionStage: "early_mapping",
+      source: { kind: "pob_code", importState: "complete" },
+      skills: {
+        mainSkillName: "Lightning Strike",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: [],
+        groups: [
+          {
+            index: 1,
+            isMainSkillGroup: true,
+            mainSkillName: "Lightning Strike",
+            mainActiveSkillIndex: 2,
+            supportGemNames: [],
+            gems: [
+              { name: "Vaal Lightning Strike", role: "other", skillId: "VaalLightningStrike", enabled: true },
+              { name: "Melee Physical Damage Support", role: "support", skillId: "SupportMeleePhysicalDamage", enabled: true },
+              { name: "Lightning Strike", role: "other", skillId: "LightningStrike", enabled: true },
+              { name: "Multistrike Support", role: "support", skillId: "SupportMultistrike", enabled: false },
+            ],
+          },
+          {
+            index: 2,
+            enabled: false,
+            isMainSkillGroup: false,
+            supportGemNames: [],
+            gems: [{ name: "Disabled Skill", role: "other", skillId: "SupportDisabledGroup", enabled: true }],
+          },
+        ],
+      },
+      itemGoals: [],
+    };
+
+    expect(pack.progressionPlans.map((plan) => plan.match)).toEqual([
+      { mainSkillId: "LightningStrike" },
+      { requiredSkillIds: ["SupportMeleePhysicalDamage"] },
+      { mainSkillId: "lightningStrike" },
+      { requiredSkillIds: ["SupportMultistrike"] },
+      { requiredSkillIds: ["SupportDisabledGroup"] },
+    ]);
+    expect(progressionPlansForBuild(build, pack).map((plan) => plan.id)).toEqual(["main-id", "required-id"]);
+    expect(selectedProgressionPlansForBuild(build, pack)).toEqual([]);
+    expect(selectedProgressionPlansForBuild(build, pack, "required-id").map((plan) => plan.id)).toEqual(["required-id"]);
+
+    const disabledMainGroup = {
+      ...build,
+      skills: {
+        ...build.skills!,
+        groups: build.skills!.groups.map((group) => group.isMainSkillGroup ? { ...group, enabled: false } : group),
+      },
+    };
+    expect(progressionPlansForBuild(disabledMainGroup, pack)).toEqual([]);
+
+    const disabledMainGem = {
+      ...build,
+      skills: {
+        ...build.skills!,
+        groups: build.skills!.groups.map((group) => group.isMainSkillGroup
+          ? { ...group, gems: group.gems.map((gem) => gem.skillId === "LightningStrike" ? { ...gem, enabled: false } : gem) }
+          : group),
+      },
+    };
+    expect(progressionPlansForBuild(disabledMainGem, pack).map((plan) => plan.id)).toEqual(["required-id"]);
+  });
+
+  it("rejects empty or duplicate opaque skill-ID selectors", () => {
+    const checkpoint = {
+      id: "level-40",
+      level: 40,
+      title: "Fixture checkpoint",
+      objective: "Synthetic only.",
+      steps: ["Synthetic only."],
+      sourceIds: ["wiki"],
+    };
+    const plan = {
+      id: "fixture-progression",
+      name: "Fixture route",
+      match: { mainSkillId: "LightningStrike" },
+      checkpoints: [checkpoint],
+    };
+
+    expect(() => parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [{ ...plan, match: { mainSkillId: "" } }],
+    }))).toThrow(/exact non-empty skill ID/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [{ ...plan, match: { requiredSkillIds: ["SupportAddedColdDamage", "SupportAddedColdDamage"] } }],
+    }))).toThrow(/must not contain duplicate entries/);
+  });
+
   it("requires scoped, source-backed coverage claims without overlapping same-domain ranges", () => {
     const plan = {
       id: "coverage-fixture",
@@ -855,7 +977,7 @@ describe("PoE 1 route knowledge packs", () => {
     expect(() => parsePoe1RouteKnowledgePack(serialize({
       ...VALID_PACK,
       progressionPlans: [{ ...progressionPlan, match: {} }],
-    }))).toThrow(/needs a className, ascendancy, mainSkillName/);
+    }))).toThrow(/needs a className, ascendancy, mainSkillName, mainSkillId/);
     expect(() => parsePoe1RouteKnowledgePack(serialize({
       ...VALID_PACK,
       progressionPlans: [{ ...progressionPlan, checkpoints: [checkpoint, { ...checkpoint, id: "level-35", level: 35 }] }],

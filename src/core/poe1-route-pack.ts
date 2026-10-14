@@ -135,8 +135,12 @@ export interface Poe1ProgressionPlan {
     readonly className?: string;
     readonly ascendancy?: string;
     readonly mainSkillName?: string;
+    /** Exact, case-sensitive PoB skillId for the selected main active gem. */
+    readonly mainSkillId?: string;
     /** Every listed gem must be present in the imported active skill set. */
     readonly requiredSkillNames?: readonly string[];
+    /** Every listed exact, case-sensitive PoB skillId must be present on an enabled active gem. */
+    readonly requiredSkillIds?: readonly string[];
   };
   readonly checkpoints: readonly Poe1ProgressionCheckpoint[];
   /** Claims about what this pack actually covers; absent claims mean unknown/uncovered. */
@@ -404,6 +408,20 @@ function textList(value: unknown, label: string, maximum = MAX_STEPS): readonly 
   return values;
 }
 
+function opaqueSkillId(value: unknown, label: string): string {
+  if (typeof value !== "string" || !value || value.length > 240 || value.trim() !== value || value.includes("\0")) {
+    throw new Error(`${label} must be an exact non-empty skill ID of at most 240 characters.`);
+  }
+  return value;
+}
+
+function opaqueSkillIdList(value: unknown, label: string, maximum = 20): readonly string[] {
+  if (!Array.isArray(value) || value.length > maximum) throw new Error(`${label} must be a list with at most ${maximum} entries.`);
+  const ids = value.map((entry, index) => opaqueSkillId(entry, `${label}[${index}]`));
+  if (new Set(ids).size !== ids.length) throw new Error(`${label} must not contain duplicate entries.`);
+  return ids;
+}
+
 function uniqueIds(value: unknown, label: string, maximum: number): readonly string[] {
   const ids = textList(value, label, maximum);
   if (ids.some((id) => !/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id))) throw new Error(`${label} contains an invalid ID.`);
@@ -622,14 +640,19 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     const requiredSkillNames = matchInput.requiredSkillNames === undefined
       ? []
       : textList(matchInput.requiredSkillNames, `progressionPlans[${index}].match.requiredSkillNames`, 20);
+    const requiredSkillIds = matchInput.requiredSkillIds === undefined
+      ? []
+      : opaqueSkillIdList(matchInput.requiredSkillIds, `progressionPlans[${index}].match.requiredSkillIds`);
     const match = {
       ...(matchInput.className === undefined ? {} : { className: boundedText(matchInput.className, `progressionPlans[${index}].match.className`, 100) }),
       ...(matchInput.ascendancy === undefined ? {} : { ascendancy: boundedText(matchInput.ascendancy, `progressionPlans[${index}].match.ascendancy`, 100) }),
       ...(matchInput.mainSkillName === undefined ? {} : { mainSkillName: boundedText(matchInput.mainSkillName, `progressionPlans[${index}].match.mainSkillName`, 160) }),
+      ...(matchInput.mainSkillId === undefined ? {} : { mainSkillId: opaqueSkillId(matchInput.mainSkillId, `progressionPlans[${index}].match.mainSkillId`) }),
       ...(requiredSkillNames.length ? { requiredSkillNames } : {}),
+      ...(requiredSkillIds.length ? { requiredSkillIds } : {}),
     };
-    if (!match.className && !match.ascendancy && !match.mainSkillName && !requiredSkillNames.length) {
-      throw new Error(`progressionPlans[${index}].match needs a className, ascendancy, mainSkillName, or requiredSkillNames selector.`);
+    if (!match.className && !match.ascendancy && !match.mainSkillName && !match.mainSkillId && !requiredSkillNames.length && !requiredSkillIds.length) {
+      throw new Error(`progressionPlans[${index}].match needs a className, ascendancy, mainSkillName, mainSkillId, requiredSkillNames, or requiredSkillIds selector.`);
     }
     if (!Array.isArray(input.checkpoints) || input.checkpoints.length > 100) {
       throw new Error(`progressionPlans[${index}].checkpoints must contain at most 100 entries.`);
@@ -1310,19 +1333,29 @@ export function mechanicPlanById(id: string | undefined, pack?: Poe1RouteKnowled
 
 export function progressionPlansForBuild(build: BuildManifest, pack?: Poe1RouteKnowledgePack | null): readonly Poe1ProgressionPlan[] {
   if (!pack) return [];
-  const mainSkillName = build.skills?.mainSkillName
-    ?? build.skillSets?.flatMap((set) => set.groups).find((group) => group.isMainSkillGroup)?.mainSkillName;
-  const normalize = poe1Provider.normalizeItemIdentity;
-  const activeSkillNames = new Set<string>();
-  if (mainSkillName) activeSkillNames.add(normalize(mainSkillName));
   const activeGroups = build.skills?.groups.length
     ? build.skills.groups
     : build.skillSets?.find((set) => set.isActive)?.groups ?? [];
+  const mainSkillName = build.skills?.mainSkillName
+    ?? activeGroups.find((group) => group.isMainSkillGroup)?.mainSkillName;
+  const mainGroup = activeGroups.find((group) => group.isMainSkillGroup);
+  const mainActiveGems = mainGroup?.gems.filter((gem) => gem.role === "other" && gem.name) ?? [];
+  const selectedMainGem = mainActiveGems[(mainGroup?.mainActiveSkillIndex ?? 1) - 1];
+  const mainSkillId = mainGroup?.enabled !== false && selectedMainGem?.enabled !== false
+    ? selectedMainGem?.skillId
+    : undefined;
+  const normalize = poe1Provider.normalizeItemIdentity;
+  const activeSkillNames = new Set<string>();
+  const activeSkillIds = new Set<string>();
+  if (mainSkillName) activeSkillNames.add(normalize(mainSkillName));
   for (const group of activeGroups) {
     if (group.enabled === false) continue;
     if (group.mainSkillName) activeSkillNames.add(normalize(group.mainSkillName));
     const enabledGems = group.gems.filter((gem) => gem.enabled !== false && gem.name);
     for (const gem of enabledGems) activeSkillNames.add(normalize(gem.name!));
+    for (const gem of group.gems) {
+      if (gem.enabled !== false && gem.skillId) activeSkillIds.add(gem.skillId);
+    }
     if (!group.gems.length) {
       for (const name of group.supportGemNames) activeSkillNames.add(normalize(name));
     }
@@ -1334,7 +1367,9 @@ export function progressionPlansForBuild(build: BuildManifest, pack?: Poe1RouteK
     (!plan.match.className || normalize(plan.match.className) === normalize(build.className ?? ""))
     && (!plan.match.ascendancy || normalize(plan.match.ascendancy) === normalize(build.ascendancy ?? ""))
     && (!plan.match.mainSkillName || normalize(plan.match.mainSkillName) === normalize(mainSkillName ?? ""))
-    && (plan.match.requiredSkillNames ?? []).every((name) => activeSkillNames.has(normalize(name))),
+    && (!plan.match.mainSkillId || plan.match.mainSkillId === mainSkillId)
+    && (plan.match.requiredSkillNames ?? []).every((name) => activeSkillNames.has(normalize(name)))
+    && (plan.match.requiredSkillIds ?? []).every((skillId) => activeSkillIds.has(skillId)),
   );
   if (matches.length < 2) return matches;
   const specificity = (plan: Poe1ProgressionPlan) => Object.values(plan.match).filter(Boolean).length;
