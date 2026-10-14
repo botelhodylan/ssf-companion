@@ -73,6 +73,9 @@ jobs:
             test-results/**/pob-calculation-panel-900px-focused.png
             test-results/**/ranked-skill-gap-desktop.png
             test-results/**/ranked-skill-gap-900px.png
+            test-results/**/activity-target-diagnosis-1440x1000.png
+            test-results/**/activity-target-diagnosis-900x800.png
+            test-results/**/build-mechanics-900x800.png
           if-no-files-found: ignore
       - name: Save Playwright diagnostics on failure
         if: failure()

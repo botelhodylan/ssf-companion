@@ -416,6 +416,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
   });
   const readinessActionSteps = buildReadinessActionSteps({
     build,
+    stash,
     plans: matchedProgressionPlans,
     assessments: readinessProfiles,
     dataVersion,
@@ -1756,6 +1757,7 @@ function buildAtlasStrategySteps(input: {
 
 function buildReadinessActionSteps(input: {
   readonly build: BuildManifest;
+  readonly stash?: RouteStashSnapshot | null;
   readonly plans: ReturnType<typeof progressionPlansForBuild>;
   readonly assessments: readonly ReadinessProfileAssessment[];
   readonly dataVersion: ProgressionRouteDataVersion;
@@ -1764,7 +1766,7 @@ function buildReadinessActionSteps(input: {
   readonly buildEvidence: (detail: string, goal?: ItemGoal) => RouteEvidence;
   readonly packEvidence: (sourceIds: readonly string[], entryId: string) => RouteEvidence[];
 }): Omit<ProgressionRouteStep, "order">[] {
-  const { build, plans, assessments, dataVersion, routeEvidence, progressionEvidence, buildEvidence, packEvidence } = input;
+  const { build, stash, plans, assessments, dataVersion, routeEvidence, progressionEvidence, buildEvidence, packEvidence } = input;
   const emitted = new Set<string>();
   const steps: Omit<ProgressionRouteStep, "order">[] = [];
   let assessmentIndex = 0;
@@ -1789,15 +1791,21 @@ function buildReadinessActionSteps(input: {
             : action.type === "craft"
               ? "crafting_plan" as const
               : "readiness_action" as const;
+          const materials = action.materials?.map((material) => {
+            const ownedQuantity = stash ? countStashMatches(stash, { names: [material.name] }) : undefined;
+            return { ...material, ...(ownedQuantity === undefined ? {} : { ownedQuantity }) };
+          });
           const knowledgePlan: Poe1RouteKnowledgePlan = {
             heading: action.title,
             stage: action.stage,
             appliesWhen: action.appliesWhen,
             ...(action.farmFocus?.length ? { farmFocus: action.farmFocus } : {}),
             prerequisites: action.prerequisites,
+            ...(materials?.length ? { materials } : {}),
             steps: action.steps,
             stopCondition: action.stopCondition,
             ...(action.cautions?.length ? { cautions: action.cautions } : {}),
+            ...(action.estimate ? { routeEstimate: action.estimate } : {}),
             packContentVersion: dataVersion.curatedData.slice(dataVersion.curatedData.lastIndexOf("@") + 1),
           };
           steps.push({

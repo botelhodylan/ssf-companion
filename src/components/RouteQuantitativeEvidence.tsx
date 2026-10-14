@@ -208,7 +208,7 @@ function SourceReportedRouteEstimateCard({
           onChange={(event) => setAttemptBudgetInput(event.currentTarget.value)}
         />
         <p id="route-source-estimate-attempt-help" className="route-quantitative-note">
-          Enter how many equivalent encounters you want to estimate.
+          Enter how many equivalent attempts you want to estimate.
         </p>
       </div>
       {!validAttemptBudget ? (

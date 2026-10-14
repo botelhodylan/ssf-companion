@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { evaluateReadinessProfiles } from "../core/readiness-profile";
 import type { BuildManifest } from "../core/types";
@@ -55,6 +56,32 @@ const profiles: readonly Poe1ReadinessProfile[] = [{
   }],
 }];
 
+const helmetGuideReference: Poe1ReadinessProfile = {
+  id: "synthetic-optional-helmet-reference",
+  title: "Optional helmet reference",
+  activity: "itemization_target",
+  claimType: "guide_reference",
+  summary: "Synthetic example for visual review only; it is not PoE advice or an activity gate.",
+  sourceIds: ["guide"],
+  checks: [{
+    id: "minion-helmet-line",
+    type: "pob_equipment_modifier_present",
+    slotName: "Helmet",
+    modifierText: "+2 to Level of all Minion Skill Gems",
+    label: "Saved helmet has +2 to Level of all Minion Skill Gems",
+    rationale: "Synthetic guide reference; it does not establish map or boss readiness.",
+    mechanicsStatementId: "synthetic-minion-levels",
+    mechanicsStatement: {
+      id: "synthetic-minion-levels",
+      title: "Minion levels establish the damage base",
+      explanation: "This synthetic explanation shows how a guide-authored mechanic can sit directly under the check it explains.",
+      sourceIds: ["guide"],
+    },
+    sourceIds: ["guide"],
+    routeReferences: [{ type: "readiness_action", progressionPlanId: "synthetic-srs", id: "optional-helmet-route" }],
+  }],
+};
+
 const routeSteps = [{
   id: "synthetic-t16-route-step",
   title: "Synthetic T16 checkpoint",
@@ -62,6 +89,17 @@ const routeSteps = [{
   kind: "progression_checkpoint",
   status: "ready",
 }] as const;
+
+const helmetRouteSteps = [
+  ...routeSteps,
+  {
+    id: "synthetic-optional-helmet-route",
+    title: "Synthetic optional helmet route",
+    routeKnowledgeRef: { type: "readiness_action", progressionPlanId: "synthetic-srs", id: "optional-helmet-route" },
+    kind: "readiness_action",
+    status: "ready",
+  },
+] as const;
 
 const activeBuild: BuildManifest = {
   schemaVersion: 1,
@@ -104,6 +142,39 @@ const activeBuildWithCalculation: BuildManifest = {
     scope: "imported_pob_configuration",
     metrics: { life: 4900 },
   },
+};
+
+const activeBuildWithHelmetReference: BuildManifest = {
+  ...activeBuild,
+  className: "Witch",
+  ascendancy: "Necromancer",
+  skills: {
+    ...activeBuild.skills!,
+    mainSkillName: "Summon Raging Spirit",
+  },
+  equippedItems: [{
+    slotName: "Helmet",
+    itemId: "synthetic-helmet",
+    itemName: "Synthetic Cowl",
+    baseType: "Bone Helmet",
+    detailTextComplete: true,
+    modifierLines: ["+1 to Level of all Minion Skill Gems", "+68 to maximum Life"],
+  }],
+};
+
+const nextBuildWithHelmetReference: BuildManifest = {
+  ...activeBuildWithHelmetReference,
+  id: "synthetic-next-helmet",
+  name: "Synthetic NEXT helmet target",
+  role: "NEXT",
+  equippedItems: [{
+    slotName: "Helmet",
+    itemId: "synthetic-next-helmet",
+    itemName: "Synthetic Minion Cowl",
+    baseType: "Bone Helmet",
+    detailTextComplete: true,
+    modifierLines: ["+2 to Level of all Minion Skill Gems", "+68 to maximum Life"],
+  }],
 };
 
 const nextBuildWithCalculation: BuildManifest = {
@@ -151,4 +222,28 @@ export const NoActiveBuild: Story = {
 
 export const MissingCalculationSnapshot: Story = {
   args: { assessments: evaluateReadinessProfiles(profiles, activeBuild) },
+};
+
+function OptionalHelmetReferenceStory() {
+  const [selectedRouteStepId, setSelectedRouteStepId] = useState<string>();
+  const selectedRouteStep = helmetRouteSteps.find((step) => step.id === selectedRouteStepId);
+
+  return (
+    <>
+      <ReadinessProfilePanel
+        assessments={evaluateReadinessProfiles([helmetGuideReference], activeBuildWithHelmetReference, nextBuildWithHelmetReference)}
+        selectedProfileId={helmetGuideReference.id}
+        packVersion="3.29"
+        sources={sources}
+        routeSteps={helmetRouteSteps}
+        onOpenSource={() => undefined}
+        onOpenRouteStep={setSelectedRouteStepId}
+      />
+      {selectedRouteStep && <p role="status">Selected route step: {selectedRouteStep.title}</p>}
+    </>
+  );
+}
+
+export const OptionalGuideReferenceWithInlineMechanics: Story = {
+  render: () => <OptionalHelmetReferenceStory />,
 };

@@ -10,7 +10,17 @@ const srsGuardianBuild = `<?xml version="1.0"?>
     <Gem nameSpec="Elemental Damage with Attacks Support" level="20" quality="20" enabled="true"/>
     <Gem nameSpec="Multistrike Support" level="20" quality="15" enabled="true"/>
   </Skill></SkillSet></Skills>
-  <Items activeItemSet="1"><ItemSet id="1" title="Gear"/></Items>
+  <Items activeItemSet="1">
+    <Item id="1">Rarity: RARE
+Dread Cowl
+Bone Helmet
+Item Class: Helmets
+--------
+Item Level: 84
++1 to Level of all Minion Skill Gems
++68 to maximum Life</Item>
+    <ItemSet id="1" title="Gear"><Slot name="Helmet" itemId="1"/></ItemSet>
+  </Items>
   <Tree activeSpec="1"><Spec id="1" title="Main" treeVersion="3_29" nodes="100,101"/></Tree>
 </PathOfBuilding>`;
 
@@ -19,7 +29,8 @@ const srsGuardianTargetBuild = srsGuardianBuild
   .replace(
     '<Gem nameSpec="Multistrike Support" level="20" quality="15" enabled="true"/>',
     '<Gem nameSpec="Multistrike Support" level="20" quality="15" enabled="true"/><Gem nameSpec="Melee Splash Support" level="20" quality="20" enabled="true"/>',
-  );
+  )
+  .replace("+1 to Level of all Minion Skill Gems", "+2 to Level of all Minion Skill Gems");
 
 test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot", async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
@@ -56,7 +67,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await guideData.getByRole("button", { name: "Load Thy SRS Guardian 3.29 guide data" }).click();
-  await expect(guideData.getByRole("status")).toContainText("3 activity profiles");
+  await expect(guideData.getByRole("status")).toContainText("4 activity profiles");
   const guideButtonRects = await guideData.locator(".route-tree-data-controls > .button").evaluateAll((elements) =>
     elements.map((element) => {
       const { left, right, top, bottom } = element.getBoundingClientRect();
@@ -102,7 +113,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(panel).toContainText("NEXT target build: 5 main-skill supports · guide lists 5");
   await expect(panel).toContainText("3/4 main-skill supports at 20% quality or higher");
   await expect(panel).toContainText("4/5 main-skill supports at 20% quality or higher");
-  const sixLinkRouteButton = panel.getByRole("button", { name: "Open route step: Atlas strategy: Post-2-Voidstone strongboxes for the 4-Voidstone six-link" });
+  const sixLinkRouteButton = panel.getByRole("button", { name: "View route details: Atlas strategy: Post-2-Voidstone strongboxes for the 4-Voidstone six-link" });
   await expect(sixLinkRouteButton).toBeVisible();
   await expect(panel).toContainText("T16.5 / Nightmare map search");
   await expect(panel).toContainText("Copy this source-supplied string into the in-game map search.");
@@ -128,6 +139,28 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   const targetBounds = await activityTarget.boundingBox();
   const diagnosisBounds = await page.locator(".route-diagnosis-summary").boundingBox();
   expect(targetBounds && diagnosisBounds && targetBounds.y < diagnosisBounds.y).toBe(true);
+  await activityTarget.selectOption("optional-plus-two-minion-helmet");
+  await expect(panel.locator(".route-readiness-profile")).toHaveCount(1);
+  await expect(panel.locator(".route-readiness-profile").first()).toContainText("Optional gear target");
+  const helmetCheck = panel.locator(".route-readiness-check").filter({ hasText: "Saved helmet has +2 to Level of all Minion Skill Gems" });
+  await expect(helmetCheck).toContainText("Below guide reference");
+  await expect(helmetCheck).toContainText("Saved ACTIVE PoB helmet: does not list");
+  await expect(helmetCheck).toContainText("Target NEXT · SRS Guardian target fixture");
+  await expect(helmetCheck).toContainText("Matches guide reference");
+  await expect(helmetCheck.locator(".route-readiness-mechanics")).toContainText("Minion levels establish the damage base");
+  const helmetRouteButton = helmetCheck.getByRole("button", { name: "View route details: Pursue the optional +2 Minion helmet" });
+  await expect(helmetRouteButton).toBeVisible();
+  await helmetRouteButton.click();
+  const helmetRouteDetails = page.getByRole("complementary", { name: "Selected route step details" });
+  await expect(helmetRouteDetails).toContainText("3 Crystallized Rancours");
+  await expect(helmetRouteDetails).toContainText("Source-reported rate");
+  await expect(helmetRouteDetails).toContainText("Chance per attempt: 9.09%");
+  await expect(helmetRouteDetails).toContainText("no sample size or calculation method");
+  const attemptBudget = helmetRouteDetails.getByLabel("Attempts in your scenario");
+  await attemptBudget.fill("3");
+  await expect(helmetRouteDetails).toContainText("Estimated chance in 3 attempts: 24.87%");
+  await expect(helmetRouteDetails).toContainText("no Anomaly map count or Crystallized Rancour rate");
+
   await activityTarget.selectOption("four-voidstone-setup");
   await expect(panel.locator(".route-readiness-profile")).toHaveCount(1);
   await expect(panel.locator(".route-readiness-profile").first()).toContainText("4-Voidstone boss setup");
@@ -141,7 +174,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   expect(savedActivityTargets.some((target) => target.profileId === "four-voidstone-setup")).toBe(true);
   await activityTarget.selectOption("");
   await expect(page.locator("#route-activity-target-help")).toContainText("saved on this device");
-  await expect(panel.locator(".route-readiness-profile")).toHaveCount(3);
+  await expect(panel.locator(".route-readiness-profile")).toHaveCount(4);
   await expect(panel.locator(".route-readiness-profile").nth(0)).toContainText("2-Voidstone guide checkpoint");
   await expect(panel.locator(".route-readiness-profile").nth(1)).toContainText("4-Voidstone boss setup");
   await activityTarget.selectOption("four-voidstone-setup");
@@ -152,8 +185,14 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   const inlineMechanicsBounds = await sixLinkCheck.locator(".route-readiness-mechanics").boundingBox();
   expect(inlineMechanicsBounds).not.toBeNull();
   expect(inlineMechanicsBounds!.x + inlineMechanicsBounds!.width).toBeLessThanOrEqual(900);
+  await activityTarget.selectOption("optional-plus-two-minion-helmet");
+  await helmetCheck.scrollIntoViewIfNeeded();
+  const helmetMechanicsBounds = await helmetCheck.locator(".route-readiness-mechanics").boundingBox();
+  expect(helmetMechanicsBounds).not.toBeNull();
+  expect(helmetMechanicsBounds!.x + helmetMechanicsBounds!.width).toBeLessThanOrEqual(900);
   await page.screenshot({ path: testInfo.outputPath("activity-target-diagnosis-900x800.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await activityTarget.selectOption("four-voidstone-setup");
   await expect(mechanics).toContainText("The late energy-shield package has gear conditions");
   await sixLinkRouteButton.click();
   const selectedRouteStep = page.locator(".route-step-card.is-selected");

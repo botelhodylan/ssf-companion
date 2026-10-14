@@ -12,6 +12,12 @@ const STATUS_LABELS: Readonly<Record<ReadinessCheckStatus, string>> = {
   player_check: "Check in game",
 };
 
+function readinessStatusLabel(status: ReadinessCheckStatus, claimType: ReadinessProfileAssessment["claimType"]): string {
+  if (claimType === "guide_reference" && status === "matches") return "Matches guide reference";
+  if (claimType === "guide_reference" && status === "below") return "Below guide reference";
+  return STATUS_LABELS[status];
+}
+
 const ACTIVITY_LABELS: Readonly<Record<ReadinessProfileAssessment["activity"], string>> = {
   campaign_transition: "Campaign transition",
   yellow_maps: "Yellow maps",
@@ -21,6 +27,7 @@ const ACTIVITY_LABELS: Readonly<Record<ReadinessProfileAssessment["activity"], s
   uber_boss: "Uber bosses",
   valdo_maps: "Valdo's maps",
   nightmare_maps: "Nightmare maps",
+  itemization_target: "Optional gear target",
   farm_strategy: "Farm strategy",
   other: "Activity profile",
 };
@@ -74,8 +81,9 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
       <div className="route-readiness-profiles">
         {visibleAssessments.map((profile) => {
           const snippetSourceIds = new Set((profile.searchSnippets ?? []).flatMap((snippet) => snippet.sourceIds));
+          const inlineMechanicSourceIds = new Set(profile.checks.flatMap((check) => check.mechanicsStatement?.sourceIds ?? []));
           const citedSources = profile.sourceIds.flatMap((id) => {
-            if (snippetSourceIds.has(id)) return [];
+            if (snippetSourceIds.has(id) || inlineMechanicSourceIds.has(id)) return [];
             const source = sourcesById.get(id);
             return source ? [source] : [];
           });
@@ -115,14 +123,14 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                         <div className="route-readiness-check-status-row">
                           {check.status !== "player_check" && <span className="route-readiness-check-subject">ACTIVE build</span>}
                           <span className={`route-readiness-check-status route-readiness-check-status-${check.status}`}>
-                            {STATUS_LABELS[check.status]}
+                            {readinessStatusLabel(check.status, profile.claimType)}
                           </span>
                         </div>
                         {check.targetComparison && (
                           <div className="route-readiness-check-status-row">
                             <span className="route-readiness-check-subject">Target {check.targetComparison.role} · {check.targetComparison.buildName}</span>
                             <span className={`route-readiness-check-status route-readiness-check-status-${check.targetComparison.status}`}>
-                              {STATUS_LABELS[check.targetComparison.status]}
+                              {readinessStatusLabel(check.targetComparison.status, profile.claimType)}
                             </span>
                           </div>
                         )}
@@ -144,7 +152,7 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                                 const source = sourcesById.get(id);
                                 return source ? [source] : [];
                               }).map((source) => (
-                                <button className="text-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
+                                <button className="text-link route-readiness-evidence-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
                                   {source.title}{source.checkedOn ? ` · checked ${source.checkedOn}` : ""} <ExternalLink size={12} />
                                 </button>
                               ))}
@@ -157,8 +165,8 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                             {linkedSteps.length > 0 ? linkedSteps.map((step) => (
                               <span className="route-readiness-linked-step" key={step.id}>
                                 <span className="route-readiness-linked-step-title">{step.title}</span>
-                                <button className="text-link" type="button" aria-label={`Open route step: ${step.title}`} onClick={() => onOpenRouteStep(step.id)}>
-                                  Open route step
+                                <button className="button button-outline route-readiness-route-link" type="button" aria-label={`View route details: ${step.title}`} onClick={() => onOpenRouteStep(step.id)}>
+                                  View route details
                                 </button>
                               </span>
                             )) : (
@@ -200,7 +208,7 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                         {snippetSources.length > 0 && (
                           <div className="route-readiness-search-sources" aria-label={`Sources for ${snippet.label}`}>
                             {snippetSources.map((source) => (
-                              <button className="text-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
+                              <button className="text-link route-readiness-evidence-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
                                 {source.title}{source.checkedOn ? ` · checked ${source.checkedOn}` : ""} <ExternalLink size={12} />
                               </button>
                             ))}
@@ -214,7 +222,7 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
               {citedSources.length > 0 && (
                 <div className="route-readiness-sources" aria-label={`Sources for ${profile.title}`}>
                   {citedSources.map((source) => (
-                    <button className="text-link route-readiness-source" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
+                    <button className="text-link route-readiness-source route-readiness-evidence-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
                       {source.title}{source.checkedOn ? ` · checked ${source.checkedOn}` : ""} <ExternalLink size={12} />
                     </button>
                   ))}

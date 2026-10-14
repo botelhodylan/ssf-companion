@@ -125,7 +125,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const beyondVariantCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Confirm the selected setup uses the guide's block-based variant" });
   await expect(beyondVariantCheck).toContainText("Check in game");
   await expect(beyondVariantCheck.locator(".route-readiness-mechanics")).toContainText("Pohx reserves Beyond for the block-based setup");
-  const openBlockVariant = beyondVariantCheck.getByRole("button", { name: "Open route step: Level 90: Review the level-90 block variant" });
+  const openBlockVariant = beyondVariantCheck.getByRole("button", { name: "View route details: Level 90: Review the level-90 block variant" });
   await expect(openBlockVariant).toBeVisible();
   await openBlockVariant.click();
   const blockVariantInspector = page.getByRole("complementary", { name: "Selected route step details" });

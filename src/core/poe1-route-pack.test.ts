@@ -582,6 +582,44 @@ describe("PoE 1 route knowledge packs", () => {
       .toBe("https://poeplanner.com/a/6ZtF");
   });
 
+  it("links the SRS optional helmet reference to its source-reported Harvest reroll route", () => {
+    const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const plan = pack.progressionPlans[0];
+    const profile = plan?.readinessProfiles?.find((item) => item.id === "optional-plus-two-minion-helmet");
+    const check = profile?.checks[0];
+    const action = plan?.readinessActions?.find((item) => item.id === "optional-plus-two-minion-helmet-route");
+
+    expect(profile).toMatchObject({
+      activity: "itemization_target",
+      claimType: "guide_reference",
+      summary: expect.stringContaining("not a 2- or 4-Voidstone condition"),
+    });
+    expect(check).toMatchObject({
+      type: "pob_equipment_modifier_present",
+      slotName: "Helmet",
+      modifierText: "+2 to Level of all Minion Skill Gems",
+      mechanicsStatement: { id: "minion-levels-and-flat-damage" },
+      routeReferences: [{
+        type: "readiness_action",
+        progressionPlanId: "thy-srs-guardian-3.29",
+        id: "optional-plus-two-minion-helmet-route",
+      }],
+    });
+    expect(action).toMatchObject({
+      type: "farm_and_craft",
+      materials: [{ name: "Crystallized Rancour", quantity: 3 }],
+      estimate: {
+        method: "source_reported",
+        targetOutcome: "+2 to Level of all Minion Skill Gems on a helmet",
+        attemptDefinition: "One Harvest minion reroll using 3 Crystallized Rancours",
+        sourceIds: ["thy-srs-guardian"],
+      },
+    });
+    expect(action?.estimate?.probability).toBeCloseTo(1 / 11);
+    expect(action?.cautions).toContainEqual(expect.stringContaining("no sample size"));
+  });
+
   it("bundles a cited SRS guide mechanics model instead of implying the ACTIVE PoB was analyzed", () => {
     const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(source);

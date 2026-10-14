@@ -167,9 +167,13 @@ export interface Poe1ReadinessActionPlan {
   readonly appliesWhen: string;
   readonly farmFocus?: readonly string[];
   readonly prerequisites: readonly string[];
+  /** Optional exact material costs for this reviewed action. */
+  readonly materials?: readonly { readonly name: string; readonly quantity: number }[];
   readonly steps: readonly string[];
   readonly stopCondition: string;
   readonly cautions?: readonly string[];
+  /** A cited source-reported chance for one explicitly defined attempt. */
+  readonly estimate?: Poe1RouteEstimate;
   readonly sourceIds: readonly string[];
 }
 
@@ -199,6 +203,7 @@ export type Poe1ReadinessActivity =
   | "uber_boss"
   | "valdo_maps"
   | "nightmare_maps"
+  | "itemization_target"
   | "farm_strategy"
   | "other";
 
@@ -279,6 +284,13 @@ export type Poe1ReadinessCheck = {
       readonly skillPart?: string;
       readonly basis: "per_instance" | "count_adjusted";
       readonly minimum: number;
+    }
+  | {
+      readonly type: "pob_equipment_modifier_present";
+      /** Exact ACTIVE or target PoB equipment slot name, such as `Helmet`. */
+      readonly slotName: string;
+      /** Exact modifier-like line copied from that saved PoB item text. */
+      readonly modifierText: string;
     }
   | { readonly type: "player_check" }
 );
@@ -408,7 +420,7 @@ const MAX_YIELD_SAMPLES = 20;
 const MAX_QUANTITATIVE_VALUE = 1_000_000_000;
 const VALID_ROUTE_COVERAGE_DOMAINS = new Set<string>(POE1_ROUTE_COVERAGE_DOMAINS);
 const VALID_READINESS_ACTIVITIES = new Set<Poe1ReadinessActivity>([
-  "campaign_transition", "yellow_maps", "red_maps", "t16_farming", "pinnacle_boss", "uber_boss", "valdo_maps", "nightmare_maps", "farm_strategy", "other",
+  "campaign_transition", "yellow_maps", "red_maps", "t16_farming", "pinnacle_boss", "uber_boss", "valdo_maps", "nightmare_maps", "itemization_target", "farm_strategy", "other",
 ]);
 
 type UnknownRecord = Record<string, unknown>;
@@ -776,6 +788,24 @@ function parseReadinessActions(
     if (!steps.length) throw new Error(`${label}[${index}].steps must contain at least one action.`);
     const farmFocus = action.farmFocus === undefined ? undefined : textList(action.farmFocus, `${label}[${index}].farmFocus`, 20);
     const cautions = action.cautions === undefined ? undefined : textList(action.cautions, `${label}[${index}].cautions`, 20);
+    const materialNames = new Set<string>();
+    const materials = action.materials === undefined ? undefined : (() => {
+      if (!Array.isArray(action.materials) || action.materials.length > 40) {
+        throw new Error(`${label}[${index}].materials must be a list with at most 40 entries.`);
+      }
+      return action.materials.map((rawMaterial, materialIndex) => {
+        const material = record(rawMaterial, `${label}[${index}].materials[${materialIndex}]`);
+        const name = boundedText(material.name, `${label}[${index}].materials[${materialIndex}].name`, 200);
+        const normalizedName = poe1Provider.normalizeItemIdentity(name);
+        if (materialNames.has(normalizedName)) throw new Error(`${label}[${index}].materials contains duplicate names.`);
+        materialNames.add(normalizedName);
+        if (!Number.isInteger(material.quantity) || Number(material.quantity) < 1 || Number(material.quantity) > 1_000_000) {
+          throw new Error(`${label}[${index}].materials[${materialIndex}].quantity must be a positive integer.`);
+        }
+        return { name, quantity: Number(material.quantity) };
+      });
+    })();
+    const estimate = parseRouteEstimate(action.estimate, `${label}[${index}].estimate`, knownSources);
     return {
       id,
       type,
@@ -785,9 +815,11 @@ function parseReadinessActions(
       appliesWhen: boundedText(action.appliesWhen, `${label}[${index}].appliesWhen`, 1_000),
       ...(farmFocus?.length ? { farmFocus } : {}),
       prerequisites,
+      ...(materials?.length ? { materials } : {}),
       steps,
       stopCondition: boundedText(action.stopCondition, `${label}[${index}].stopCondition`, 1_000),
       ...(cautions?.length ? { cautions } : {}),
+      ...(estimate ? { estimate } : {}),
       sourceIds: sourceIds(action.sourceIds, `${label}[${index}].sourceIds`, knownSources),
     };
   });
@@ -887,6 +919,7 @@ function parseReadinessProfiles(
         "pob_metric_at_least",
         "pob_metric_at_capacity",
         "pob_damage_entry_at_least",
+        "pob_equipment_modifier_present",
         "player_check",
       ].includes(check.type)) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].type is not supported.`);
@@ -903,7 +936,9 @@ function parseReadinessProfiles(
         && (typeof check.guidanceRole !== "string" || !POE1_READINESS_GUIDANCE_ROLES.includes(check.guidanceRole as Poe1ReadinessGuidanceRole))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].guidanceRole is not supported.`);
       }
-      const minimum = type === "player_check" || type === "pob_metric_at_capacity" ? undefined : check.minimum;
+      const minimum = type === "player_check" || type === "pob_metric_at_capacity" || type === "pob_equipment_modifier_present"
+        ? undefined
+        : check.minimum;
       const metric = type === "pob_metric_at_least" ? check.metric : undefined;
       if (type === "pob_metric_at_least" && (typeof metric !== "string" || !POB_CALCULATED_METRICS.includes(metric as PobCalculatedMetric))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].metric is not a supported PoB metric.`);
@@ -919,6 +954,15 @@ function parseReadinessProfiles(
       }
       if (type === "pob_metric_at_capacity" && check.minimum !== undefined) {
         throw new Error(`${label}[${index}].checks[${checkIndex}] must omit minimum because capacity checks compare the metric with maximumMetric.`);
+      }
+      if (type === "pob_equipment_modifier_present" && check.minimum !== undefined) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}] must omit minimum because this check matches one exact modifier line.`);
+      }
+      const slotName = type === "pob_equipment_modifier_present" ? check.slotName : undefined;
+      const modifierText = type === "pob_equipment_modifier_present" ? check.modifierText : undefined;
+      if (type === "pob_equipment_modifier_present"
+        && (typeof slotName !== "string" || !slotName.trim() || typeof modifierText !== "string" || !modifierText.trim())) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}] requires a slotName and modifierText.`);
       }
       const entryName = type === "pob_damage_entry_at_least" ? check.entryName : undefined;
       const gemName = type === "gem_level_at_least" || type === "gem_quality_at_least" ? check.gemName : undefined;
@@ -962,7 +1006,7 @@ function parseReadinessProfiles(
       if (minimum !== undefined && (!validMinimum || Number(minimum) < minimumAllowed || Number(minimum) > Number(maximum))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is outside its supported range.`);
       }
-      if (type !== "player_check" && type !== "pob_metric_at_capacity" && minimum === undefined) {
+      if (type !== "player_check" && type !== "pob_metric_at_capacity" && type !== "pob_equipment_modifier_present" && minimum === undefined) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is required.`);
       }
       const routeReferences = parseReadinessRouteReferences(check.routeReferences, `${label}[${index}].checks[${checkIndex}].routeReferences`);
@@ -992,6 +1036,14 @@ function parseReadinessProfiles(
           ...(skillPart === undefined ? {} : { skillPart: boundedText(skillPart, `${label}[${index}].checks[${checkIndex}].skillPart`, 160) }),
           basis: basis as "per_instance" | "count_adjusted",
           minimum: Number(minimum),
+        };
+      }
+      if (type === "pob_equipment_modifier_present") {
+        return {
+          ...common,
+          type,
+          slotName: boundedText(slotName, `${label}[${index}].checks[${checkIndex}].slotName`, 80),
+          modifierText: boundedText(modifierText, `${label}[${index}].checks[${checkIndex}].modifierText`, 400),
         };
       }
       return { ...common, type, minimum: Number(minimum) } as Poe1ReadinessCheck;
