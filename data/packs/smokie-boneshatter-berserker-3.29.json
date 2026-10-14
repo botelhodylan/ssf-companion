@@ -1,0 +1,563 @@
+{
+  "schemaVersion": 1,
+  "game": "poe1",
+  "id": "smokie-boneshatter-berserker-3.29-partial",
+  "name": "Smokie's Boneshatter Berserker · 3.29 route data (partial)",
+  "contentVersion": "3.29",
+  "sources": [
+    {
+      "id": "smokie-boneshatter-main-video",
+      "title": "Smokie · 3.29 SSF Boneshatter Hydrosphere Berserker guide",
+      "url": "https://www.youtube.com/watch?v=LwiJh2wc75w",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "smokie-boneshatter-progression-video",
+      "title": "Smokie · 3.29 SSF Boneshatter progression guide",
+      "url": "https://www.youtube.com/watch?v=VpaneE2CVDs",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "smokie-boneshatter-original-pob",
+      "title": "Creator's 3.29 PoB · progression notes updated 7/24/2026",
+      "url": "https://poe.ninja/poe1/pob/934b0",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "smokie-boneshatter-notes-archive",
+      "title": "PoB Archives copy of creator notes · archive patch label conflicts",
+      "url": "https://pobarchives.com/build/nKdi4ej8",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "smokie-boneshatter-crit-update",
+      "title": "Smokie · 3.29 crit update linked from the starter guide",
+      "url": "https://www.youtube.com/watch?v=TYIsXTX7W7M",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "smokie-boneshatter-day-three-pob",
+      "title": "Creator's day-three PoB snapshot",
+      "url": "https://poe.ninja/poe1/pob/93dc2",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "poewiki-sirus",
+      "title": "PoE Wiki · Sirus, Awakener of Worlds encounter access",
+      "url": "https://www.poewiki.net/wiki/Sirus,_Awakener_of_Worlds",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "poewiki-burden-of-truth",
+      "title": "PoE Wiki · The Burden of Truth drop restriction",
+      "url": "https://www.poewiki.net/wiki/The_Burden_of_Truth",
+      "checkedOn": "2026-10-14"
+    }
+  ],
+  "acquisitionRoutes": [],
+  "craftPlans": [],
+  "mechanicPlans": [],
+  "progressionPlans": [
+    {
+      "id": "smokie-boneshatter-hydrosphere-3.29",
+      "name": "Smokie's Boneshatter Hydrosphere Berserker · 3.29 progression (partial)",
+      "match": {
+        "className": "Marauder",
+        "ascendancy": "Berserker",
+        "mainSkillName": "Boneshatter of Complex Trauma",
+        "requiredSkillNames": ["Hydrosphere"]
+      },
+      "checkpoints": [],
+      "coverage": [
+        {
+          "id": "campaign-to-boneshatter-transition",
+          "domain": "leveling",
+          "scope": { "stages": ["campaign", "early_mapping"] },
+          "support": "in_app_steps",
+          "summary": "The creator's progression video recommends Sunder through the second Lab, then a Boneshatter switch. This pack records that manual milestone but not a fixed character level, full campaign gem sequence, passive tree, or complete level 1–100 route.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-progression-video", "smokie-boneshatter-original-pob"]
+        },
+        {
+          "id": "early-map-gear-and-t16-reference",
+          "domain": "gear",
+          "scope": { "stages": ["early_mapping", "atlas"] },
+          "support": "in_app_steps",
+          "summary": "The creator gives an early-map gear priority and says it should carry the setup toward T16, then recommends reviewing Life and maximum-resistance passives around T16 entry. These are guide references and player checks, not T16 readiness gates.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+        },
+        {
+          "id": "blood-magic-to-endgame-belt-transition",
+          "domain": "skill_setup",
+          "scope": { "stages": ["early_mapping", "atlas", "endgame"] },
+          "support": "in_app_steps",
+          "summary": "The creator's early setup uses Blood Magic with Petrified Blood, then moves to a mana-based setup after one of three named belt options. Breach, Heist, and Sirus route notes are included; there is no deterministic belt-drop promise.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive", "poewiki-sirus", "poewiki-burden-of-truth"]
+        },
+        {
+          "id": "complex-trauma-setup-reference",
+          "domain": "defense",
+          "scope": { "stages": ["atlas", "endgame"] },
+          "support": "in_app_steps",
+          "summary": "The creator warns that Complex Trauma adds self-damage and gives both a conservative late-gear recommendation and a later level/Armour reference. Sustainable Trauma, attack-rate tuning, and actual self-damage remain manual PoB and in-game checks; no safety verdict is calculated.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+        },
+        {
+          "id": "early-atlas-farming-sequence",
+          "domain": "farming",
+          "scope": { "stages": ["early_mapping", "atlas", "endgame"] },
+          "support": "in_app_steps",
+          "summary": "The creator lists an optional Essence-to-Breach Atlas sequence, then later Blight and Harvest priorities. The route preserves that sequence without ranking farm efficiency, estimating yields, or asserting map sustain.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+        },
+        {
+          "id": "boss-readiness-not-covered",
+          "domain": "boss_readiness",
+          "scope": { "stages": ["atlas", "endgame"] },
+          "support": "source_reference",
+          "summary": "The guide names four-Voidstone and later endgame goals but supplies no per-boss damage, defense, execution, access, or sustain threshold in this pack. Sirus is included only as an optional belt farm route; it is not a Sirus-readiness verdict.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-progression-video", "smokie-boneshatter-original-pob"]
+        }
+      ],
+      "atlasStrategies": [],
+      "readinessActions": [
+        {
+          "id": "sunder-to-boneshatter-switch",
+          "type": "setup",
+          "title": "Follow the creator's second-Lab skill switch",
+          "stage": "campaign",
+          "objective": "Use Sunder for the creator's early leveling phase, then review the Boneshatter setup after completing the second Lab.",
+          "appliesWhen": "Only when following this creator's 3.29 Berserker starter path; the source gives a Lab milestone rather than a fixed character level.",
+          "prerequisites": [
+            "Confirm your own Lab progress and current skill setup; the app does not read either from the game."
+          ],
+          "steps": [
+            "Use Sunder through the second Lab as shown in the creator's progression notes and video.",
+            "After the second Lab, review the Boneshatter gem and linked setup in the creator's PoB; this pack does not reconstruct every campaign passive, gem, or gear step."
+          ],
+          "stopCondition": "You have completed the second Lab and chosen whether to switch to Boneshatter; the app does not infer a level or quest state.",
+          "cautions": [
+            "This is one creator's milestone recommendation, not a universal Marauder or Berserker rule.",
+            "The source's later crit variant is linked separately and is not included in this transition step."
+          ],
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-progression-video", "smokie-boneshatter-original-pob"]
+        },
+        {
+          "id": "t16-gear-priority-review",
+          "type": "setup",
+          "title": "Review Smokie's early-map and T16 gear priorities",
+          "stage": "early_mapping",
+          "objective": "Use the guide's ordered gear notes as a review list while improving the Boneshatter setup toward T16.",
+          "appliesWhen": "When following the linked 3.29 starter notes during early mapping; the list is not a map-entry threshold.",
+          "prerequisites": [
+            "Review your actual equipment, passive tree, and map context in game; the app only sees imported PoB details."
+          ],
+          "steps": [
+            "Prioritize a reasonable, fast axe with attack speed and physical damage. The creator prefers Despot Axe early, says Ezomyte Axe is acceptable, and saves Vaal Axe for a late Complex Trauma craft.",
+            "Next review the creator's roughly 1,000+ Armour body-armour reference, then boots with 20%+ movement speed.",
+            "On other item slots, review the creator's 70–100 Life plus resistance priority and a five-link body armour.",
+            "Around T16 entry, review whether the guide's Life and maximum-resistance passive nodes are allocated; this app does not inspect or recommend passive allocations.",
+            "For any new map, review its actual modifiers against your character; this pack does not parse rolled maps."
+          ],
+          "stopCondition": "The player has reviewed the guide's priorities and chooses a next improvement; matching this list does not mark T16 as ready or comfortable.",
+          "cautions": [
+            "The creator describes these values as gear priorities and says they should carry the build toward T16; they are not universal minimums.",
+            "No gear acquisition count, base sustain, craft success rate, or expected map count is modeled."
+          ],
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+        },
+        {
+          "id": "breach-soul-tether-route",
+          "type": "farm",
+          "title": "Farm Breach for Soul Tether with Immortal Ambition",
+          "stage": "endgame",
+          "objective": "Look for the creator's Soul Tether option with Immortal Ambition before moving to the mana-based setup.",
+          "appliesWhen": "When choosing the regular Soul Tether route and no other supported endgame belt has been obtained.",
+          "farmFocus": ["Breach", "Soul Tether with Immortal Ambition"],
+          "prerequisites": [
+            "Confirm that the belt grants Immortal Ambition; the creator says not to use the regular Soul Tether option without it."
+          ],
+          "steps": [
+            "Choose Breach as the creator's suggested route for Soul Tether.",
+            "Inspect the belt's modifier before changing setup; this pack has no drop rate, number of encounters, or map-tier estimate.",
+            "Do not combine regular Soul Tether with Divine Shield; the creator specifically warns that Divine Shield will not work with that belt."
+          ],
+          "stopCondition": "You obtain a Soul Tether with Immortal Ambition or choose another listed belt route.",
+          "cautions": [
+            "The source gives no Breach yield sample or Soul Tether drop probability.",
+            "A Soul Tether without Immortal Ambition does not satisfy this guide's transition check."
+          ],
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+        },
+        {
+          "id": "heist-replica-soul-tether-route",
+          "type": "farm",
+          "title": "Search Heist Blueprints for Replica Soul Tether",
+          "stage": "endgame",
+          "objective": "Use Heist Blueprints as the creator's alternative route for Replica Soul Tether.",
+          "appliesWhen": "When choosing the Heist route to seek one of the guide's supported mana-based transition belts.",
+          "farmFocus": ["Heist Blueprints", "Replica Soul Tether"],
+          "prerequisites": [
+            "Use a completed Blueprint wing as the attempt unit for the source-reported occurrence estimate."
+          ],
+          "steps": [
+            "Run a Heist Blueprint wing and check its rewards for a Replica Soul Tether occurrence.",
+            "Use the source-reported estimate as a rough planning input across the attempt budget you choose.",
+            "If the route is not a fit, review the creator's Breach or Sirus belt option instead."
+          ],
+          "stopCondition": "You obtain Replica Soul Tether or choose another supported belt route.",
+          "cautions": [
+            "The creator reports 1/100 occurrences per wing but gives no sample size, collection method, or precise definition of occurrence.",
+            "The app's repeated-attempt calculation treats attempts as independent; this is an estimate, not a guaranteed reward.",
+            "Blueprint access, wing supply, and Heist sustain are not modeled."
+          ],
+          "estimate": {
+            "method": "source_reported",
+            "targetOutcome": "A Replica Soul Tether occurrence in a Heist Blueprint wing",
+            "attemptDefinition": "One completed Heist Blueprint wing",
+            "probability": 0.01,
+            "assumptions": [
+              "This uses the creator's reported 1/100 occurrence-per-wing figure; no sample size or method is stated.",
+              "The source does not further define whether occurrence means a reward offer or an item drop.",
+              "The repeated-attempt calculator assumes equivalent, independent wings."
+            ],
+            "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+          },
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+        },
+        {
+          "id": "sirus-burden-of-truth-route",
+          "type": "farm",
+          "title": "Farm Sirus for Burden of Truth",
+          "stage": "endgame",
+          "objective": "Use the Sirus belt option named by the creator if the player chooses this boss route.",
+          "appliesWhen": "When the player selects Burden of Truth as the guide's mana-based transition belt and considers Sirus appropriate for the current character.",
+          "farmFocus": ["Conqueror map fragments", "Sirus, Awakener of Worlds", "The Burden of Truth"],
+          "prerequisites": [
+            "Defeat the four Conquerors and obtain their map fragments.",
+            "Complete the adjacent Atlas map to unlock the Eye of the Storm node.",
+            "Review the encounter and decide whether the current build is appropriate; this pack has no Sirus readiness threshold."
+          ],
+          "steps": [
+            "Progress Atlas Conqueror encounters to obtain the four Crest of the Elderslayers fragments.",
+            "Complete the Atlas map adjacent to the Eye of the Storm node if it is still locked.",
+            "Use the four fragments in the Map Device to open Sirus's encounter, then check the rewards for Burden of Truth.",
+            "If Sirus is not a fit, return to the Breach or Heist belt route."
+          ],
+          "stopCondition": "Burden of Truth is obtained or you choose one of the other belt routes.",
+          "cautions": [
+            "Burden of Truth is Sirus-restricted, but a Sirus kill does not guarantee the belt.",
+            "No 3.29 drop probability, Sirus attempt budget, or boss-readiness judgment is included."
+          ],
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "poewiki-sirus", "poewiki-burden-of-truth"]
+        },
+        {
+          "id": "boneshatter-early-atlas-farm-sequence",
+          "type": "farm",
+          "title": "Review Smokie's SSF Atlas and farming sequence",
+          "stage": "early_mapping",
+          "objective": "Use the creator's optional farming order as a build-specific route reference.",
+          "appliesWhen": "After entering maps while following this guide; the creator says the linked Atlas tree is optional.",
+          "farmFocus": ["Essence", "map sustain", "Unwavering Vision", "Packed with Energy", "Huck", "Searing Exarch altars", "Breach", "Blight", "Harvest"],
+          "prerequisites": [
+            "Review the linked creator Atlas tree and current Atlas state before allocating; this pack does not import or check nodes."
+          ],
+          "steps": [
+            "The creator's early sequence is Essence → maps → Unwavering Vision → maps → Packed with Energy → Huck → Searing Exarch altars → Breach.",
+            "The creator advises skipping Shrines for this setup, warning that Acceleration shrines can harm it and Echo shrines prevent Exerts.",
+            "The creator lists Exarch altars for Gemcutter's Prisms, Vaal Orbs, corrupted Essences, and +1 strike glove implicits; the app does not estimate their quantity or rate.",
+            "On a later Atlas tree, the creator suggests Blight for the Berserking anoint using Clear, Sepia, and Opal oils.",
+            "For a later gear pass, the creator suggests yellow Harvest juice for Amethyst Rings, a Turquoise Amulet, and a physical reforge on a Vaal Axe."
+          ],
+          "stopCondition": "Review the route against current character and Atlas state, then choose the farm that serves the player's next goal.",
+          "cautions": [
+            "This is a creator sequence, not a farm-efficiency ranking or universal Atlas prescription.",
+            "Map access, sustain, material yields, anoint frequency, and craft outcomes are not estimated.",
+            "The linked source tree is optional and should be rechecked for the selected patch before use."
+          ],
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+        },
+        {
+          "id": "complex-trauma-calibration",
+          "type": "setup",
+          "title": "Review the Complex Trauma switch and stack ramp",
+          "stage": "endgame",
+          "objective": "Review the creator's self-damage, Armour, level, sustainable Trauma, and attack-rate notes before choosing the Complex Trauma setup.",
+          "appliesWhen": "Only for a player following the linked Complex Trauma guide variant; do not apply this setup note automatically to a different Boneshatter variant.",
+          "prerequisites": [
+            "Review the saved PoB and current in-game defenses; the app does not calculate self-damage or read current equipment.",
+            "The creator gives both a conservative late-gear recommendation and a later note suggesting level 90+ and 15,000–20,000 Armour; this pack keeps the difference visible."
+          ],
+          "steps": [
+            "Keep the normal Boneshatter setup until you have reviewed whether the Complex Trauma gear and defenses are settled; the creator warns that its self-damage can make Trauma difficult to manage.",
+            "In Path of Building, inspect the creator's Sustainable Trauma value and aim for 8; the creator says 7 gives up damage and that a displayed 9 can be rounding.",
+            "The creator suggests about 3 attacks per second. If PoB rounds Sustainable Trauma to 9, test the setup in game for overflow to 10 before deciding whether to keep it.",
+            "If Sustainable Trauma is 7, the creator suggests reviewing attack speed or skill effect duration; this pack does not optimize either value.",
+            "Use a Vaal Axe only as the creator's late Complex Trauma craft direction; Despot and Ezomyte axes are listed for earlier progression."
+          ],
+          "stopCondition": "The player reviews the guide's references, tests the selected setup in game, and chooses whether to continue; the app does not mark the setup safe or ready.",
+          "cautions": [
+            "The source's 7/28 crit update is linked but its crit conversion is not structured here.",
+            "The creator's level, Armour, Trauma, and attack-rate notes are variant-specific references, not universal Boneshatter thresholds.",
+            "The source does not establish that any single PoB value prevents deaths or guarantees damage."
+          ],
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"]
+        }
+      ],
+      "readinessProfiles": [
+        {
+          "id": "smokie-boneshatter-second-lab-transition",
+          "title": "Second-Lab Sunder to Boneshatter transition",
+          "activity": "campaign_transition",
+          "claimType": "creator_checkpoint",
+          "summary": "The creator recommends leveling with Sunder through the second Lab, then switching to Boneshatter. The source does not assign a fixed character level, and this check does not confirm Lab completion or live gem setup.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-progression-video", "smokie-boneshatter-original-pob"],
+          "checks": [
+            {
+              "id": "second-lab-before-boneshatter",
+              "type": "player_check",
+              "label": "Confirm your second Lab before using the guide's Boneshatter switch",
+              "rationale": "The creator uses a Lab milestone instead of a fixed character level. Lab progress and current in-game gem setup are not imported.",
+              "mechanicsStatementId": "sunder-to-boneshatter-sequence",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-progression-video"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "sunder-to-boneshatter-switch"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "smokie-boneshatter-t16-gear-reference",
+          "title": "T16 entry gear and passive references",
+          "activity": "t16_farming",
+          "claimType": "guide_reference",
+          "summary": "The creator says the listed early-map gear priorities should carry the build toward T16 and recommends reviewing all Life and maximum-resistance passives around T16 entry. These are guide references, not entry requirements or a comfort verdict. The app does not inspect the live character, passive allocation, or rolled map.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"],
+          "checks": [
+            {
+              "id": "t16-axe-priority",
+              "type": "player_check",
+              "label": "Review the guide's fast axe and physical-damage priority",
+              "rationale": "The creator prefers a fast Despot Axe early, accepts Ezomyte Axe, and reserves Vaal Axe for a later Complex Trauma craft; this does not define a minimum T16 weapon.",
+              "mechanicsStatementId": "fast-axe-trauma-ramp",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "t16-gear-priority-review"
+                }
+              ]
+            },
+            {
+              "id": "t16-defensive-passive-review",
+              "type": "player_check",
+              "label": "Review Life and maximum-resistance passives around T16 entry",
+              "rationale": "The creator recommends reviewing these allocations around T16 entry because otherwise the build can feel squishy. This app does not verify the selected passive tree's allocations.",
+              "mechanicsStatementId": "trauma-self-damage-and-defense",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "t16-gear-priority-review"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "smokie-boneshatter-belt-transition",
+          "title": "Early Blood Magic to mana-based setup",
+          "activity": "itemization_target",
+          "claimType": "guide_requirements",
+          "summary": "The creator recommends Blood Magic with Petrified Blood early, then a mana-based setup after one of three named belts is available. The app cannot verify belt ownership or live skill setup; its linked Breach, Heist, and Sirus actions are distinct farm choices.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive", "poewiki-sirus", "poewiki-burden-of-truth"],
+          "checks": [
+            {
+              "id": "supported-endgame-belt",
+              "type": "player_check",
+              "label": "Confirm one supported belt before switching to the mana-based setup",
+              "rationale": "The creator lists Soul Tether with Immortal Ambition, Replica Soul Tether, or Burden of Truth. Only the first two belt routes and the Sirus route are linked; the app does not read equipped items or stash ownership.",
+              "mechanicsStatementId": "blood-magic-and-endgame-belt",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "breach-soul-tether-route"
+                },
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "heist-replica-soul-tether-route"
+                },
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "sirus-burden-of-truth-route"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "smokie-boneshatter-complex-trauma-reference",
+          "title": "Complex Trauma switch and stack references",
+          "activity": "itemization_target",
+          "claimType": "guide_reference",
+          "summary": "The creator's notes include a conservative endgame-gear warning, a later level 90+ and 15,000–20,000 Armour suggestion, a Sustainable Trauma target of 8, and roughly 3 attacks per second. These are variant-specific creator references. The app cannot assess self-damage, skill effect duration, or overflow in game; the creator's later crit update is linked but not modeled.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive", "smokie-boneshatter-crit-update", "smokie-boneshatter-day-three-pob"],
+          "checks": [
+            {
+              "id": "complex-trauma-level-reference",
+              "type": "character_level_at_least",
+              "minimum": 90,
+              "label": "Level 90+ (creator's Complex Trauma switch reference)",
+              "rationale": "A later progression note suggests level 90+ before switching. The same notes also give a more conservative endgame gear/defense warning, so this level alone is not a switch decision.",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "complex-trauma-calibration"
+                }
+              ]
+            },
+            {
+              "id": "complex-trauma-armour-reference",
+              "type": "pob_metric_at_least",
+              "metric": "armour",
+              "minimum": 15000,
+              "label": "15,000+ Armour (creator's suggested 15,000–20,000 range)",
+              "rationale": "The creator later suggests 15,000–20,000 Armour before the swap. This is a guide reference from a saved PoB, not a self-damage calculation, a maximum, or a universal safety threshold.",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "complex-trauma-calibration"
+                }
+              ]
+            },
+            {
+              "id": "complex-trauma-defense-review",
+              "type": "player_check",
+              "label": "Review gear, defenses, and self-damage before the Complex Trauma switch",
+              "rationale": "The creator warns that Complex Trauma adds self-damage and advises waiting until endgame gear and defenses are established; this app cannot decide whether a current character can sustain it.",
+              "mechanicsStatementId": "trauma-self-damage-and-defense",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "complex-trauma-calibration"
+                }
+              ]
+            },
+            {
+              "id": "complex-trauma-stack-review",
+              "type": "player_check",
+              "label": "Review Sustainable Trauma near 8 and test any rounded 9 in game",
+              "rationale": "The creator suggests about 3 attacks per second, says 7 Sustainable Trauma gives up damage, and warns that 9 can overflow to 10; PoB may round to 9, so the player must test the selected setup.",
+              "mechanicsStatementId": "complex-trauma-stack-ramp",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "complex-trauma-calibration"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "smokie-boneshatter-atlas-strategy-reference",
+          "title": "Creator's optional SSF Atlas sequence",
+          "activity": "farm_strategy",
+          "claimType": "guide_reference",
+          "summary": "The creator lists an optional early sequence through Essence, map progression, Exarch altars, and Breach, followed by Blight and Harvest options. It is not an efficiency ranking, a sustain result, or a universal Atlas tree.",
+          "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"],
+          "checks": [
+            {
+              "id": "boneshatter-atlas-sequence-review",
+              "type": "player_check",
+              "label": "Review the creator's farm order against your current Atlas and goal",
+              "rationale": "The creator says the linked Atlas tree is optional. This pack cannot inspect Atlas passives, map inventory, sustain, or farm results.",
+              "mechanicsStatementId": "atlas-farm-loop",
+              "guidanceRole": "reference",
+              "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "smokie-boneshatter-hydrosphere-3.29",
+                  "id": "boneshatter-early-atlas-farm-sequence"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "mechanicsProfile": {
+        "id": "smokie-boneshatter-hydrosphere-mechanics",
+        "title": "How Smokie's Boneshatter Berserker route works",
+        "summary": "These source-authored explanations describe the linked 3.29 guide path. They do not infer mechanics from the saved PoB, confirm live character state, or model the later crit conversion.",
+        "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-progression-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"],
+        "offense": [
+          {
+            "id": "fast-axe-trauma-ramp",
+            "title": "The guide favors attack speed for Trauma ramping",
+            "explanation": "The creator recommends a fast early Despot or Ezomyte Axe and says attack speed helps Trauma ramping. The guide saves Vaal Axe for a later Complex Trauma craft because it balances hit damage and attack speed. These are this guide's weapon choices, not a universal Boneshatter weapon ranking.",
+            "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"]
+          },
+          {
+            "id": "complex-trauma-stack-ramp",
+            "title": "Complex Trauma can overflow its Trauma stack target",
+            "explanation": "The creator targets PoB's Sustainable Trauma value of 8 and roughly 3 attacks per second. The notes say 7 gives up damage, while an apparent 9 can reach 10 and lose damage; they also warn that PoB may round to 9, so the player should test the setup in game. SSF Companion does not calculate this mechanic or read the PoB Sustainable Trauma field.",
+            "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"]
+          }
+        ],
+        "defense": [
+          {
+            "id": "blood-magic-and-endgame-belt",
+            "title": "The guide changes mana setup after a specific belt",
+            "explanation": "The creator uses Blood Magic with Petrified Blood early to solve mana and provide overleech, then moves to a mana-based setup after Soul Tether with Immortal Ambition, Replica Soul Tether, or Burden of Truth. The app cannot verify live belt ownership. A regular Soul Tether without Immortal Ambition does not satisfy the guide's transition, and the creator says Divine Shield will not work with regular Soul Tether.",
+            "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"]
+          },
+          {
+            "id": "trauma-self-damage-and-defense",
+            "title": "Complex Trauma adds self-damage that the app cannot simulate",
+            "explanation": "The creator warns that Complex Trauma's self-damage can make Trauma difficult to manage and gives both a conservative late-gear/defense recommendation and a later level/Armour reference. The player must review the exact setup and test it in game; passing the level or Armour reference does not establish safety or comfort.",
+            "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"]
+          }
+        ],
+        "execution": [
+          {
+            "id": "sunder-to-boneshatter-sequence",
+            "title": "The creator uses a Lab milestone for the skill switch",
+            "explanation": "The progression video recommends Sunder until the second Lab, then Boneshatter. It gives no fixed character level for the switch. SSF Companion stores the milestone as a player check and does not infer Lab completion or skill state.",
+            "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-progression-video"]
+          },
+          {
+            "id": "atlas-farm-loop",
+            "title": "The creator changes farm focus as the Atlas develops",
+            "explanation": "The guide lists Essence and maps first, then Unwavering Vision, Packed with Energy, Huck, Exarch altars, and Breach. Later options include Blight for an anoint and yellow Harvest juice for gear. The source tree is optional, and this sequence is not a measured farm-efficiency or sustain comparison.",
+            "sourceIds": ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob"]
+          }
+        ]
+      }
+    }
+  ]
+}

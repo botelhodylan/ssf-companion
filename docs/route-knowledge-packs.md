@@ -35,7 +35,8 @@ Each supplied checkpoint has a unique `id`, an integer `level` from 1 to 100, `t
 
 The optional `coverage` array declares what the plan supplies. A claim has `id`, `domain`, `scope`, `support`, `summary`, and `sourceIds`:
 
-- `domain` is one of `leveling`, `skill_setup`, `character_tree`, `gear`, `farming`, `crafting`, `atlas`, `boss_readiness`, or `loot_filter`.
+- `domain` is one of `leveling`, `skill_setup`, `character_tree`, `gear`, `defense`, `farming`, `crafting`, `atlas`, `boss_readiness`, or `loot_filter`.
+- Use `defense` for sourced survival references such as mitigation, recovery, life/energy-shield layers, or build-specific self-damage controls. This category describes data coverage; it does not imply a pass/fail comfort threshold.
 - `scope` is either an inclusive `fromLevel`/`toLevel` range from 1 to 100, or one or more progression `stages` (`campaign`, `early_mapping`, `atlas`, `endgame`). Use one scope form, not both.
 - `support` is `in_app_steps` when the pack contains instructions for that scope, or `source_reference` when it only points to an external guide/variant. The importer rejects overlapping claims for the same domain and scope type.
 - Each claim must cite declared sources. A checkpoint does not imply complete coverage of its surrounding level range or other domains. Omitted ranges and domains remain uncovered.

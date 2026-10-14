@@ -43,6 +43,14 @@ const claims: readonly Poe1ProgressionCoverageClaim[] = [
     summary: "Staged Atlas strategy.",
     sourceIds: ["guide"],
   },
+  {
+    id: "defense-late",
+    domain: "defense",
+    scope: { stages: ["atlas", "endgame"] },
+    support: "in_app_steps",
+    summary: "Guide-specific defensive references.",
+    sourceIds: ["guide"],
+  },
 ];
 
 describe("route knowledge coverage display", () => {
@@ -63,6 +71,10 @@ describe("route knowledge coverage display", () => {
     expect(routeCoverageRowsForDomain(claims, "atlas")).toMatchObject([
       { id: "atlas-early", scope: { stages: ["early_mapping", "atlas"] }, covered: true },
       { id: "atlas-uncovered-stages-campaign-endgame", scope: { stages: ["campaign", "endgame"] }, covered: false },
+    ]);
+    expect(routeCoverageRowsForDomain(claims, "defense")).toEqual([
+      { id: "defense-late", scope: { stages: ["atlas", "endgame"] }, support: "in_app_steps", summary: "Guide-specific defensive references.", covered: true },
+      { id: "defense-uncovered-stages-campaign-early_mapping", scope: { stages: ["campaign", "early_mapping"] }, covered: false },
     ]);
   });
 
