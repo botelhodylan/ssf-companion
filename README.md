@@ -83,6 +83,8 @@ FilterBlade's [public `.options` documentation](https://github.com/NeverSinkDev/
 
 ## Project status
 
+The Baby Exile PConC-to-Lightning Strike profile shows the creator's rough claw rationale and Vaal/tincture boss-burst explanation inline beneath their linked checks. Pierce and additional-strike conditions remain source-listed without an inferred individual effect.
+
 See [the product and technical specification](docs/product-technical-spec.md) and [the phased plan](docs/implementation-plan.md) for the full route target and its integration/data gates.
 
 See [Contributing](CONTRIBUTING.md) for development and data-handling rules, and [Security](SECURITY.md) for private vulnerability reporting.

@@ -198,6 +198,7 @@
               "minimum": 20,
               "label": "Vaal Lightning Strike at level 20",
               "rationale": "The author names a level-20 Vaal Lightning Strike as part of the transition gate. The check compares only an exact named gem with an imported level.",
+              "mechanicsStatementId": "vaal-and-tincture-boss-burst",
               "guidanceRole": "build_requirement",
               "sourceIds": ["baby-exile-assassin-transition-thread"]
             },
@@ -208,6 +209,7 @@
               "minimum": 20,
               "label": "Vaal Lightning Strike at 20% quality",
               "rationale": "The author names a 20/20 Vaal Lightning Strike as part of the transition gate. The check compares only an exact named gem with imported quality.",
+              "mechanicsStatementId": "vaal-and-tincture-boss-burst",
               "guidanceRole": "build_requirement",
               "sourceIds": ["baby-exile-assassin-transition-thread"]
             },
@@ -216,6 +218,7 @@
               "type": "player_check",
               "label": "Prepare a claw around 400–500+ elemental DPS",
               "rationale": "This is the creator's rough transition range. The app does not calculate this from the saved PoB yet.",
+              "mechanicsStatementId": "lightning-strike-transition-investment",
               "guidanceRole": "target_gate",
               "sourceIds": ["baby-exile-assassin-transition-thread"]
             },
@@ -224,6 +227,7 @@
               "type": "player_check",
               "label": "Have a Prismatic Tincture ready",
               "rationale": "The author includes this in the transition checklist; the app does not verify current inventory or effect uptime.",
+              "mechanicsStatementId": "vaal-and-tincture-boss-burst",
               "guidanceRole": "target_gate",
               "sourceIds": ["baby-exile-assassin-transition-thread"]
             },
@@ -260,8 +264,8 @@
           },
           {
             "id": "vaal-and-tincture-boss-burst",
-            "title": "Vaal Lightning Strike and the tincture support burst",
-            "explanation": "The creator describes Lightning Strike as scaling well and says Vaal Lightning Strike plus the tincture contribute to its single-target burst. This is the author's qualitative description, not a calculated damage guarantee.",
+            "title": "Vaal Lightning Strike and the tincture support boss burst",
+            "explanation": "The creator attributes Lightning Strike's single-target burst to Vaal Lightning Strike plus a Prismatic Tincture. The creator separately lists a 20/20 Vaal Lightning Strike for the transition; the app does not calculate a level or quality breakpoint from that claim.",
             "sourceIds": ["baby-exile-assassin-transition-thread"]
           }
         ],

@@ -55,6 +55,18 @@ test("loads the exact-match 3.29 Assassin route and compares transition-gem fact
   await expect(panel).toContainText("Prepare a claw around 400–500+ elemental DPS");
   await expect(panel).toContainText("Confirm at least 2 total Pierce");
 
+  const checkWithLabel = (label: string) => panel.locator(".route-readiness-check").filter({ hasText: label });
+  const vaalLevelCheck = checkWithLabel("Vaal Lightning Strike at level 20");
+  await expect(vaalLevelCheck.locator(".route-readiness-mechanics")).toContainText("single-target burst");
+  await expect(vaalLevelCheck.locator(".route-readiness-mechanics")).toContainText("does not calculate a level or quality breakpoint");
+  await expect(vaalLevelCheck.locator(".route-readiness-mechanics-sources")).toContainText("Baby Exile's 3.29 PConC and Lightning Strike Assassin");
+
+  const clawCheck = checkWithLabel("Prepare a claw around 400–500+ elemental DPS");
+  await expect(clawCheck.locator(".route-readiness-mechanics")).toContainText("not a universal DPS threshold");
+  await expect(clawCheck.locator(".route-readiness-check-status")).toContainText("Check in game");
+  await expect(checkWithLabel("Confirm at least 2 total Pierce").locator(".route-readiness-mechanics")).toHaveCount(0);
+  await expect(checkWithLabel("Confirm +1 additional non-Vaal strike target").locator(".route-readiness-mechanics")).toHaveCount(0);
+
   const mechanics = page.locator(".route-mechanics-panel");
   await expect(mechanics).toContainText("How this build works");
   await mechanics.locator("summary").click();
