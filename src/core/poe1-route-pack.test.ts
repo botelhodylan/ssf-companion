@@ -1263,6 +1263,24 @@ describe("PoE 1 route knowledge packs", () => {
       readinessProfiles: [{ id: "pconc-to-lightning-strike-transition" }],
       mechanicsProfile: { id: "baby-exile-pconc-assassin-model" },
     });
+    const transitionChecks = plan.readinessProfiles?.[0]?.checks ?? [];
+    expect(transitionChecks.find((check) => check.id === "vaal-lightning-strike-level-20")).toMatchObject({
+      mechanicsStatement: {
+        id: "vaal-and-tincture-boss-burst",
+        sourceIds: ["baby-exile-assassin-transition-thread"],
+      },
+    });
+    expect(transitionChecks.find((check) => check.id === "vaal-lightning-strike-quality-20")).toMatchObject({
+      mechanicsStatement: { id: "vaal-and-tincture-boss-burst" },
+    });
+    expect(transitionChecks.find((check) => check.id === "elemental-claw")).toMatchObject({
+      mechanicsStatement: { id: "lightning-strike-transition-investment" },
+    });
+    expect(transitionChecks.find((check) => check.id === "prismatic-tincture")).toMatchObject({
+      mechanicsStatement: { id: "vaal-and-tincture-boss-burst" },
+    });
+    expect(transitionChecks.find((check) => check.id === "pierce-count")).not.toHaveProperty("mechanicsStatement");
+    expect(transitionChecks.find((check) => check.id === "non-vaal-strike-target")).not.toHaveProperty("mechanicsStatement");
     expect(progressionPlansForBuild(build, pack).map((matched) => matched.id)).toEqual(["baby-exile-pconc-assassin-3.29"]);
     expect(progressionPlansForBuild({ ...build, ascendancy: "Trickster" }, pack)).toEqual([]);
     expect(progressionPlansForBuild({

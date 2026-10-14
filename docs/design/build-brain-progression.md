@@ -306,6 +306,14 @@ When the relation is absent, omit the `Why this matters` block. Do not present a
 - **Acceptance:** A PConC ACTIVE build loads the pack, and a same-class/ascendancy Lightning Strike target sees its gem comparisons; exact named-gem checks remain unassessed on duplicate, disabled, absent, or missing-value facts; the player gates remain distinct; unrelated archetypes receive no inherited plan.
 - **Implementation status:** Implemented with a bundled partial pack, deterministic matching and readiness checks, a desktop Playwright workflow at desktop and 900px viewports, and route-pack documentation. It has no campaign checkpoints, claw acquisition/craft route, farm yield, or boss-readiness claim; no player study has validated the wording.
 
+### Current implementation slice — explain linked Assassin transition gates inline
+
+- **User need:** A player reviewing the PConC-to-Lightning Strike gate should see the guide's reason beside the exact condition it supports, instead of opening a separate mechanics overview and trying to remember the relationship.
+- **Scope:** Link the rough elemental-DPS claw gate to the guide's minimum-investment explanation. Link the Vaal Lightning Strike level/quality checks and Prismatic Tincture check to the creator's single-target burst explanation. Render these existing same-plan statements inline below their checks.
+- **Interpretation:** These remain guide claims and saved-PoB comparisons, not inferred live gear or damage. The claw range is not a universal threshold, and the creator's 20/20 gem condition is not an app-calculated breakpoint. The source lists Pierce and an additional strike target as transition conditions but does not explain their separate effects, so those checks remain unlinked rather than receiving guessed mechanics.
+- **Acceptance:** The linked checks show the exact cited explanation directly beneath the check; player-check and ACTIVE/target statuses do not change; the two checks without a supported mechanics explanation remain unlinked; the same-archetype fallback and unrelated-build matching remain unchanged.
+- **Validation:** The route-pack parser test verifies exact same-plan links and intentionally unlinked checks. The Baby Exile desktop workflow verifies the inline text, source, player-check status, and layout at 900px and 1440px. This is automated evidence, not a player study.
+
 ### Brain implementation strategy
 
 Do not wait for a complete universal model before implementing the build-to-route capability. Build it as testable slices: normalize saved PoB facts; resolve only evidence-backed build mechanics; compare against one named, patch-scoped activity profile; rank only source-reviewed gaps; connect each gap to a farm, craft, setup, or explicit data need; then validate the full loop on more build variants. Unsupported mechanics and missing evidence stay visible instead of being guessed. Broaden guide and build coverage after each slice works end to end.

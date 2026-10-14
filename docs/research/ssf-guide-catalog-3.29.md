@@ -35,6 +35,8 @@ The guide page showed 119 favorites when reviewed, but that popularity signal is
 
 The public PathOfChores guide is represented in [`data/packs/path-of-chores-luminary-3.29.json`](../../data/packs/path-of-chores-luminary-3.29.json). Its plan requires Scion/Luminary plus active Flame Link, which avoids applying a Scion-only selector to unrelated builds. The pack adds the guide's level-41 gamble, Palace/Ivory Temple card route, and Incarnation of Fear target for Enmity's Embrace. The displayed cumulative chance uses the guide's 8% per-encounter report and an independent-equivalent-attempt assumption; the source gives no sample size or method, so the app labels it source-reported. Its two- and four-Voidstone clears, unique requirements, Atlas trees, and Uber results are not yet encoded as readiness checks or a complete progression route.
 
+For the Baby Exile Assassin transition, the app links the creator's rough claw-range rationale and Vaal/tincture boss-burst explanation directly beneath the checks they support. Pierce and additional-strike conditions remain unlinked because the source lists them but does not explain their separate effects.
+
 ## Build-brain findings
 
 1. **Content milestones are not level thresholds.** One guide labels two- and four-Voidstone setups by their gear and gem gates; another reports those milestones at different character levels and uses a separate later variant for Ubers. Keep character level, build configuration, content access, and comfort evidence as separate inputs.
