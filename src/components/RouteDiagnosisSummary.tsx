@@ -68,11 +68,13 @@ function RankedBuildGapRow({
   gap,
   rank,
   focusedStepId,
+  targetItemDifferences,
   onOpenStep,
 }: {
   gap: RouteDiagnosis["rankedGaps"][number];
   rank: number;
   focusedStepId?: string;
+  targetItemDifferences: RouteDiagnosis["targetItemDifferences"];
   onOpenStep: (stepId: string) => void;
 }) {
   const hasSeparateFocus = gap.step.id !== focusedStepId;
@@ -107,6 +109,33 @@ function RankedBuildGapRow({
         </div>
         <span className="route-diagnosis-gap-step-title">{gap.step.title}</span>
         <p className="route-diagnosis-gap-reason">{gap.reason}</p>
+        {targetItemDifferences.map((difference) => (
+          <div className="route-diagnosis-item-difference-inline" key={difference.id}>
+            <div className="route-diagnosis-item-difference-heading">
+              <strong>Saved PoB item difference</strong>
+              <span>{difference.targetLabel} · {difference.slotName}</span>
+              <span className="route-diagnosis-gap-state route-diagnosis-gap-state-uncovered">Review only</span>
+            </div>
+            <p className="route-diagnosis-gap-reason">{difference.summary}</p>
+            <p className="route-diagnosis-gap-options">Saved PoB comparison only; not verified live gear or an upgrade judgment.</p>
+            {difference.details.length > 0 && (
+              <ul className="route-diagnosis-item-difference-details">
+                {difference.details.map((detail) => <li key={detail}>{detail}</li>)}
+              </ul>
+            )}
+            {difference.additionalDetailCount > 0 && (
+              <p className="route-diagnosis-gap-options">+{difference.additionalDetailCount} more imported modifier-line differences</p>
+            )}
+            <button
+              className="button button-quiet route-diagnosis-item-difference-open"
+              type="button"
+              aria-label={"Open item comparison for " + difference.slotName}
+              onClick={() => onOpenStep(difference.step.id)}
+            >
+              Open comparison <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </div>
+        ))}
         {gap.routeOptions.length > 1 && (
           <p className="route-diagnosis-gap-options">
             {gap.routeOptions.length} supported options are grouped for this goal; they are not compared for efficiency.
@@ -234,6 +263,11 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
   const additionalGaps = diagnosis.rankedGaps.slice(INITIAL_GAP_COUNT);
   const visibleActivityGaps = diagnosis.rankedActivityGaps.slice(0, INITIAL_GAP_COUNT);
   const additionalActivityGaps = diagnosis.rankedActivityGaps.slice(INITIAL_GAP_COUNT);
+  const ungroupedTargetItemDifferences = diagnosis.targetItemDifferences.filter((difference) =>
+    !difference.goalId || !diagnosis.rankedGaps.some((gap) =>
+      gap.kind === "item_goal" && gap.goalId === difference.goalId,
+    ),
+  );
 
   return (
     <section
@@ -331,6 +365,9 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
                 gap={gap}
                 rank={index + 1}
                 focusedStepId={focusStep?.id}
+                targetItemDifferences={gap.kind === "item_goal" && gap.goalId
+                  ? diagnosis.targetItemDifferences.filter((difference) => difference.goalId === gap.goalId)
+                  : []}
                 onOpenStep={onOpenStep}
               />
             ))}
@@ -345,12 +382,53 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
                     gap={gap}
                     rank={INITIAL_GAP_COUNT + index + 1}
                     focusedStepId={focusStep?.id}
+                    targetItemDifferences={gap.kind === "item_goal" && gap.goalId
+                      ? diagnosis.targetItemDifferences.filter((difference) => difference.goalId === gap.goalId)
+                      : []}
                     onOpenStep={onOpenStep}
                   />
                 ))}
               </ol>
             </details>
           )}
+        </div>
+      )}
+      {ungroupedTargetItemDifferences.length > 0 && (
+        <div className="route-diagnosis-ranked route-diagnosis-item-differences" aria-labelledby="route-diagnosis-item-differences-heading">
+          <div className="route-diagnosis-ranked-heading">
+            <h3 id="route-diagnosis-item-differences-heading">Saved target PoB item differences</h3>
+            <p>These are differences between imported ACTIVE and target PoB records. They are not verified live gear gaps or confirmed upgrades.</p>
+          </div>
+          <ul className="route-diagnosis-gap-list">
+            {ungroupedTargetItemDifferences.map((difference) => (
+              <li className="route-diagnosis-gap route-diagnosis-item-difference" key={difference.id}>
+                <div className="route-diagnosis-gap-copy">
+                  <div className="route-diagnosis-gap-heading">
+                    <strong>{difference.targetLabel}</strong>
+                    <span className="route-diagnosis-gap-kind">{difference.slotName}</span>
+                    <span className="route-diagnosis-gap-state route-diagnosis-gap-state-uncovered">Review only</span>
+                  </div>
+                  <p className="route-diagnosis-gap-reason">{difference.summary}</p>
+                  {difference.details.length > 0 && (
+                    <ul className="route-diagnosis-item-difference-details">
+                      {difference.details.map((detail) => <li key={detail}>{detail}</li>)}
+                    </ul>
+                  )}
+                  {difference.additionalDetailCount > 0 && (
+                    <p className="route-diagnosis-gap-options">+{difference.additionalDetailCount} more imported modifier-line differences</p>
+                  )}
+                </div>
+                <button
+                  className="button button-quiet route-diagnosis-gap-open"
+                  type="button"
+                  aria-label={"Open item comparison for " + difference.slotName}
+                  onClick={() => onOpenStep(difference.step.id)}
+                >
+                  Open comparison <ArrowRight size={14} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </section>

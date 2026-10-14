@@ -176,6 +176,15 @@ When the relation is absent, omit the `Why this matters` block. Do not present a
 - **Acceptance:** Unique roll changes appear together under explicit ACTIVE/target labels; duplicate patterns, sign/unit differences, partial item text, and unmatched wording stay unresolved or in the raw side-only lists; the result never labels an item an upgrade.
 - **Implementation status:** Implemented with deterministic matching and a paired row that stacks at the minimum window width. This is a generic observation step, not broad build-mechanics understanding.
 
+### Current implementation slice — surface target PoB item differences in diagnosis
+
+- **Gap observed:** Equipment comparisons were available in the route inspector, but target-only and changed slots could be absent from the diagnosis unless a separate item goal represented them.
+- **User need:** Notice which saved target items differ, see a small amount of exact PoB evidence, and open the full comparison without mistaking it for a recommendation.
+- **Scope:** Show changed and target-only item comparisons beneath a matching open item-goal row, or in a separate unranked diagnosis section when no open goal matches. Show the target item, slot, up to two imported modifier-line observations, and an action to open the existing comparison.
+- **Interpretation:** These are saved ACTIVE/target PoB observations only. They are not live gear gaps, upgrade judgments, build-value signals, or farm/craft actions. Keep guide mechanics explanations inline under their explicitly linked checks; this item summary does not replace or alter those relationships.
+- **Acceptance:** A matching goal provides context without changing its rank; goal-linked comparisons are not duplicated in the separate section; target-only and changed comparisons remain ordered by route step; ACTIVE-only, unresolved, or target-less rows do not appear; evidence is truncated only for display and the inspector retains full details; the observation does not affect route focus.
+- **Implementation status:** Implemented with unit, Storybook, and Electron workflow coverage. No player study has validated whether this summary improves comparison discovery.
+
 ### Current implementation slice — guide-authored build mechanics
 
 - **User need:** Players need the reason a guide's setup works, not just a list of required items or a level gate.

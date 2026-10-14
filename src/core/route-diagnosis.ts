@@ -1,4 +1,5 @@
 import type { ItemGoal } from "./types";
+import { poe1Provider } from "./game-provider";
 import type { ProgressionRoute, ProgressionRouteStep, RouteDataRequirement, SkillTransitionComparison } from "./progression-route";
 import { relatedRouteStepsForCheck, type ReadinessCheckAssessment } from "./readiness-profile";
 import type { Poe1ReadinessGuidanceRole } from "./poe1-route-pack";
@@ -36,6 +37,17 @@ export interface RankedActivityGap {
   readonly reason: string;
 }
 
+export interface TargetItemDifference {
+  readonly id: string;
+  readonly goalId?: string;
+  readonly slotName: string;
+  readonly targetLabel: string;
+  readonly summary: string;
+  readonly details: readonly string[];
+  readonly additionalDetailCount: number;
+  readonly step: ProgressionRouteStep;
+}
+
 export interface RouteDiagnosis {
   readonly status: RouteDiagnosisStatus;
   readonly focusStep?: ProgressionRouteStep;
@@ -43,6 +55,8 @@ export interface RouteDiagnosis {
   readonly rankedGaps: readonly RankedRouteGap[];
   /** Selected-profile gaps confirmed below by the saved ACTIVE setup, ordered by reviewed role then route availability. */
   readonly rankedActivityGaps: readonly RankedActivityGap[];
+  /** Target-PoB observations linked to a matching goal row when possible; never ranked as upgrades. */
+  readonly targetItemDifferences: readonly TargetItemDifference[];
   readonly missingRequirements: readonly RouteDataRequirement[];
   readonly reason: string;
 }
@@ -425,6 +439,53 @@ export function diagnoseProgressionRoute(
       || left.step.order - right.step.order
       || left.id.localeCompare(right.id);
   });
+  const targetItemDifferences: TargetItemDifference[] = route.steps.flatMap((step) => {
+    const comparison = step.equipmentComparison;
+    const targetItem = comparison?.targetItem;
+    if (step.kind !== "equipment_comparison"
+      || !comparison
+      || !targetItem
+      || (comparison.relation !== "changed" && comparison.relation !== "target_only")) return [];
+
+    const targetBaseIdentity = poe1Provider.normalizeItemIdentity(targetItem.baseType ?? "");
+    const targetLabelIdentity = poe1Provider.normalizeItemIdentity(targetItem.label);
+    const matchingNameGoal = goals.find((goal) => (goal.match.itemNames ?? []).some((name) => {
+      const normalizedName = poe1Provider.normalizeItemIdentity(name);
+      return targetLabelIdentity === normalizedName
+        || (targetBaseIdentity.length > 0 && targetLabelIdentity === normalizedName + " " + targetBaseIdentity);
+    }));
+    const matchingBaseGoal = goals.find((goal) => (goal.match.baseTypes ?? []).some((baseType) =>
+      targetBaseIdentity === poe1Provider.normalizeItemIdentity(baseType),
+    ));
+    const goalId = step.goalId ?? matchingNameGoal?.id ?? matchingBaseGoal?.id;
+
+    const lineComparison = comparison.modifierLineComparison;
+    const detailRows = lineComparison?.status === "compared"
+      ? [
+          ...lineComparison.targetOnly.map((line) => `Target only: ${line}`),
+          ...lineComparison.sameWordingValueChanges.map(({ activeLine, targetLine }) => `ACTIVE: ${activeLine} → target: ${targetLine}`),
+          ...lineComparison.activeOnly.map((line) => `ACTIVE only: ${line}`),
+        ]
+      : [];
+    const summary = lineComparison?.status === "compared"
+      ? detailRows.length > 0
+        ? `${detailRows.length} imported modifier-line ${detailRows.length === 1 ? "difference" : "differences"} are available to review.`
+        : "The saved item records differ, but no unique modifier-line difference was paired."
+      : lineComparison?.status === "partial"
+        ? "The saved item records differ, but one or both modifier-line lists are incomplete."
+        : "The saved target item differs; imported modifier lines are unavailable for comparison.";
+
+    return [{
+      id: step.id,
+      ...(goalId ? { goalId } : {}),
+      slotName: comparison.slotName,
+      targetLabel: targetItem.label,
+      summary,
+      details: detailRows.slice(0, 2),
+      additionalDetailCount: Math.max(0, detailRows.length - 2),
+      step,
+    }];
+  }).sort((left, right) => left.step.order - right.step.order || left.id.localeCompare(right.id));
   if (selectedActivityProfile) {
     const belowChecks = selectedActivityProfile.checks.filter((check) => check.status === "below");
     const nextActionableActivityGap = rankedActivityGaps.find((gap) => gap.status === "actionable");
@@ -448,6 +509,7 @@ export function diagnoseProgressionRoute(
         focusStep,
         rankedGaps,
         rankedActivityGaps,
+        targetItemDifferences,
         missingRequirements: [],
         reason,
       };
@@ -461,6 +523,7 @@ export function diagnoseProgressionRoute(
           focusStep,
           rankedGaps,
           rankedActivityGaps,
+          targetItemDifferences,
           missingRequirements: nextNeedsDataActivityGap.missingRequirements,
           reason: `Selected activity “${selectedActivityProfile.title}”: ${nextNeedsDataActivityGap.check.label} is below its guide check, but the linked route needs input before it can be treated as a supported action.`,
         };
@@ -470,6 +533,7 @@ export function diagnoseProgressionRoute(
         status: "uncovered",
         rankedGaps,
         rankedActivityGaps,
+        targetItemDifferences,
         missingRequirements: [],
         reason: `Selected activity “${selectedActivityProfile.title}”: ${firstGap.label} is below its guide check, but the loaded pack has no available, linked SSF action for this gap yet.`,
       };
@@ -482,6 +546,7 @@ export function diagnoseProgressionRoute(
         status: "needs_data",
         rankedGaps,
         rankedActivityGaps,
+        targetItemDifferences,
         missingRequirements: [],
         reason: needsPlayerCheck
           ? `Selected activity “${selectedActivityProfile.title}” still has a guide condition to check in game. Review the marked player checks before treating this target as ready.`
@@ -533,6 +598,7 @@ export function diagnoseProgressionRoute(
       focusStep: focusAction,
       rankedGaps,
       rankedActivityGaps,
+      targetItemDifferences,
       missingRequirements: [],
       reason: `${selectedTargetMatchNote}${reason}`,
     };
@@ -544,6 +610,7 @@ export function diagnoseProgressionRoute(
       status: "empty",
       rankedGaps,
       rankedActivityGaps,
+      targetItemDifferences,
       missingRequirements: [],
       reason: `${selectedTargetMatchNote}No progression route steps are available for this build yet.`,
     };
@@ -559,6 +626,7 @@ export function diagnoseProgressionRoute(
       status: "caught_up",
       rankedGaps,
       rankedActivityGaps,
+      targetItemDifferences,
       missingRequirements: [],
       reason: `${selectedTargetMatchNote}No open progression steps remain based on the supplied data. This is not an in-game completion check.`,
     };
@@ -577,6 +645,7 @@ export function diagnoseProgressionRoute(
       focusStep,
       rankedGaps,
       rankedActivityGaps,
+      targetItemDifferences,
       missingRequirements: focusStep.requiredData,
       reason: `${selectedTargetMatchNote}This step needs the following input before it can be treated as a supported action.`,
     };
@@ -587,6 +656,7 @@ export function diagnoseProgressionRoute(
     focusStep,
     rankedGaps,
     rankedActivityGaps,
+    targetItemDifferences,
     missingRequirements: [],
     reason: `${selectedTargetMatchNote}${focusStep.goalId
       ? `This target appears in the build, but the loaded route data has no cited acquisition or craft action for ${focusStep.target ?? focusStep.title} yet.`

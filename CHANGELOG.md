@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Surface changed and target-only equipment records from a separate target PoB in the route diagnosis, placing observations under a matching item-goal row or in a separate review-only section when no open goal matches. Show up to two exact imported modifier-line observations and link to the full comparison without changing rank or route focus.
 - Calculate Baby Exile’s 3.29 Assassin claw’s displayed weapon elemental DPS from complete saved PoB Weapon 1 properties, compare it with 400 as the lower point of the creator’s rough 400–500+ range, and show the inputs and formula inline. Keep missing or ambiguous data as a manual check; the result is not skill DPS or a universal transition threshold, and no farm/craft odds are implied.
 - Connect the Baby Exile Lightning Strike transition's creator-reported claw and Vaal/tincture explanations inline under their exact checks. Keep the claw range source-bound, leave Pierce and strike-target effects un-inferred, and preserve all existing review statuses.
 - Extend the pinned local PoB adapter with the selected main skill's increased/reduced Area of Effect modifier sum, distinct from its more/less multiplier. Add inclusive source-backed metric ranges with an optional player-review fallback, and connect the Toxic Rain guide's 37–43% target to its inline explanation and SSF action. The result describes a saved PoB setup; the manual check remains available when the runtime or metric is missing.

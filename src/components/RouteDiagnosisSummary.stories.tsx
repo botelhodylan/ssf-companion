@@ -34,6 +34,7 @@ const actionable: RouteDiagnosis = {
   focusStep: sampleStepWithGuideEvidence,
   rankedGaps: [],
   rankedActivityGaps: [],
+  targetItemDifferences: [],
   missingRequirements: [],
   reason: "Ranked by the highest-priority build goal with a cited route action in the loaded guide.",
 };
@@ -205,6 +206,7 @@ const modifierEstimateDiagnosis: RouteDiagnosis = {
     reason: "One supported estimate is available to review; confirm the current item before acting.",
   }],
   rankedActivityGaps: [],
+  targetItemDifferences: [],
   missingRequirements: [],
   reason: "Reviewed local modifier data supports a one-Exalted estimate for the saved ACTIVE item. Confirm the current in-game item before crafting; this does not rank build value.",
 };
@@ -284,6 +286,44 @@ export const ModifierEstimateOnRankedGap: Story = {
   args: { diagnosis: modifierEstimateDiagnosis },
 };
 
+const targetItemComparisonStep = {
+  ...sampleStep,
+  id: "equipment-comparison:active:target:body-armour:1",
+  kind: "equipment_comparison" as const,
+  target: "Body Armour",
+  equipmentComparison: {
+    slotName: "Body Armour",
+    relation: "changed" as const,
+    activeItem: { label: "Foe Mantle", baseType: "Full Plate", modifierLines: ["+62 to maximum Life"] },
+    targetItem: { label: "Cloak of Flame", baseType: "Full Plate", modifierLines: ["50% of Physical Damage from Hits taken as Fire Damage"] },
+    modifierLineComparison: {
+      status: "compared" as const,
+      targetOnly: ["50% of Physical Damage from Hits taken as Fire Damage"],
+      activeOnly: ["+62 to maximum Life"],
+      sameWordingValueChanges: [],
+    },
+  },
+};
+
+export const TargetItemDifferences: Story = {
+  args: {
+    diagnosis: {
+      ...actionable,
+      rankedGaps: [rankedGaps[0]!],
+      targetItemDifferences: [{
+        id: targetItemComparisonStep.id,
+        goalId: "target-unique",
+        slotName: "Body Armour",
+        targetLabel: "Cloak of Flame",
+        summary: "2 imported modifier-line differences are available to review.",
+        details: ["Target only: 50% of Physical Damage from Hits taken as Fire Damage", "ACTIVE only: +62 to maximum Life"],
+        additionalDetailCount: 0,
+        step: targetItemComparisonStep,
+      }],
+    },
+  },
+};
+
 export const RankedActivityGaps: Story = {
   args: {
     diagnosis: {
@@ -302,6 +342,7 @@ export const NeedsCurrentStage: Story = {
       focusStep: sampleStepWithGuideEvidence,
       rankedGaps: [],
       rankedActivityGaps: [],
+      targetItemDifferences: [],
       missingRequirements: [{
         category: "personal",
         key: "current_progression_stage",
@@ -319,6 +360,7 @@ export const NoCitedAction: Story = {
       focusStep: sampleStep,
       rankedGaps: [],
       rankedActivityGaps: [],
+      targetItemDifferences: [],
       missingRequirements: [],
       reason: "This target appears in the build, but the loaded route data has no cited acquisition or craft action for it yet.",
     },
@@ -331,6 +373,7 @@ export const NoOpenSteps: Story = {
       status: "caught_up",
       rankedGaps: [],
       rankedActivityGaps: [],
+      targetItemDifferences: [],
       missingRequirements: [],
       reason: "No open progression steps remain based on the supplied data. This is not an in-game completion check.",
     },
@@ -343,6 +386,7 @@ export const EmptyRoute: Story = {
       status: "empty",
       rankedGaps: [],
       rankedActivityGaps: [],
+      targetItemDifferences: [],
       missingRequirements: [],
       reason: "No progression route steps are available for this build yet.",
     },

@@ -171,6 +171,20 @@ test("imports a PoB into a league character and opens its progression route", as
   await expect(page.getByRole("status").filter({ hasText: "Saved Synthetic Winter Orb Transition as NEXT" })).toBeVisible();
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  const ringDiagnosisGap = diagnosis.locator(".route-diagnosis-gap").filter({ hasText: "Two-Stone Ring" }).first();
+  const targetItemDifference = ringDiagnosisGap.locator(".route-diagnosis-item-difference-inline");
+  await expect(targetItemDifference).toContainText("Saved PoB item difference");
+  await expect(targetItemDifference).toContainText("Review only");
+  await expect(targetItemDifference).toContainText("Target only: +41% to Fire Resistance");
+  await expect(targetItemDifference).toContainText("ACTIVE: +74 to maximum Life → target: +92 to maximum Life");
+  await page.setViewportSize({ width: 900, height: 800 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await targetItemDifference.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: testInfo.outputPath("diagnosis-target-item-difference-900px.png") });
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await targetItemDifference.getByRole("button", { name: "Open item comparison for Ring 1" }).click();
+  await expect(inspector.getByRole("region", { name: "Imported item detail line comparison" })).toBeVisible();
   const gearDifferenceStep = page.getByRole("button", { name: /Review gear difference: Ring 1/ });
   await expect(gearDifferenceStep).toBeVisible();
   await gearDifferenceStep.click();

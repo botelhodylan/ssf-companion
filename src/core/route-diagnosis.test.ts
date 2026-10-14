@@ -53,6 +53,37 @@ function citedStep(overrides: Partial<ProgressionRouteStep> = {}): ProgressionRo
   });
 }
 
+function equipmentDifferenceStep(
+  id: string,
+  order: number,
+  overrides: Partial<ProgressionRouteStep> = {},
+): ProgressionRouteStep {
+  return makeStep({
+    id,
+    order,
+    kind: "equipment_comparison",
+    title: "Compare Ring 1",
+    target: "Ring 1",
+    equipmentComparison: {
+      slotName: "Ring 1",
+      relation: "changed",
+      activeItem: { label: "Ruby Ring", baseType: "Ruby Ring", modifierLines: ["+62 to maximum Life"] },
+      targetItem: { label: "The Taming", baseType: "Prismatic Ring", modifierLines: [
+        "+30% to all Elemental Resistances",
+        "+20% to Fire Resistance",
+        "+20% to Cold Resistance",
+      ] },
+      modifierLineComparison: {
+        status: "compared",
+        targetOnly: ["+30% to all Elemental Resistances", "+20% to Fire Resistance"],
+        activeOnly: ["+62 to maximum Life"],
+        sameWordingValueChanges: [{ activeLine: "+25% to Lightning Resistance", targetLine: "+30% to Lightning Resistance" }],
+      },
+    },
+    ...overrides,
+  });
+}
+
 function gemRouteStep(
   gemName: string,
   id: string,
@@ -135,6 +166,109 @@ const goal = (id: string, priority: ItemGoal["priority"]): ItemGoal => ({
 });
 
 describe("build-aware route diagnosis", () => {
+  it("surfaces saved target PoB item differences as ordered review observations without ranking them", () => {
+    const later = equipmentDifferenceStep("comparison-later", 4);
+    const targetOnly = equipmentDifferenceStep("comparison-target-only", 3, {
+      equipmentComparison: {
+        ...equipmentDifferenceStep("fixture", 0).equipmentComparison!,
+        relation: "target_only",
+        activeItem: undefined,
+      },
+    });
+    const earlier = equipmentDifferenceStep("comparison-earlier", 2);
+    const action = citedStep({ id: "cited-action", order: 1 });
+    const route = makeRoute([later, targetOnly, earlier, action]);
+
+    const result = diagnoseProgressionRoute(route);
+
+    expect(result.targetItemDifferences).toMatchObject([
+      {
+        id: "comparison-earlier",
+        slotName: "Ring 1",
+        targetLabel: "The Taming",
+        summary: "4 imported modifier-line differences are available to review.",
+        details: [
+          "Target only: +30% to all Elemental Resistances",
+          "Target only: +20% to Fire Resistance",
+        ],
+        additionalDetailCount: 2,
+      },
+      { id: "comparison-target-only" },
+      { id: "comparison-later" },
+    ]);
+    expect(result.rankedGaps).toEqual([]);
+    expect(result.focusStep?.id).toBe("cited-action");
+  });
+
+  it("links item differences to matching goal rows and omits ACTIVE-only slots", () => {
+    const byStepGoal = equipmentDifferenceStep("goal-linked", 1, { goalId: "planned-taming" });
+    const byItemName = equipmentDifferenceStep("name-linked", 2, {
+      equipmentComparison: {
+        ...equipmentDifferenceStep("fixture", 0).equipmentComparison!,
+        targetItem: { label: "The Taming", baseType: "Prismatic Ring" },
+      },
+    });
+    const byBase = equipmentDifferenceStep("base-linked", 3, {
+      equipmentComparison: {
+        ...equipmentDifferenceStep("fixture", 0).equipmentComparison!,
+        targetItem: { label: "Rare Ring", baseType: "Prismatic Ring" },
+      },
+    });
+    const activeOnly = equipmentDifferenceStep("active-only", 4, {
+      equipmentComparison: {
+        ...equipmentDifferenceStep("fixture", 0).equipmentComparison!,
+        relation: "active_only",
+      },
+    });
+
+    const result = diagnoseProgressionRoute(
+      makeRoute([byStepGoal, byItemName, byBase, activeOnly]),
+      [
+        goal("planned-taming", 5),
+        { id: "named-taming", kind: "equip", priority: 3, match: { itemNames: ["The Taming"] } },
+        { id: "base-ring", kind: "equip", priority: 2, match: { baseTypes: ["Prismatic Ring"] } },
+      ],
+    );
+
+    expect(result.targetItemDifferences.map(({ id, goalId }) => [id, goalId])).toEqual([
+      ["goal-linked", "planned-taming"],
+      ["name-linked", "named-taming"],
+      ["base-linked", "base-ring"],
+    ]);
+  });
+
+  it("labels partial and unavailable modifier text without implying missing modifiers", () => {
+    const partial = equipmentDifferenceStep("partial", 1, {
+      equipmentComparison: {
+        ...equipmentDifferenceStep("fixture", 0).equipmentComparison!,
+        modifierLineComparison: {
+          status: "partial",
+          targetOnly: [],
+          activeOnly: [],
+          sameWordingValueChanges: [],
+        },
+      },
+    });
+    const unavailable = equipmentDifferenceStep("unavailable", 2, {
+      equipmentComparison: {
+        ...equipmentDifferenceStep("fixture", 0).equipmentComparison!,
+        modifierLineComparison: {
+          status: "unavailable",
+          targetOnly: [],
+          activeOnly: [],
+          sameWordingValueChanges: [],
+        },
+      },
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([partial, unavailable]));
+
+    expect(result.targetItemDifferences.map(({ summary, details }) => [summary, details])).toEqual([
+      ["The saved item records differ, but one or both modifier-line lists are incomplete.", []],
+      ["The saved target item differs; imported modifier lines are unavailable for comparison.", []],
+    ]);
+  });
+
   it("keeps a direct activity correction out of generic route focus without a selected activity", () => {
     const directAction = makeStep({
       id: "direct-activity-action",
