@@ -12,6 +12,12 @@
       "checkedOn": "2026-10-14"
     },
     {
+      "id": "poe1-gemcutter-prism",
+      "title": "PoE Wiki · Gemcutter's Prism and quality vendor recipe",
+      "url": "https://www.poewiki.net/wiki/Gemcutter%27s_Prism",
+      "checkedOn": "2026-10-14"
+    },
+    {
       "id": "thy-srs-guardian-strongbox-tree",
       "title": "SRS Guardian Atlas Tree 2 · Buffs & Blasting Strongboxes (117 points)",
       "url": "https://poeplanner.com/a/6ZtF",
@@ -542,9 +548,17 @@
               "type": "main_skill_support_quality_at_least",
               "minimum": 20,
               "label": "Main-skill supports at 20% quality",
-              "rationale": "The guide calls for 20%-quality support gems. This check compares only quality values present in the ACTIVE PoB's main-skill group.",
+              "rationale": "The guide calls for 20%-quality support gems. Each result uses only the quality values listed in its saved PoB's main-skill group; live gem quality is not checked.",
+              "mechanicsStatementId": "layered-minion-scaling",
               "guidanceRole": "build_requirement",
-              "sourceIds": ["thy-srs-guardian"]
+              "sourceIds": ["thy-srs-guardian"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "thy-srs-guardian-3.29",
+                  "id": "quality-main-support-route"
+                }
+              ]
             },
             {
               "id": "decent-spectres",
@@ -637,6 +651,29 @@
         }
       ],
       "readinessActions": [
+        {
+          "id": "quality-main-support-route",
+          "type": "farm_and_craft",
+          "title": "Raise main-skill supports to 20% quality",
+          "stage": "endgame",
+          "objective": "Use the estimated Prism need or known lower-bound shortfall from the saved ACTIVE PoB to plan the gem-quality work, then confirm the in-game supports before spending currency.",
+          "appliesWhen": "This source-backed action is linked to the four-Voidstone guide check when the imported ACTIVE main-skill supports are below 20% quality.",
+          "prerequisites": [
+            "Confirm the selected main skill and its support gems in game; saved PoB quality is only a planning snapshot.",
+            "Set aside only surplus quality gems that you do not plan to use or keep."
+          ],
+          "steps": [
+            "Use the check's estimated Prism need from the saved ACTIVE PoB, or its known lower-bound shortfall when support data is incomplete, as a budget reference. In PoE 1, one Gemcutter's Prism raises gem quality by 1%; verify the actual gem and its quality in game before spending.",
+            "If you need prisms, vendor unneeded gems whose combined quality is at least 40% in one recipe to receive one Gemcutter's Prism. Use separate batches for additional prisms; the route does not estimate how quickly you will find feedstock.",
+            "Apply prisms to the intended main-skill supports that are actually below 20%, then review the in-game setup again."
+          ],
+          "stopCondition": "Stop when the intended main-skill support gems are at least 20% quality in game, or when you decide the currency cost does not fit the four-Voidstone goal.",
+          "cautions": [
+            "The estimated Prism need uses support-quality fields in the saved ACTIVE PoB. It cannot inspect live gems or stash contents.",
+            "The cited sources provide no Gemcutter's Prism farm rate, map count, or time estimate."
+          ],
+          "sourceIds": ["thy-srs-guardian", "poe1-gemcutter-prism"]
+        },
         {
           "id": "core-spectre-setup",
           "type": "setup",

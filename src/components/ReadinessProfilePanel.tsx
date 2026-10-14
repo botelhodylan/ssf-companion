@@ -177,7 +177,11 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                         )}
                         {canOpenLinkedRoute && (
                           <div className="route-readiness-gap-routes">
-                            <strong>Related SSF route</strong>
+                            <strong>
+                              {check.type === "main_skill_support_quality_at_least" && check.status === "below"
+                                ? "Route for ACTIVE build"
+                                : "Related SSF route"}
+                            </strong>
                             {linkedSteps.length > 0 ? linkedSteps.map((step) => (
                               <span className="route-readiness-linked-step" key={step.id}>
                                 <span className="route-readiness-linked-step-title">{step.title}</span>

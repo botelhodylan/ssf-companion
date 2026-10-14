@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, PoB-backed T16 references for Life, Life Regeneration, and block caps, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and conditional target-only gem routes are implemented, including a general Lilly Roth stock check. Recent slices add the Baby Exile 3.29 Assassin transition profile, exact named-gem activity checks, same-archetype ACTIVE-plan fallback for an unmatched target, optional exact PoB skill-ID selectors, and broader PoB recovery and skill-performance snapshot facts. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, the SRS support-quality inline explanation and PoB Prism budget, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, PoB-backed T16 references for Life, Life Regeneration, and block caps, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and conditional target-only gem routes are implemented, including a general Lilly Roth stock check. Recent slices add the Baby Exile 3.29 Assassin transition profile, exact named-gem activity checks, same-archetype ACTIVE-plan fallback for an unmatched target, optional exact PoB skill-ID selectors, and broader PoB recovery and skill-performance snapshot facts. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -193,6 +193,16 @@ When the relation is absent, omit the `Why this matters` block. Do not present a
 - **Interpretation:** The route describes the guide's named choices and roles. The current active corpses remain unknown to the app; no Ritual yield, exact Act-zone location, or time estimate is inferred. Aspirational replacements remain optional.
 - **Acceptance:** The same-plan action appears from the check, preserves `Check in game`, cites the guide, shows the guide-authored effects directly beneath the check, and remains readable at 900px without changing other activity checks.
 - **Implementation status:** Implemented in the SRS route pack and four-Voidstone activity workflow. Automated tests cover the source link and responsive check/action flow; no player study has validated comprehension.
+
+### Current implementation slice — connect SRS support quality to its explanation and route
+
+- **Gap observed:** The SRS four-Voidstone guide requires 20%-quality support gems, but the check gave no reason for the requirement or supported way to budget and raise quality.
+- **User need:** Understand why the support gate matters and turn a saved-PoB quality difference into a practical SSF action.
+- **Decision:** Place the guide's support-multiplier explanation inline under the exact quality check, show separate estimated Prism needs from each saved ACTIVE/target PoB when support roles and quality are complete, state that stash quantity is unknown, and label the same-plan route for ACTIVE.
+- **Scope:** Apply the PoE 1 1%-per-Prism rule to each below-target support, include the 40%-combined-quality vendor recipe, and require in-game confirmation before spending.
+- **Interpretation:** The estimate is a saved-PoB budget, not live gem or stash inventory. If support quality/role facts are incomplete, do not show a total. The sources supply no recipe-feedstock rate, map count, or time estimate; do not imply acquisition speed.
+- **Acceptance:** ACTIVE and target budgets remain separate; incomplete support facts withhold the total, while a known low-quality gem can still show a lower bound and open the route; the guide explanation and source appear under the check; route steps cite both sources and retain inventory/rate limits; layout works at 900px.
+- **Implementation status:** Implemented in the SRS profile with unit, route-pack, and desktop workflow coverage. No player study has validated the explanation or estimate wording.
 
 ### Current implementation slice — guide-authored build mechanics
 

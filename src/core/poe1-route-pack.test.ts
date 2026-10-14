@@ -597,8 +597,10 @@ describe("PoE 1 route knowledge packs", () => {
     const plan = pack.progressionPlans[0];
     const profile = plan?.readinessProfiles?.find((item) => item.id === "four-voidstone-setup");
     const sixLinkCheck = profile?.checks.find((check) => check.id === "six-link-main-skill");
+    const qualityCheck = profile?.checks.find((check) => check.id === "quality-main-supports");
     const spectreCheck = profile?.checks.find((check) => check.id === "decent-spectres");
     const mavenInvitationCheck = profile?.checks.find((check) => check.id === "maven-invitation-progress");
+    const qualityAction = plan?.readinessActions?.find((action) => action.id === "quality-main-support-route");
     const spectreAction = plan?.readinessActions?.find((action) => action.id === "core-spectre-setup");
 
     expect(plan?.atlasStrategies).toHaveLength(4);
@@ -637,6 +639,32 @@ describe("PoE 1 route knowledge packs", () => {
       progressionPlanId: "thy-srs-guardian-3.29",
       id: "strongboxes-for-four-voidstone-six-link",
     }]);
+    expect(qualityCheck).toMatchObject({
+      type: "main_skill_support_quality_at_least",
+      minimum: 20,
+      mechanicsStatementId: "layered-minion-scaling",
+      routeReferences: [{
+        type: "readiness_action",
+        progressionPlanId: "thy-srs-guardian-3.29",
+        id: "quality-main-support-route",
+      }],
+    });
+    expect(qualityAction).toMatchObject({
+      type: "farm_and_craft",
+      stage: "endgame",
+      title: "Raise main-skill supports to 20% quality",
+      objective: expect.stringContaining("known lower-bound shortfall"),
+      steps: expect.arrayContaining([
+        expect.stringContaining("one Gemcutter's Prism raises gem quality by 1%"),
+        expect.stringContaining("combined quality is at least 40%"),
+        expect.stringContaining("known lower-bound shortfall when support data is incomplete"),
+      ]),
+      cautions: [
+        expect.stringContaining("cannot inspect live gems or stash contents"),
+        expect.stringContaining("no Gemcutter's Prism farm rate"),
+      ],
+      sourceIds: ["thy-srs-guardian", "poe1-gemcutter-prism"],
+    });
     expect(mavenInvitationCheck).toMatchObject({
       type: "player_check",
       guidanceRole: "target_gate",
@@ -688,6 +716,8 @@ describe("PoE 1 route knowledge packs", () => {
       .toBe("https://poeplanner.com/a/6Ztx");
     expect(pack.sources.find((item) => item.id === "thy-srs-guardian-maven-tree")?.url)
       .toBe("https://poeplanner.com/a/6Ztw");
+    expect(pack.sources.find((item) => item.id === "poe1-gemcutter-prism")?.url)
+      .toBe("https://www.poewiki.net/wiki/Gemcutter%27s_Prism");
   });
 
   it("links the SRS optional helmet reference to its source-reported Harvest reroll route", () => {
