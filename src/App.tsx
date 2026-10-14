@@ -63,7 +63,7 @@ import { AccountSyncStrip } from "./components/AccountSyncStrip";
 import { AtlasTreesPage } from "./components/AtlasTreesPage";
 import { ExplanationPanel } from "./components/ExplanationPanel";
 import { RouteExamplePreview } from "./components/RouteExamplePreview";
-import { RouteDiagnosisSummary, ROUTE_DIAGNOSIS_STATUS_LABELS } from "./components/RouteDiagnosisSummary";
+import { EVIDENCE_COMPLETENESS_LABEL, RouteDiagnosisSummary, ROUTE_DIAGNOSIS_STATUS_LABELS } from "./components/RouteDiagnosisSummary";
 import { EquipmentModifierLineDiff } from "./components/EquipmentModifierLineDiff";
 import { RouteQuantitativeEvidence } from "./components/RouteQuantitativeEvidence";
 import { BuildGoalReview } from "./components/BuildGoalReview";
@@ -653,7 +653,7 @@ export default function App() {
     ].join("|")
     : "";
   const routeDiagnosisEvidenceAnnouncement = routeDiagnosis?.focusStep
-    ? ` Route confidence: ${routeDiagnosis.focusStep.confidence}.${routeDiagnosisGuideEvidence ? ` Guide source: ${routeDiagnosisGuideEvidence.title ?? "Loaded route pack"}.${routeDiagnosisDeclaredPatch ? ` Declared PoE patch ${routeDiagnosisDeclaredPatch}.` : ` Pack version ${routeDiagnosisGuideEvidence.version}.`}` : ""}`
+    ? ` Evidence completeness: ${EVIDENCE_COMPLETENESS_LABEL[routeDiagnosis.focusStep.confidence]}, based on source and supplied data.${routeDiagnosisGuideEvidence ? ` Guide source: ${routeDiagnosisGuideEvidence.title ?? "Loaded route pack"}.${routeDiagnosisDeclaredPatch ? ` Declared PoE patch ${routeDiagnosisDeclaredPatch}.` : ` Pack version ${routeDiagnosisGuideEvidence.version}.`}` : ""}`
     : "";
   const routeDiagnosisAnnouncementText = routeDiagnosis
     ? `Route diagnosis updated: ${ROUTE_DIAGNOSIS_STATUS_LABELS[routeDiagnosis.status]}. ${routeDiagnosis.focusStep ? `${routeDiagnosis.focusStep.title}. ` : ""}${routeDiagnosis.missingRequirements[0]?.description ?? routeDiagnosis.reason}${routeDiagnosisEvidenceAnnouncement}`

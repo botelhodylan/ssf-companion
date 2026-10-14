@@ -34,7 +34,7 @@ test("loads the Luminary route only for its matching build and shows the level-4
   await page.getByLabel("Current stage").selectOption("campaign");
   const currentLevel = page.getByRole("spinbutton", { name: "Current level" });
   await currentLevel.fill("40");
-  const checkpoint = page.getByRole("button", { name: /Next checkpoint.*Level-41 Sceptre gamble/ });
+  const checkpoint = page.locator(".route-step-list").getByRole("button", { name: /Next checkpoint.*Level-41 Sceptre gamble/ });
   await expect(checkpoint).toBeVisible();
   await checkpoint.click();
 

@@ -22,11 +22,11 @@ test("uses a session-only level to identify a fresh-character route checkpoint",
   const currentLevel = page.getByRole("spinbutton", { name: "Current level" });
   await expect(currentLevel).toBeVisible();
   await expect(page.locator(".route-context-note")).toContainText("session-only");
-  await expect(page.getByRole("button", { name: /Next checkpoint/ })).toHaveCount(0);
+  await expect(page.locator(".route-step-list").getByRole("button", { name: /Next checkpoint/ })).toHaveCount(0);
 
   await page.getByLabel("Current stage").selectOption("campaign");
   await currentLevel.fill("1");
-  const nextCampaignCheckpoint = page.getByRole("button", { name: /Next checkpoint.*Act 1–3 campaign progression/ });
+  const nextCampaignCheckpoint = page.locator(".route-step-list").getByRole("button", { name: /Next checkpoint.*Act 1–3 campaign progression/ });
   await expect(nextCampaignCheckpoint).toBeVisible();
   await expect(page.locator(".route-context-note")).toContainText("Start: Campaign · level 1.");
   await page.setViewportSize({ width: 900, height: 800 });
@@ -58,7 +58,7 @@ test("uses a session-only level to identify a fresh-character route checkpoint",
   await leagueDialog.getByRole("button", { name: "Add league" }).click();
   await expect(currentLevel).toHaveValue("");
   await expect(page.getByLabel("Current stage")).toHaveValue("");
-  await expect(page.getByRole("button", { name: /Next checkpoint/ })).toHaveCount(0);
+  await expect(page.locator(".route-step-list").getByRole("button", { name: /Next checkpoint/ })).toHaveCount(0);
 
   await page.reload();
   await expect(page.locator("#route-current-level")).toHaveCount(0);
@@ -153,7 +153,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(coverage).toContainText("Campaign and Endgame · Not covered");
   await expect(coverage).toContainText("Levels 1–100 · Not covered");
 
-  const meleeCheckpoint = page.getByRole("button", { name: /Act 1–3 campaign progression · levels 1–30/ });
+  const meleeCheckpoint = page.locator(".route-step-list").getByRole("button", { name: /Act 1–3 campaign progression · levels 1–30/ });
   await expect(meleeCheckpoint).toBeVisible();
   await expect(meleeCheckpoint.locator(".route-step-action"))
     .toHaveText("Enter your current level above to identify whether this checkpoint is next.");
@@ -164,7 +164,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(inspector).toContainText("Sunder with Chance to Bleed");
   await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(1);
 
-  const rfCheckpoint = page.getByRole("button", { name: /Righteous Fire start · verify sustain before switching/ });
+  const rfCheckpoint = page.locator(".route-step-list").getByRole("button", { name: /Righteous Fire start · verify sustain before switching/ });
   await expect(rfCheckpoint).toBeVisible();
   await rfCheckpoint.click();
   await expect(inspector).toContainText("120% uncapped Fire Resistance condition");
@@ -174,14 +174,14 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(inspector).toContainText("continue the standard guide route");
   await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(4);
 
-  const level100Checkpoint = page.getByRole("button", { name: /Compare the level-100 RF variants/ });
+  const level100Checkpoint = page.locator(".route-step-list").getByRole("button", { name: /Compare the level-100 RF variants/ });
   await expect(level100Checkpoint).toBeVisible();
   await level100Checkpoint.click();
   await expect(inspector).toContainText("25% effect cluster setup");
   await expect(inspector).toContainText("Cogwork Ring setup");
 
   await page.locator("#route-stage-select").selectOption("early_mapping");
-  const atlasStrategy = page.getByRole("button", { name: /Atlas strategy: Early SSF map sustain into density/ });
+  const atlasStrategy = page.locator(".route-step-list").getByRole("button", { name: /Atlas strategy: Early SSF map sustain into density/ });
   await expect(atlasStrategy).toBeVisible();
   await atlasStrategy.click();
   await expect(inspector).toContainText("map sustain");
@@ -189,7 +189,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(inspector).toContainText("Breach rares and the Vruun encounter can be dangerous");
   await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(1);
 
-  const harvestPlan = page.getByRole("button", { name: /Atlas strategy: Alternative: early Harvest for an Elder helmet or Shaper shield/ });
+  const harvestPlan = page.locator(".route-step-list").getByRole("button", { name: /Atlas strategy: Alternative: early Harvest for an Elder helmet or Shaper shield/ });
   await expect(harvestPlan).toBeVisible();
   await harvestPlan.click();
   await expect(inspector).toContainText("Harvest Lifeforce");

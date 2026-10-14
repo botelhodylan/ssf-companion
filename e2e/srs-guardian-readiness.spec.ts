@@ -203,7 +203,12 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(qualityRouteDetails).toContainText("no Gemcutter's Prism farm rate, map count, or time estimate");
   await expect(qualityRouteDetails.locator(".route-evidence-link")).toHaveCount(2);
   const diagnosis = page.locator(".route-diagnosis-summary");
-  await expect(diagnosis).toContainText("Source-reviewed guide roles set significance");
+  const activityOrdering = diagnosis.locator(".route-diagnosis-order-details");
+  await expect(activityOrdering.locator("summary")).toHaveText("How guide checks are ordered");
+  await expect(activityOrdering).not.toHaveAttribute("open", "");
+  await expect(diagnosis).toContainText("Guide role and cited-route availability shape the order");
+  await activityOrdering.locator("summary").click();
+  await expect(activityOrdering).toContainText("target gate, build requirement, comfort support, then reference");
   await expect(diagnosis.locator(".route-diagnosis-activity-gap").first()).toContainText("Build requirement");
   await expect(diagnosis).toContainText("Selected activity “4-Voidstone boss setup”: Main-skill supports at 20% quality is below its guide check and ranks first among confirmed gaps with a ready route.");
   await mavenRouteButton.click();

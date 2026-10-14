@@ -44,6 +44,10 @@ export type ProgressionRouteStepStatus =
 export interface PassiveTreeComparison {
   readonly specId: number;
   readonly specName: string;
+  /** True when this is the target PoB's explicit active spec, or its only spec. */
+  readonly isSelectedTargetSpec: boolean;
+  /** Why this target spec was selected for comparison. */
+  readonly selectionBasis?: "marked_active" | "only_spec";
   readonly treeVersion?: string;
   readonly targetNodeCount: number;
   readonly comparison: "compared" | "missing_current" | "version_mismatch" | "version_unknown";
@@ -1908,7 +1912,34 @@ function buildPassiveTreeSteps(input: {
     })];
   }
 
+  const selectedTargetSpec = activePassiveSpec(build);
+  if (!selectedTargetSpec) {
+    const activeTargetSpecCount = targetSpecs.filter((spec) => spec.isActive).length;
+    return [makeUnknownStep({
+      id: "passive-tree:target-spec-selection",
+      kind: "passive_tree",
+      title: "Select the target passive-tree spec",
+      action: `The target PoB contains ${targetSpecs.length} saved passive specs${activeTargetSpecCount > 1 ? `, with ${activeTargetSpecCount} marked active` : ""}, so the intended target tree is ambiguous. Mark the intended spec active in Path of Building and reimport before comparing node IDs. No target variant is selected automatically.`,
+      dataVersion,
+      confidence: "low",
+      evidence: [
+        routeEvidence,
+        buildEvidence(`The target PoB contains ${targetSpecs.length} passive specs and does not identify one unambiguous active target spec.`),
+        progressionEvidence,
+      ],
+      requiredData: [{
+        category: "personal",
+        key: "target_passive_spec_selection",
+        description: "Mark the intended target passive spec active in Path of Building, then reimport the target build.",
+      }],
+    })];
+  }
+
   return targetSpecs.map((targetSpec) => {
+    const isSelectedTargetSpec = targetSpec.id === selectedTargetSpec.id;
+    const selectionBasis = isSelectedTargetSpec
+      ? targetSpec.isActive ? "marked_active" as const : "only_spec" as const
+      : undefined;
     const targetName = targetSpec.name?.trim() || `Spec ${targetSpec.id}`;
     const targetVersion = targetSpec.treeVersion?.trim();
     const currentVersion = currentSpec?.treeVersion?.trim();
@@ -1975,7 +2006,9 @@ function buildPassiveTreeSteps(input: {
       requiredData.push({
         category: "personal",
         key: "current_character_passive_nodes",
-        description: "Import or save an ACTIVE PoB tree so exact target/current node IDs can be compared.",
+        description: currentBuild?.passiveSpecs && currentBuild.passiveSpecs.length > 1
+          ? "Mark the intended current ACTIVE spec in Path of Building and reimport so exact target/current node IDs can be compared."
+          : "Import or save an ACTIVE PoB tree so exact target/current node IDs can be compared.",
       });
     } else if (comparison === "version_mismatch" || comparison === "version_unknown") {
       requiredData.push({
@@ -1988,6 +2021,8 @@ function buildPassiveTreeSteps(input: {
     const passiveTree = {
       specId: targetSpec.id,
       specName: targetName,
+      isSelectedTargetSpec,
+      ...(selectionBasis ? { selectionBasis } : {}),
       ...(targetVersion ? { treeVersion: targetVersion } : {}),
       targetNodeCount: targetNodeIds.length,
       comparison,
@@ -2022,10 +2057,12 @@ function buildPassiveTreeSteps(input: {
       : allocationResult.status === "partial"
         ? " A partial allocation traversal is available below; it omits nodes the imported links could not connect."
         : " No allocation order is shown until matching local tree links are available.";
-    const action = comparison === "compared"
-      ? aligned
-        ? `This target PoB spec exactly matches the ACTIVE spec “${passiveTree.baselineSpecName}” by node ID in tree ${targetVersion}. The route preserves the saved spec and does not independently rank or optimize passives.${allocationSummary}`
-        : `Load the target spec in Path of Building and review its allocation difference from ACTIVE “${passiveTree.baselineSpecName}” in tree ${targetVersion}: add ${addedNodeIds?.length ?? 0} node IDs and review ${removedNodeIds?.length ?? 0} ACTIVE nodes omitted by the target.${nodeSummary} The route does not estimate respec cost or optimize nodes.${allocationSummary}`
+    const action = !isSelectedTargetSpec
+      ? `This saved target PoB spec is an alternate to the selected target “${selectedTargetSpec.name?.trim() || `Spec ${selectedTargetSpec.id}`}”. Its imported facts remain available for route-pack milestones, but it is excluded from ranked target diagnosis. No preference or upgrade value is inferred.${allocationSummary}`
+      : comparison === "compared"
+        ? aligned
+          ? `This target PoB spec exactly matches the ACTIVE spec “${passiveTree.baselineSpecName}” by node ID in tree ${targetVersion}. The route preserves the saved spec and does not independently rank or optimize passives.${allocationSummary}`
+          : `Load the target spec in Path of Building and review its allocation difference from ACTIVE “${passiveTree.baselineSpecName}” in tree ${targetVersion}: add ${addedNodeIds?.length ?? 0} node IDs and review ${removedNodeIds?.length ?? 0} ACTIVE nodes omitted by the target.${nodeSummary} The route does not estimate respec cost or optimize nodes.${allocationSummary}`
       : comparison === "missing_current"
         ? `Load this saved PoB spec in Path of Building: ${targetName} (${targetVersion ?? "tree version not recorded"}, ${targetNodeIds.length} allocated node IDs). The target tree is preserved, but no current-tree gap is claimed without an ACTIVE node snapshot.${allocationSummary}`
         : `Load this saved PoB spec in Path of Building: ${targetName} (${targetVersion ?? "tree version not recorded"}, ${targetNodeIds.length} allocated node IDs). Its node IDs are not compared because the ACTIVE and target tree versions are missing or differ.${allocationSummary}`;
@@ -2052,7 +2089,7 @@ function buildPassiveTreeSteps(input: {
       status: comparison === "compared"
         ? aligned ? "already_aligned" : "ready"
         : routeStatus(requiredData),
-      title: `PoB tree spec: ${targetName}`,
+      title: `${isSelectedTargetSpec ? "Target PoB spec" : "PoB tree spec"}: ${targetName}`,
       action,
       confidence: comparison === "compared"
         ? minimumConfidence(reliableBuildConfidence, buildConfidence(currentBuild ?? build))
@@ -2094,7 +2131,10 @@ function passiveNodeLabel(node: PassiveNodeFact): string {
 
 function activePassiveSpec(build: BuildManifest | undefined) {
   const specs = build?.passiveSpecs ?? [];
-  return specs.find((spec) => spec.isActive) ?? (specs.length === 1 ? specs[0] : undefined);
+  const activeSpecs = specs.filter((spec) => spec.isActive);
+  if (activeSpecs.length === 1) return activeSpecs[0];
+  if (activeSpecs.length > 1) return undefined;
+  return specs.length === 1 ? specs[0] : undefined;
 }
 
 function normalizedNodeIds(nodeIds: readonly number[]): number[] {

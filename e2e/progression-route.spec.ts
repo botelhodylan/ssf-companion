@@ -207,32 +207,42 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   const diagnosis = page.locator(".route-diagnosis-summary");
   await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Needs more data");
   await expect(diagnosis).toContainText("selected PoE 1 league stash");
-  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("Route confidence:");
+  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("Evidence completeness:");
   await page.locator("#route-stage-select").selectOption("atlas");
   await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Ready to review");
   await expect(diagnosis).toContainText("Synthetic Betrayal route");
-  await expect(diagnosis.getByRole("heading", { name: "Ranked open build gaps" })).toBeVisible();
+  await expect(diagnosis.getByRole("heading", { name: "Open route gaps" })).toBeVisible();
   const rankedGoal = diagnosis.locator(".route-diagnosis-gap").first();
+  await expect(rankedGoal.locator(".route-diagnosis-gap-rank")).toHaveText("Position 1");
   await expect(rankedGoal).toContainText("Needs input");
   await expect(rankedGoal).toContainText("Still needed");
   await expect(rankedGoal).toContainText("selected PoE 1 league stash");
+  const missingInputs = rankedGoal.locator(".route-diagnosis-missing-details");
+  await expect(missingInputs.locator("summary")).toHaveText("Show all 2 inputs");
+  await missingInputs.locator("summary").click();
+  await expect(missingInputs.locator("ul")).toContainText("complete, reviewed Build Manifest");
   await expect(rankedGoal).toContainText("remains available to review while you check the missing input");
   await expect(diagnosis.locator(".route-diagnosis-reason")).toContainText("build goal");
-  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("Route confidence:");
-  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("declared PoE patch 3.29.3b");
+  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("Evidence completeness:");
+  await expect(diagnosis.locator(".route-diagnosis-evidence")).toContainText("pack patch 3.29.3b");
   await expect(page.locator(".route-diagnosis-announcement")).toContainText("Ready to review");
   await expect(page.locator(".route-diagnosis-announcement")).toContainText("Synthetic Betrayal route");
-  await expect(page.locator(".route-diagnosis-announcement")).toContainText("Route confidence:");
+  await expect(page.locator(".route-diagnosis-announcement")).toContainText("Evidence completeness:");
   await expect(page.locator(".route-diagnosis-announcement")).toContainText("Guide source: Synthetic route source");
   await expect(page.locator(".route-diagnosis-announcement")).toContainText("Declared PoE patch 3.29.3b");
   await page.setViewportSize({ width: 900, height: 800 });
+  await page.locator(".route-page").evaluate((element) => element.scrollTo({ top: 0 }));
   await expect(diagnosis.locator(".route-diagnosis-reason")).toBeVisible();
   await expect(rankedGoal.getByRole("button", { name: /Open route step/ })).toBeVisible();
   await expect(diagnosis.locator(".route-diagnosis-evidence")).toBeVisible();
-  await expect(diagnosis.getByRole("button", { name: "Open route step", exact: true })).toHaveCSS("min-height", "42px");
+  await expect(diagnosis.getByRole("button", { name: /Open route step: / })).toHaveCSS("min-height", "42px");
+  const openGapsHeading = diagnosis.getByRole("heading", { name: "Open route gaps" });
+  await expect(openGapsHeading).toBeInViewport();
+  const openGapsBounds = await openGapsHeading.boundingBox();
+  expect(openGapsBounds?.y).toBeLessThan(740);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await page.screenshot({ path: testInfo.outputPath("actionable-diagnosis-900x800.png") });
-  await diagnosis.getByRole("button", { name: "Open route step", exact: true }).click();
+  await diagnosis.getByRole("button", { name: /Open route step: / }).click();
   const focusedRouteStep = page.locator(".route-step-card.is-selected");
   await expect(focusedRouteStep).toContainText("Synthetic Betrayal route");
   await expect(page.locator(".route-selection-announcement")).toHaveText("Route step details opened.");
@@ -244,7 +254,7 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
 
   await expect(page.getByRole("region", { name: "Path of Exile 1 route guide data" }).getByRole("status"))
     .toContainText("Playwright UI fixture · PoE 3.29.3b · 0 progression paths · 0 checkpoints · 0 activity profiles · 0 coverage claims · 0 Atlas strategies · 1 acquisition route · 1 craft plan · 1 mechanic playbook · 2 sources");
-  const routeStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
+  const routeStep = page.locator(".route-step-list").getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
   await expect(routeStep).toBeVisible();
   await routeStep.click();
 
@@ -268,7 +278,7 @@ test("imports a versioned route pack and explains its linked mechanic playbook",
   await inspector.locator(".route-quantitative-evidence").scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("farm-sample-quantitative-evidence.png") });
 
-  const craftStep = page.getByRole("button", { name: /Plan crafting for.*Torturer's Mask/ });
+  const craftStep = page.locator(".route-step-list").getByRole("button", { name: /Plan crafting for.*Torturer's Mask/ });
   await expect(craftStep).toBeVisible();
   await craftStep.click();
   await expect(inspector).toContainText("Simulation result");
@@ -352,7 +362,7 @@ test("announces the fallback step when a route update replaces the selected step
     buffer: Buffer.from(JSON.stringify(routePack)),
   });
 
-  const selectedStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
+  const selectedStep = page.locator(".route-step-list").getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
   await selectedStep.click();
   const announcement = page.locator(".route-selection-announcement");
   await expect(announcement).toContainText("Synthetic Betrayal route");
@@ -399,7 +409,7 @@ test("selected route step reveals its full action at the 900px minimum width", a
     actions.filter((element) => element.scrollHeight > element.clientHeight + 1).length,
   );
   expect(clippedActionCount).toBe(0);
-  const selectedStep = page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
+  const selectedStep = page.locator(".route-step-list").getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ });
   await selectedStep.click();
   const selectionAnnouncement = page.locator(".route-selection-announcement");
   await expect(selectionAnnouncement).toContainText("Synthetic Betrayal route");
@@ -416,7 +426,7 @@ test("selected route step reveals its full action at the 900px minimum width", a
   await expect(dataGapStat).toContainText("unresolved requirements across route steps");
   await expect(dataGapStat.locator("strong")).not.toHaveText("0");
 
-  const craftingStep = page.getByRole("button", { name: /Plan crafting for Torturer's Mask/ });
+  const craftingStep = page.locator(".route-step-list").getByRole("button", { name: /Plan crafting for Torturer's Mask/ });
   await craftingStep.click();
   const craftingEntry = craftingStep.locator("xpath=..");
   await expect(craftingEntry.locator(".route-step-confidence-note"))
@@ -507,12 +517,13 @@ test("route diagnosis opens a complete next step at the 900px minimum width", as
   await expect(diagnosis).toBeInViewport();
   await expect(diagnosis.locator(".route-diagnosis-state")).toHaveText("Needs more data");
   await expect(diagnosis.locator(".route-diagnosis-reason")).toBeVisible();
-  await expect(diagnosis.getByRole("button", { name: "Open route step" })).toHaveCSS("min-height", "42px");
+  await expect(diagnosis.locator(".route-diagnosis-requirements")).toHaveCSS("font-size", "13px");
+  await expect(diagnosis.getByRole("button", { name: /Open route step: / })).toHaveCSS("min-height", "42px");
   await page.screenshot({ path: testInfo.outputPath("route-toast-900x800.png") });
   if (await dismissNotice.isVisible()) await dismissNotice.click();
   await expect(page.getByRole("heading", { name: "Progression route" })).toBeFocused();
 
-  await diagnosis.getByRole("button", { name: "Open route step" }).click();
+  await diagnosis.getByRole("button", { name: /Open route step: / }).click();
   const selectedStep = page.locator(".route-step-card.is-selected");
   await expect(selectedStep).toBeInViewport();
   await expect(selectedStep.locator(".route-step-action")).toHaveCSS("display", "block");
@@ -638,16 +649,16 @@ test("lets a player reprioritize and set aside a goal without changing its impor
   await page.locator("#route-stage-select").selectOption("atlas");
   const diagnosis = page.locator(".route-diagnosis-summary");
   await expect(diagnosis.locator(".route-diagnosis-reason")).toContainText("priority 5 build goal");
-  await expect(page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toBeVisible();
+  await expect(page.locator(".route-step-list").getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toBeVisible();
 
   await goals.getByRole("checkbox", { name: "Include Torturer's Mask in route and loot priorities" }).uncheck();
   await expect(goals.locator("summary")).toContainText("0 in route · 1 set aside");
-  await expect(page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toHaveCount(0);
+  await expect(page.locator(".route-step-list").getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ssf-companion:build-goal-preferences:v1") ?? "[]")))
     .toEqual([expect.objectContaining({ buildId: expect.any(String), goalId: expect.any(String), includeInRoute: false, priority: 5 })]);
 
   await goals.getByRole("checkbox", { name: "Include Torturer's Mask in route and loot priorities" }).check();
-  await expect(page.getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toBeVisible();
+  await expect(page.locator(".route-step-list").getByRole("button", { name: /Target league mechanic: Synthetic Betrayal route/ })).toBeVisible();
   await priority.selectOption("default");
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("ssf-companion:build-goal-preferences:v1") ?? "[]"))).toEqual([]);
 });

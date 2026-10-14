@@ -89,14 +89,14 @@ test("shows a conditional source-linked acquisition route for a target-only gem"
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   await page.getByRole("button", { name: "Load gem acquisition reference" }).click();
   const diagnosis = page.locator(".route-diagnosis-summary");
-  await expect(diagnosis.getByRole("heading", { name: "Ranked open build gaps" })).toBeVisible();
+  await expect(diagnosis.getByRole("heading", { name: "Open route gaps" })).toBeVisible();
   const sparkGap = diagnosis.locator(".route-diagnosis-gap-list").last().locator("li").filter({ hasText: "Spark" });
   await expect(sparkGap).toContainText("Main skill");
   await expect(sparkGap).toContainText("Target gem route");
   await expect(diagnosis).toContainText("Spark");
   await expect(diagnosis).toContainText("does not confirm current gem ownership");
   await diagnosis.screenshot({ path: testInfo.outputPath("ranked-skill-gap-desktop.png") });
-  const routeCard = page.getByRole("button", { name: /Review Spark route: Buy Spark from Siosa/ });
+  const routeCard = page.locator(".route-step-list").getByRole("button", { name: /Review Spark route: Buy Spark from Siosa/ });
   await expect(routeCard).toBeVisible();
   await routeCard.click();
 
