@@ -39,7 +39,54 @@ Each initial slice should connect the same chain: normalize the selected PoB fac
 
 The first broad milestone is therefore reliable import plus an explainable, source-backed route for selected build profiles, not automatic expert guidance for every possible build. A future general model can improve match coverage and mechanics interpretation, but must preserve provenance, user confirmation for live state, and explicit unknowns.
 
+### Current framing — connect a build explanation to its assessed gate
+
+- **Context:** SSF Companion now keeps three kinds of evidence: imported PoB facts, guide-authored mechanics statements, and activity checks that compare an ACTIVE/target setup and may link to an SSF route. These pieces can appear on the same route but the data contract does not say which mechanic explanation gives a particular check its build-specific reason.
+- **Gap:** A player can see that a stat or setup is below a guide check and can separately read how the build works, but must connect the two by memory. That weakens the core answer to “why does this build need this?”
+- **Opportunity:** Let a route author explicitly connect a check to one source-authored mechanics statement in the same selected build plan. Show the related explanation and its citation beside that check, then keep the existing ACTIVE/target assessment and route action in the same row.
+- **Goal:** Make the explanation → checked evidence → SSF action relationship inspectable and reusable across guide packs. A pack may omit the relationship when its source does not support one.
+- **Constraints:** Keep each link inside the exact selected plan; do not infer relationships from matching words or metrics. Missing/unsupported values stay `Not assessed`; player checks remain player checks. Preserve the local-only data boundary and do not introduce an aggregate readiness score.
+- **Working hypothesis:** When an activity gate includes the guide's reason for requiring it, players can more accurately explain why the gap matters and choose the next route with less cross-referencing. This remains unvalidated with PoE players.
+
+### Current research plan — validate the explanation-to-route chain
+
+- **Research question:** Can SSF players distinguish a guide claim from a PoB observation, explain why one check applies to the selected build, and find the cited action that addresses a below check?
+- **Method:** Formative, moderated task walkthrough after the feature is implemented; this is a validation plan, not a report of completed sessions.
+- **Participants:** Recruit 4–6 PoE 1 SSF players with varied familiarity, including newer and experienced players. Use three structurally different source-backed examples and one build with no mechanics link so the uncovered state is exercised. Do not collect account identifiers or private PoB codes.
+- **Tasks:** Import/select ACTIVE and target setups; choose an activity; explain one below, matching, and player-confirmed condition; identify whether a source-backed route exists; open the route and state what remains unknown.
+- **Signals:** Task completion, time to identify the linked route, whether participants correctly separate guide text from saved PoB facts, and whether they can explain why the check appears. Track false claims of live character verification as a counter-metric.
+- **Limit:** Until sessions happen, the user-stated desire for an all-build companion and the existing code contracts justify the direction; they do not prove this inline relationship is easier for players.
+
 ## Wren — user journey, information structure, and language
+
+### Current journey and structure — from selected goal to sourced action
+
+1. Select the applicable progression-plan variant for the imported build; never combine claims from unselected alternatives.
+2. Select a named content activity and compare its checks with the saved ACTIVE setup; a separate target PoB stays a separately labeled comparison.
+3. For a check that explicitly references a mechanics statement, read the guide's explanation beside the observed value and its status.
+4. Open the check's exact linked SSF route when one exists; keep missing inputs and absent route coverage visible.
+5. If there is no linked explanation, preserve the existing check rationale and source without inventing a mechanic. If a value is missing, show `Not assessed`; if the fact is in-game only, show `Check in game`.
+
+**Information architecture:** Keep the relationship inside the existing activity-check row. Do not add a navigation destination or move the guide's mechanics overview. The mechanics overview remains the source-authored model; a check's optional `mechanicsStatementId` is a local knowledge-pack reference to one statement in the same progression plan. Its check/profile identity already provides the activity context.
+
+**Wireframe (low fidelity, structural review):**
+
+```text
+Guide activity check                         ACTIVE: Below guide check
+  [check label]
+  [ACTIVE observed value] · [guide threshold]
+  [optional rationale]
+  Why this matters to this build
+    [linked guide mechanics statement title]
+    [source-authored explanation]
+    [source link]
+  Related SSF route
+    [route title] [Open route step]
+```
+
+When the relation is absent, omit the `Why this matters` block. Do not present an empty placeholder. The check status, target comparison, explanation, and route remain distinct pieces of evidence.
+
+**Copy:** Use `Why this matters to this build` only for an explicit same-plan link. Keep the linked statement title and explanation in their source-authored wording; place its source link beside it. Avoid labels such as “AI analysis,” “proof,” “safe,” or “ready.”
 
 ### Current implementation slice — broader PoB recovery and skill-performance facts
 
@@ -100,6 +147,15 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **Placement:** Add a collapsed “How this build works” disclosure to the progression route only when one exact progression plan is selected.
 - **Interpretation:** The first Thy SRS Guardian profile describes what its guide says about minion damage scaling, defense layers/upkeep, and the play pattern. It is authored source knowledge, not an inference from the ACTIVE PoB or current character. Equally specific unselected variants must not contribute mechanics claims.
 - **Acceptance:** Every statement cites a declared pack source; missing, invalid, or empty profile data is rejected; ambiguous plan selections expose no mechanics profile; links open through the app's trusted-link handling; the detail fits at the 900px minimum width.
+
+### Current implementation slice — mechanics context at activity checks
+
+- **Gap observed:** Guide mechanics and activity checks appeared in separate route sections, so players had to remember which build explanation supported each requirement.
+- **User need:** Understand why an activity gate matters to the selected guide build at the moment they review that gate.
+- **Decision:** Keep the full mechanics disclosure and place a compact linked explanation inline under only the readiness checks that the same guide plan explicitly associates with it.
+- **Interpretation:** `mechanicsStatementId` is optional, exact, and scoped to one progression plan. Import rejects missing or malformed targets; no relation is inferred from labels or shared wording. The UI keeps the guide's title, explanation, and source links together. Existing status, ACTIVE/target comparison, ordering, and route behavior remain independent.
+- **Acceptance:** Older packs without links continue to load; linked explanation and citations appear directly under the matching check; unknown or cross-plan IDs fail pack parsing; the content remains readable and keyboard accessible at 900px; no readiness conclusion or remediation is inferred from the explanation.
+- **Implementation status:** Implemented for the SRS six-link check and the RF Chieftain's early-sustain and map-mod checks; verified by parser and desktop workflow tests.
 
 ### Current implementation slice — selected activity target
 
@@ -256,6 +312,21 @@ Official GGG patch notes are the authority for patch changes and league availabi
 
 ## Vigil — evaluation, resilience, accessibility
 
+### Current evaluation finding — causal context is separated from the gate
+
+- **H6 recognition rather than recall / task success:** `BuildMechanicsPanel` shows the selected guide's offense/defense/execution statements, while `ReadinessProfilePanel` independently shows the activity gate, observed PoB fact, and possible route. The data carries no statement reference on a gate, so the player must remember and connect two blocks. This is a code-verified structural gap; its effect on real player comprehension is not yet measured.
+- **Positive behavior to preserve:** The current interface distinguishes ACTIVE and target results, source and patch scope, `Not assessed`, `Check in game`, and missing route coverage. The new link must not collapse those statuses.
+- **Design decision:** Put a compact, cited guide explanation immediately under only the check that explicitly references it. This provides context at the decision point without adding navigation or duplicating the entire mechanics panel.
+
+### Resilience and accessibility checks for this slice
+
+- Reject a relationship to an unknown mechanics statement during route-pack parsing; do not silently render a wrong explanation.
+- Keep older packs and checks without a relationship valid and visually unchanged.
+- Do not show an ACTIVE value as missing/zero when a calculation is absent; preserve the evaluator's existing `Not assessed` behavior.
+- A target result remains labeled as a saved target PoB; it cannot fulfill an in-game player check or replace ACTIVE-based diagnosis.
+- Show the status as text. The explanation and source link must remain keyboard reachable, readable at 200% zoom, and within the 900px minimum window. No status depends on color alone.
+- If an activity profile is not selected, the existing list of all profiles may still show its own linked explanations; the link never imports content from another progression-plan variant.
+
 ### Risks and recovery states
 
 - No current-state import: label the profile as build-plan-only and let the player continue.
@@ -279,6 +350,15 @@ Official GGG patch notes are the authority for patch changes and league availabi
 Use a small formative study with newer and experienced SSF players. Give each participant a different build/target and ask them to (a) explain what the build needs, (b) identify why the app considers a target comfortable or not, (c) find the next farm/craft route, and (d) compare an odds estimate with its assumptions. Track task success, time to identify the next action, correct explanation of the reason, false-positive readiness, and estimate comprehension. Do not use one composite design score as proof of game coverage.
 
 ## Rune — delivery sequence and gates
+
+### Engineering contract — mechanics statement references on readiness checks
+
+- Add optional `mechanicsStatementId` to a readiness check. Resolve it only against statement IDs parsed from that same progression plan's `mechanicsProfile`; reject malformed or undeclared IDs. Existing packs without the field remain valid.
+- Carry the reference unchanged through ACTIVE/target readiness assessment. In the readiness panel, resolve it against the selected route's mechanics profiles and render the statement title, authored explanation, and its declared source links immediately beneath that check.
+- Keep the route reference, guidance role, status, observed value, and target comparison as independent fields. The relation adds context; it does not change check results, ranking, or route selection.
+- Add direct pack examples for the SRS six-link requirement and the Pohx RF early-switch recovery/resistance gates. Do not add unsupported thresholds or new game claims.
+- Tests: parser accepts same-plan statement links and rejects unknown/cross-plan references; old packs parse; ACTIVE and target results remain unchanged; Storybook covers linked and unlinked states; Electron E2E verifies source and route links at desktop and minimum width.
+- **Success measure:** In a future player study, participants can correctly explain why the gate applies and identify the cited SSF action. Automated tests prove wiring and state separation, not player understanding.
 
 1. **Estimate UX (implemented):** calculate cumulative odds from a supplied per-attempt probability or simulation, carry the simulation interval through, allow a player budget, and use complete local stash materials to prefill when possible. Deriving the underlying probability from game data remains future work.
 2. **First activity profile and route-link foundation (implemented):** keep the SRS Guardian guide's 2-Voidstone checkpoint separate from its 4-Voidstone conditions, compare only supported ACTIVE PoB facts, label unobservable checks for player review, and allow a below check to open an exact, importer-validated farm/craft/checkpoint/Atlas action. The route remembers one selected activity target per build, pack version, and variant, then uses its below checks to focus diagnosis without inventing an unlinked correction or combining checks into a score. The first bundled corrective link connects the SRS six-link check to the guide's post-2-Voidstone strongbox Atlas strategy; the prerequisite remains player-confirmed, and the route makes no yield estimate. Expand links only when a guide gives a relevant route. Target gear goals also retain duplicate unique/base copy counts and the route reports per-copy craft materials versus total copies.

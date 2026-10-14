@@ -97,6 +97,9 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(readiness).toContainText("No saved ACTIVE PoB calculation snapshot is available");
   await expect(readiness).toContainText("Confirm the uncapped Fire Resistance regeneration mastery");
   await expect(readiness).toContainText("The main guide route starts RF around level 30");
+  const resistanceCheck = readiness.locator(".route-readiness-check").filter({ hasText: "120% uncapped Fire Resistance" });
+  await expect(resistanceCheck.locator(".route-readiness-mechanics")).toContainText("Check recovery before turning on Righteous Fire");
+  await expect(resistanceCheck.locator(".route-readiness-mechanics")).toContainText("character level alone does not prove RF is sustainable");
 
   await activityTarget.selectOption("chieftain-t16-defense-reference");
   await expect(readiness).toContainText("RF Chieftain · defense and T16 map-mod reference");
@@ -106,6 +109,9 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(readiness).toContainText("No saved ACTIVE PoB calculation snapshot is available; this metric was not assessed.");
   await expect(readiness).toContainText("1k+ Life Regeneration");
   await expect(readiness).toContainText("No Regeneration");
+  const mapModifierCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Review rolled map modifiers against the RF cautions" });
+  await expect(mapModifierCheck.locator(".route-readiness-mechanics")).toContainText("Recovery-reducing map modifiers change the risk");
+  await expect(mapModifierCheck.locator(".route-readiness-mechanics")).toContainText("not an automatic map-safety check in the app");
 
   const mechanics = page.locator(".route-mechanics-panel");
   await expect(mechanics).toContainText("How this build works");

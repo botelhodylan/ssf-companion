@@ -19,7 +19,21 @@ const profiles: readonly Poe1ReadinessProfile[] = [{
   summary: "Synthetic guide claim for visual review only; this is not PoE advice.",
   sourceIds: ["guide"],
   checks: [
-    { id: "six-link", type: "main_skill_support_count_at_least", minimum: 5, label: "Six-link main skill", rationale: "Synthetic requirement.", sourceIds: ["guide"] },
+    {
+      id: "six-link",
+      type: "main_skill_support_count_at_least",
+      minimum: 5,
+      label: "Six-link main skill",
+      rationale: "Synthetic requirement.",
+      mechanicsStatementId: "synthetic-support-scaling",
+      mechanicsStatement: {
+        id: "synthetic-support-scaling",
+        title: "Support multipliers shape this setup",
+        explanation: "The synthetic creator guide describes support-gem multipliers as part of this example build's damage model.",
+        sourceIds: ["guide"],
+      },
+      sourceIds: ["guide"],
+    },
     { id: "quality", type: "main_skill_support_quality_at_least", minimum: 20, label: "Supports at 20% quality", rationale: "Synthetic requirement.", sourceIds: ["guide"] },
     { id: "life", type: "pob_metric_at_least", metric: "life", minimum: 5200, label: "Saved PoB life threshold", rationale: "Synthetic threshold for visual review only.", sourceIds: ["guide"], routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "synthetic-route", id: "t16-checkpoint" }] },
     { id: "manual", type: "player_check", label: "Review a player-controlled setup", rationale: "Synthetic manual check.", sourceIds: ["guide"] },

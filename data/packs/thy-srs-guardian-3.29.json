@@ -124,6 +124,7 @@
               "minimum": 5,
               "label": "Six-link main skill",
               "rationale": "The guide lists a six-link for this setup.",
+              "mechanicsStatementId": "layered-minion-scaling",
               "guidanceRole": "build_requirement",
               "sourceIds": ["thy-srs-guardian"],
               "routeReferences": [
