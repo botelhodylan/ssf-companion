@@ -10,8 +10,8 @@ const POB_XML = `<?xml version="1.0"?>
     </SkillSet>
     <SkillSet id="2" title="Mapping">
       <Skill label="Winter Orb 6-link" slot="Helmet" enabled="true" includeInFullDPS="true" mainActiveSkill="1">
-        <Gem nameSpec="Winter Orb" level="20" quality="20" enabled="true"/>
-        <Gem nameSpec="Awakened Added Cold Damage Support" level="5" quality="20" enabled="true"/>
+        <Gem nameSpec="Winter Orb" gemId="WinterOrb" skillId="WinterOrb" level="20" quality="20" enabled="true"/>
+        <Gem nameSpec="Awakened Added Cold Damage Support" gemId="SupportAwakenedAddedColdDamage" skillId="SupportAddedColdDamage" level="5" quality="20" enabled="true"/>
         <Gem nameSpec="Hypothermia Support" level="20" quality="0" enabled="true"/>
       </Skill>
       <Skill label="Movement" slot="Boots" mainActiveSkill="1">
@@ -83,9 +83,15 @@ describe("normalizeBuildInput", () => {
     expect(result.manifest?.skills?.groups[0]?.gems[0]).toMatchObject({
       name: "Winter Orb",
       role: "other",
+      gemId: "WinterOrb",
+      skillId: "WinterOrb",
       level: 20,
       quality: 20,
       enabled: true,
+    });
+    expect(result.manifest?.skills?.groups[0]?.gems[1]).toMatchObject({
+      gemId: "SupportAwakenedAddedColdDamage",
+      skillId: "SupportAddedColdDamage",
     });
     expect(result.manifest?.skills?.groups.some((group) => group.gems.some((gem) => gem.name === "Fireball"))).toBe(false);
     expect(result.manifest?.skillSets).toEqual([

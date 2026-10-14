@@ -12,6 +12,9 @@ function planMatchLabel(plan: Poe1ProgressionPlan): string {
     plan.match.className ? `Class ${plan.match.className}` : undefined,
     plan.match.ascendancy ? `Ascendancy ${plan.match.ascendancy}` : undefined,
     plan.match.mainSkillName ? `Main skill ${plan.match.mainSkillName}` : undefined,
+    plan.match.mainSkillId ? `Main PoB skill ID ${plan.match.mainSkillId}` : undefined,
+    plan.match.requiredSkillNames?.length ? `Requires ${plan.match.requiredSkillNames.join(", ")}` : undefined,
+    plan.match.requiredSkillIds?.length ? `Requires PoB skill IDs ${plan.match.requiredSkillIds.join(", ")}` : undefined,
   ].filter(Boolean).join(" · ");
 }
 

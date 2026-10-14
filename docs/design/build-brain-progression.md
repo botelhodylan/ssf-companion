@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and a conditional target-only Spark route are implemented. This slice adds the Baby Exile 3.29 Assassin transition profile, exact named-gem activity checks, and same-archetype ACTIVE-plan fallback for an unmatched target. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and a conditional target-only Spark route are implemented. Recent slices add the Baby Exile 3.29 Assassin transition profile, exact named-gem activity checks, same-archetype ACTIVE-plan fallback for an unmatched target, and optional exact PoB skill-ID selectors for route-pack matching. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -40,6 +40,15 @@ Each initial slice should connect the same chain: normalize the selected PoB fac
 The first broad milestone is therefore reliable import plus an explainable, source-backed route for selected build profiles, not automatic expert guidance for every possible build. A future general model can improve match coverage and mechanics interpretation, but must preserve provenance, user confirmation for live state, and explicit unknowns.
 
 ## Wren — user journey, information structure, and language
+
+### Current implementation slice — exact PoB skill identity
+
+- **Gap observed:** Route matching uses class, ascendancy, and normalized gem names even though PoB import already preserves `skillId`. Name variants can weaken the precision of a source-reviewed plan match.
+- **User need:** Let route authors match a specific imported main gem or require a specific active gem when their reviewed source applies to that exact skill identity.
+- **Scope:** Add optional `mainSkillId` and `requiredSkillIds` selectors. The first resolves only the selected main active gem; the second checks all enabled gems in enabled groups of the active imported skill set. Keep class/name selectors and existing plans compatible.
+- **Interpretation:** Treat PoB IDs as opaque, exact, case-sensitive strings. Missing IDs do not match. This increases selector precision; it does not infer mechanics, translate skill IDs into scaling/defense needs, or manufacture a route for an unsupported build.
+- **Acceptance:** The importer retains IDs; a main selector resolves using the selected main-gem index; required IDs ignore disabled groups/gems and inactive skill sets; exact case differences do not match; equally specific ID-based variants still require player choice; old name-based plans remain valid.
+- **Implementation status:** Implemented as an optional matching foundation. No bundled guide plan uses these selectors until its PoB IDs are verified against the cited build variant.
 
 ### Current implementation slice — PoB damage breakdown
 
