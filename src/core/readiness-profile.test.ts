@@ -701,7 +701,7 @@ describe("evaluateReadinessProfiles", () => {
     const [assessment] = evaluateReadinessProfiles([profile], belowBuild, matchingTarget);
     expect(assessment.checks[0]).toMatchObject({
       status: "below",
-      observedText: "Saved ACTIVE PoB helmet: does not list “+2 to Level of all Minion Skill Gems”.",
+      observedText: "Saved ACTIVE PoB item: does not list “+2 to Level of all Minion Skill Gems”.",
       targetComparison: { role: "NEXT", status: "matches" },
     });
 

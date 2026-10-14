@@ -122,7 +122,7 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
     return {
       ...check,
       status: found ? "matches" : "below",
-      observedText: `Saved ${savedPob} ${check.slotName.toLocaleLowerCase("en-US")}: ${found ? "lists" : "does not list"} “${check.modifierText}”.`,
+      observedText: `Saved ${savedPob} item: ${found ? "lists" : "does not list"} “${check.modifierText}”.`,
     };
   }
 

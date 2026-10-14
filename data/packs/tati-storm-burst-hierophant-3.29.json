@@ -22,6 +22,24 @@
       "title": "Storm Burst of Repulsion Totems Update — Gear Crafts, Atlas Tree, Voidstone Bosses (3.29)",
       "url": "https://www.youtube.com/watch?v=rgL0dPJj6Iw",
       "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "poewiki-shapers-exalted-orb",
+      "title": "Shaper's Exalted Orb — mechanics and acquisition",
+      "url": "https://www.poewiki.net/wiki/Shaper%27s_Exalted_Orb",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "poedb-shaper-shield-mod",
+      "title": "PoEDB shield modifier table — Shaper's +1 maximum totems",
+      "url": "https://poedb.tw/us/Shields_str_int",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "poewiki-shaper-guardians",
+      "title": "Guardians of the Void — Shaper Guardian fragments",
+      "url": "https://www.poewiki.net/wiki/Guardians_of_the_Void",
+      "checkedOn": "2026-10-14"
     }
   ],
   "acquisitionRoutes": [],
@@ -94,9 +112,25 @@
           "id": "early-map-and-ssf-gear-reference",
           "domain": "gear",
           "scope": { "stages": ["early_mapping", "atlas", "endgame"] },
-          "support": "source_reference",
-          "summary": "The creator PoB separates Early Maps, Medium / SSF, and Min-Max loadouts; exact item acquisition and crafting routes have not yet been structured here.",
-          "sourceIds": ["tati-storm-burst-3.29-pob", "tati-storm-burst-3.29-atlas-update"]
+          "support": "in_app_steps",
+          "summary": "One guide-designated +1 totem Shaper shield has an exact modifier check and conditional Shaper's Exalted Orb farm/craft route. The broader Early Maps, Medium / SSF, and Min-Max item sets and suppression upgrades remain uncovered.",
+          "sourceIds": ["tati-storm-burst-3.29-pob", "poewiki-shapers-exalted-orb", "poedb-shaper-shield-mod"]
+        },
+        {
+          "id": "shaper-exalted-orb-farm-route",
+          "domain": "farming",
+          "scope": { "stages": ["atlas", "endgame"] },
+          "support": "in_app_steps",
+          "summary": "The route targets The Shaper for its Shaper's Exalted Orb drop. Guardian-map/fragment sustain and the orb's drop chance are not estimated.",
+          "sourceIds": ["poewiki-shapers-exalted-orb", "poewiki-shaper-guardians"]
+        },
+        {
+          "id": "shaper-totem-shield-craft-route",
+          "domain": "crafting",
+          "scope": { "stages": ["endgame"] },
+          "support": "in_app_steps",
+          "summary": "A source-reported 100% affix outcome is recorded only for applying Shaper's Exalted Orb to an eligible rare shield with item level 70+, all suffixes full, and an open prefix. It excludes farming and preparing the input.",
+          "sourceIds": ["poewiki-shapers-exalted-orb", "poedb-shaper-shield-mod"]
         },
         {
           "id": "atlas-route-reference",
@@ -162,6 +196,51 @@
             "The pack does not assess the player's damage uptime, recovery, boss knowledge, or live gear."
           ],
           "sourceIds": ["tati-storm-burst-3.29-pob", "tati-storm-burst-3.29-full-guide"]
+        },
+        {
+          "id": "shaper-exalt-plus-one-totem-shield",
+          "type": "farm_and_craft",
+          "title": "Farm The Shaper and craft the +1 totem shield",
+          "stage": "endgame",
+          "objective": "Pursue the creator-designated Shaper shield modifier with one boss farm and a conditional deterministic influence slam.",
+          "appliesWhen": "The selected itemization profile finds that the saved ACTIVE PoB offhand shield does not list +1 to maximum number of Summoned Totems.",
+          "farmFocus": ["Shaper Guardian maps", "The Shaper", "Shaper's Exalted Orb"],
+          "prerequisites": [
+            "This is an optional guide-referenced damage upgrade, not a T16 or boss-readiness gate.",
+            "Obtain the Shaper Guardian maps and prepare a complete set of one fragment from each Guardian.",
+            "Have a rare shield base that can be prepared as non-influenced, non-fractured, non-synthesized, without Eldritch implicits, and item level 70 or higher.",
+            "Do not apply the Shaper's Exalted Orb unless every suffix slot is filled and at least one prefix slot remains open."
+          ],
+          "materials": [
+            { "name": "Shaper's Exalted Orb", "quantity": 1 }
+          ],
+          "steps": [
+            "Run Shaper Guardian maps and collect the corresponding Hydra, Chimera, Minotaur, and Phoenix fragments. This pack does not provide a map-sustain Atlas tree or estimate how many maps are needed.",
+            "Place one of each of the four Guardian fragments in your Map Device to open The Shaper's Realm, then defeat The Shaper. The Shaper's Exalted Orb is restricted to a Shaper drop; no chance per kill or expected kill count is encoded.",
+            "Prepare a rare shield with no existing influence, fracture, synthesis, or Eldritch implicit. Confirm item level 70 or higher, all suffixes filled, and an open prefix before spending the orb.",
+            "Apply one Shaper's Exalted Orb. On this eligible shield, the source reports a guaranteed +1 to maximum number of Summoned Totems modifier because the only open affix type is a prefix and this is the available Shaper shield prefix.",
+            "Verify the item in game. Update the saved ACTIVE PoB only after you obtain the shield; this route does not read or verify live equipment."
+          ],
+          "stopCondition": "Stop when the saved ACTIVE PoB shield lists +1 to maximum number of Summoned Totems, or reassess if the base/orb prerequisites change. Do not consume the orb when the item preconditions are not met.",
+          "cautions": [
+            "The 100% estimate applies only to the Shaper modifier outcome on one correctly prepared shield; it says nothing about the chance or time to obtain the orb, fragments, or base.",
+            "The guide's roughly 35% more damage statement is creator-reported and is not recalculated from the player's ACTIVE build.",
+            "The PoB comparison sees saved item text only; confirm influence, item level, and actual gear in game."
+          ],
+          "estimate": {
+            "method": "source_reported",
+            "targetOutcome": "+1 to maximum number of Summoned Totems on the shield",
+            "attemptDefinition": "One Shaper's Exalted Orb applied to a rare, non-influenced item-level-70+ shield with all suffixes filled and at least one prefix open.",
+            "probability": 1,
+            "assumptions": [
+              "The Shaper's Exalted Orb and an eligible shield base are already obtained.",
+              "The shield is rare, un-influenced, non-fractured, non-synthesized, and has no Eldritch implicit modifiers.",
+              "The shield has item level 70 or higher, all suffix slots are filled, and at least one prefix is open.",
+              "This is the conditional affix outcome only; it excludes boss-drop odds, map supply, and the cost or chance of preparing the base."
+            ],
+            "sourceIds": ["poewiki-shapers-exalted-orb", "poedb-shaper-shield-mod"]
+          },
+          "sourceIds": ["tati-storm-burst-3.29-pob", "poewiki-shapers-exalted-orb", "poedb-shaper-shield-mod", "poewiki-shaper-guardians"]
         }
       ],
       "readinessProfiles": [
@@ -234,6 +313,33 @@
               "sourceIds": ["tati-storm-burst-3.29-pob"]
             }
           ]
+        },
+        {
+          "id": "tati-storm-burst-shaper-shield-target",
+          "title": "Storm Burst Hierophant · Shaper shield upgrade reference",
+          "activity": "itemization_target",
+          "claimType": "guide_reference",
+          "summary": "Optional gear target from Tati's Storm Burst Hierophant guide; this check is not a map or boss-readiness gate.",
+          "sourceIds": ["tati-storm-burst-3.29-pob", "poedb-shaper-shield-mod"],
+          "checks": [
+            {
+              "id": "shaper-shield-plus-one-totem-modifier",
+              "label": "Offhand shield has +1 to maximum number of Summoned Totems",
+              "type": "pob_equipment_modifier_present",
+              "slotName": "Weapon 2",
+              "modifierText": "+1 to maximum number of Summoned Totems",
+              "guidanceRole": "reference",
+              "mechanicsStatementId": "shaper-shield-totem-scaling",
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "tati-storm-burst-of-repulsion-hierophant",
+                  "id": "shaper-exalt-plus-one-totem-shield"
+                }
+              ],
+              "sourceIds": ["tati-storm-burst-3.29-pob", "poedb-shaper-shield-mod"]
+            }
+          ]
         }
       ],
       "mechanicsProfile": {
@@ -247,6 +353,12 @@
             "title": "Skill effect duration adds Storm Burst damage events",
             "explanation": "Tati's notes say Storm Burst scales with spell damage, cast speed, penetration, spell critical chance, and critical multiplier. The unusual scaling axis is skill effect duration: the orbs damage on fixed-interval jumps, so longer-lived orbs can make additional jumps. The guide's examples describe duration breakpoints for this build; they are not calculated from the player's ACTIVE setup.",
             "sourceIds": ["tati-storm-burst-3.29-pob"]
+          },
+          {
+            "id": "shaper-shield-totem-scaling",
+            "title": "A Shaper prefix adds another maximum totem",
+            "explanation": "Tati names the Shaper shield as the build's most important item and estimates about 35% more damage with it. PoEDB lists +1 maximum totems as its Shaper prefix at item level 70+. The damage estimate comes from the guide; it is not recalculated from this build.",
+            "sourceIds": ["tati-storm-burst-3.29-pob", "poedb-shaper-shield-mod"]
           }
         ],
         "defense": [

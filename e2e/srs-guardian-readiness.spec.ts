@@ -106,7 +106,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(sixLinkCheck.locator(".route-readiness-mechanics")).toContainText("Why this matters to this build");
   await expect(sixLinkCheck.locator(".route-readiness-mechanics")).toContainText("Several scaling layers multiply together");
   await expect(sixLinkCheck.locator(".route-readiness-mechanics")).toContainText("support-gem multipliers");
-  await expect(sixLinkCheck.locator(".route-readiness-mechanics").getByRole("button", { name: /Thy's SRS Guardian SSF League Starter/ })).toHaveCount(1);
+  await expect(sixLinkCheck.locator(".route-readiness-mechanics-sources").getByRole("button", { name: /Thy's SRS Guardian SSF League Starter/ })).toHaveCount(1);
   const fiveLinkCheck = panel.locator(".route-readiness-check").filter({ hasText: "Five-link main skill" });
   await expect(fiveLinkCheck.locator(".route-readiness-mechanics")).toContainText("Why this matters to this build");
   await expect(fiveLinkCheck.locator(".route-readiness-mechanics")).toContainText("support-gem multipliers");
@@ -156,10 +156,10 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(panel.locator(".route-readiness-profile")).toHaveCount(1);
   await expect(panel.locator(".route-readiness-profile").first()).toContainText("Optional gear target");
   const helmetCheck = panel.locator(".route-readiness-check").filter({ hasText: "Saved helmet has +2 to Level of all Minion Skill Gems" });
-  await expect(helmetCheck).toContainText("Below guide reference");
-  await expect(helmetCheck).toContainText("Saved ACTIVE PoB helmet: does not list");
+  await expect(helmetCheck).toContainText("Not listed");
+  await expect(helmetCheck).toContainText("Not listed in saved PoB");
   await expect(helmetCheck).toContainText("Target NEXT · SRS Guardian target fixture");
-  await expect(helmetCheck).toContainText("Matches guide reference");
+  await expect(helmetCheck).toContainText("Listed");
   await expect(helmetCheck.locator(".route-readiness-mechanics")).toContainText("Minion levels establish the damage base");
   const helmetRouteButton = helmetCheck.getByRole("button", { name: "View route details: Pursue the optional +2 Minion helmet" });
   await expect(helmetRouteButton).toBeVisible();

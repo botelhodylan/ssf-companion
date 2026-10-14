@@ -416,6 +416,7 @@ Official GGG patch notes are the authority for patch changes and league availabi
 
 - The bundled exact-match profile records approximate creator checkpoints around levels 32, 57, and 68, and source-authored explanations for duration scaling, defensive stages, and activity-specific skill/totem setup.
 - The juiced T16 profile compares the saved PoB's spell-suppression chance with the creator's 100% reference. Its separate blue-map check remains manual because rolled map damage modifiers must be reviewed in game. The Pinnacle profile links a manual normal-Storm-Burst setup review to the creator's boss variant.
+- The optional itemization profile checks the saved ACTIVE PoB's offhand shield for the exact +1 maximum-totem line, then opens a source-linked Shaper farm and conditional Shaper's Exalted Orb craft action. The 100% estimate covers only the affix outcome on a qualifying prepared base; the source reports no orb drop chance or map-sustain estimate. The creator's roughly 35% damage figure is a guide claim, not a computed impact score.
 - These are sourced guide statements and review prompts, not inferred live state or an overall readiness score. No exact suppression farm/craft route, complete leveling or Atlas route, Uber threshold, or all-build coverage is encoded. The source mentions roughly 30 million DPS for Ubers but names no PoB damage field or configuration, so it remains an unscored guide note. The profile makes a route slice testable without implying a universal progression solution.
 
 ### Resilience and accessibility checks for this slice

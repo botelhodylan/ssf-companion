@@ -6,7 +6,7 @@ Import it from **Progression route → Import route data** under **Path of Exile
 
 ## Required top-level fields
 
-The bundled [Tatiantel2 Storm Burst of Repulsion Hierophant 3.29 pack](../data/packs/tati-storm-burst-hierophant-3.29.json) demonstrates a deliberately partial exact-build profile: sourced campaign transition checkpoints, mechanics statements, activity checks, and same-plan setup actions. Its T16 suppression value is a guide reference, not an app-generated universal threshold; its manual map-roll check still requires in-game review. See the [guide catalog](research/ssf-guide-catalog-3.29.md) for the source review and known omissions.
+The bundled [Tatiantel2 Storm Burst of Repulsion Hierophant 3.29 pack](../data/packs/tati-storm-burst-hierophant-3.29.json) demonstrates a deliberately partial exact-build profile: sourced campaign transition checkpoints, mechanics statements, activity checks, and same-plan setup actions. It also checks the exact saved ACTIVE offhand-shield line and links a Shaper Guardian → Shaper's Exalted Orb → +1 totem shield action. Its source-reported 100% affix outcome is conditional on one eligible rare level-70+ base with a prefix open and no suffix open; this is not a Shaper's Exalted Orb drop-rate estimate. The T16 suppression value is a guide reference, not an app-generated universal threshold; its manual map-roll check still requires in-game review. See the [guide catalog](research/ssf-guide-catalog-3.29.md) for the source review and known omissions.
 
 | Field | Meaning |
 | --- | --- |
