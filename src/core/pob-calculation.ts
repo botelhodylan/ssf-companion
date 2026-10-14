@@ -6,6 +6,7 @@ export const POB_CALCULATED_METRICS = [
   "lifeRegen", "netLifeRegen", "netEnergyShieldRegen", "netManaRegen", "lifeLeechRate", "energyShieldLeechRate", "manaLeechRate", "energyShieldRecharge",
   "armour", "evasion", "blockChance", "blockChanceMax", "spellBlockChance", "spellBlockChanceMax", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
   "coldResistance", "lightningResistance", "chaosResistance",
+  "mainSkillAreaOfEffectIncRed",
 ] as const;
 
 export type PobCalculatedMetric = (typeof POB_CALCULATED_METRICS)[number];
@@ -65,12 +66,21 @@ export interface PobMetricDefinition {
   readonly label: string;
   readonly group: "Damage" | "Defenses" | "Resistances" | "Recovery" | "Execution";
   readonly unit?: "dps" | "percent" | "per_second";
+  /** Source-profile threshold bounds; omitted metrics keep their established defaults. */
+  readonly thresholdRange?: { readonly minimum: number; readonly maximum: number };
 }
 
 export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
   { key: "hitDps", label: "Hit DPS", group: "Damage", unit: "dps" },
   { key: "combinedDps", label: "Combined DPS", group: "Damage", unit: "dps" },
   { key: "damageOverTimeDps", label: "Damage over time DPS", group: "Damage", unit: "dps" },
+  {
+    key: "mainSkillAreaOfEffectIncRed",
+    label: "Main-skill increased/reduced Area of Effect",
+    group: "Damage",
+    unit: "percent",
+    thresholdRange: { minimum: -1000, maximum: 1000 },
+  },
   { key: "mainSkillHitChance", label: "Main-skill hit chance", group: "Damage", unit: "percent" },
   { key: "mainSkillCritChance", label: "Main-skill critical chance", group: "Damage", unit: "percent" },
   { key: "life", label: "Life", group: "Defenses" },

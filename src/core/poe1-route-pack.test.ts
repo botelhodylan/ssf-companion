@@ -831,7 +831,11 @@ describe("PoE 1 route knowledge packs", () => {
           checks: [
             {
               id: "toxic-rain-area-of-effect-target",
-              type: "player_check",
+              type: "pob_metric_in_range",
+              metric: "mainSkillAreaOfEffectIncRed",
+              minimum: 37,
+              maximum: 43,
+              missingDataBehavior: "player_check",
               mechanicsStatement: { id: "toxic-rain-pod-overlap" },
               routeReferences: [{ type: "readiness_action", id: "toxic-rain-area-of-effect-route" }],
             },
@@ -1013,6 +1017,83 @@ describe("PoE 1 route knowledge packs", () => {
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistanceTotal", 1001)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("blockChance", 101)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("life", 5200.5)))).toThrow(/minimum is outside its supported range/);
+  });
+
+  it("validates bounded PoB metric ranges and their explicit missing-data fallback", () => {
+    const rangePack = (check: Record<string, unknown>) => ({
+      ...VALID_PACK,
+      progressionPlans: [{
+        id: "toxic-rain-plan",
+        name: "Toxic Rain plan",
+        match: { className: "Ranger", ascendancy: "Pathfinder", mainSkillName: "Toxic Rain" },
+        checkpoints: [{ id: "mapping", level: 80, title: "Mapping", objective: "Fixture.", steps: ["Review."], sourceIds: ["wiki"] }],
+        readinessProfiles: [{
+          id: "mapping-profile",
+          title: "Mapping reference",
+          activity: "t16_farming",
+          claimType: "guide_reference",
+          summary: "Synthetic profile fixture.",
+          sourceIds: ["wiki"],
+          checks: [{
+            id: "area-of-effect",
+            type: "pob_metric_in_range",
+            metric: "mainSkillAreaOfEffectIncRed",
+            minimum: 37,
+            maximum: 43,
+            missingDataBehavior: "player_check",
+            label: "Area of Effect range",
+            sourceIds: ["wiki"],
+            ...check,
+          }],
+        }],
+      }],
+    });
+
+    const accepted = parsePoe1RouteKnowledgePack(serialize(rangePack({})));
+    expect(accepted.progressionPlans[0].readinessProfiles?.[0].checks[0]).toMatchObject({
+      type: "pob_metric_in_range",
+      metric: "mainSkillAreaOfEffectIncRed",
+      minimum: 37,
+      maximum: 43,
+      missingDataBehavior: "player_check",
+    });
+
+    expect(() => parsePoe1RouteKnowledgePack(serialize(rangePack({ metric: "liveCharacterAreaOfEffect" }))))
+      .toThrow(/metric is not a supported PoB metric/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(rangePack({ maximum: 36 }))))
+      .toThrow(/maximum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(rangePack({ maximum: 43.001 }))))
+      .toThrow(/maximum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(rangePack({ maximum: 1001 }))))
+      .toThrow(/maximum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(rangePack({ minimum: -1001 }))))
+      .toThrow(/minimum is outside its supported range/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(rangePack({ missingDataBehavior: "not_assessed" }))))
+      .toThrow(/missingDataBehavior is not supported/);
+
+    const missingMaximum = rangePack({});
+    Reflect.deleteProperty(missingMaximum.progressionPlans[0].readinessProfiles[0].checks[0], "maximum");
+    expect(() => parsePoe1RouteKnowledgePack(serialize(missingMaximum))).toThrow(/maximum is outside its supported range/);
+
+    expect(() => parsePoe1RouteKnowledgePack(serialize({
+      ...rangePack({}),
+      progressionPlans: [{
+        ...rangePack({}).progressionPlans[0],
+        readinessProfiles: [{
+          ...rangePack({}).progressionPlans[0].readinessProfiles[0],
+          checks: [{
+            id: "wrong-fallback-type",
+            type: "pob_metric_at_least",
+            metric: "life",
+            minimum: 5000,
+            maximum: 6000,
+            missingDataBehavior: "player_check",
+            label: "Life threshold",
+            sourceIds: ["wiki"],
+          }],
+        }],
+      }],
+    }))).toThrow(/only supports maximum and missingDataBehavior on pob_metric_in_range/);
   });
 
   it("accepts only the explicit PoB block chance and maximum pairs", () => {

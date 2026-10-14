@@ -56,6 +56,25 @@ for outputName, pobName in pairs(metricNames) do
   end
 end
 
+-- Keep the selected main skill's increased/reduced AoE separate from PoB's
+-- more/less multiplier in AreaOfEffectMod. Only expose it for area skills.
+local mainSkill = build.calcsTab.mainEnv
+  and build.calcsTab.mainEnv.player
+  and build.calcsTab.mainEnv.player.mainSkill
+if type(mainSkill) == "table"
+  and type(mainSkill.skillData) == "table"
+  and (mainSkill.skillData.radius ~= nil or mainSkill.skillData.radiusIsWeaponRange == true)
+  and type(mainSkill.skillModList) == "table"
+  and type(mainSkill.skillModList.Sum) == "function"
+then
+  local ok, value = pcall(function()
+    return mainSkill.skillModList:Sum("INC", mainSkill.skillCfg, "AreaOfEffect")
+  end)
+  if ok and type(value) == "number" and value == value and value ~= math.huge and value ~= -math.huge then
+    metrics.mainSkillAreaOfEffectIncRed = value
+  end
+end
+
 local function boundedText(value)
   if type(value) ~= "string" or value == "" then return nil end
   return string.sub(value, 1, 160)

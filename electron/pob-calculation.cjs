@@ -19,6 +19,7 @@ const METRIC_KEYS = new Set([
   "lifeRegen", "netLifeRegen", "netEnergyShieldRegen", "netManaRegen", "lifeLeechRate", "energyShieldLeechRate", "manaLeechRate", "energyShieldRecharge",
   "armour", "evasion", "blockChance", "blockChanceMax", "spellBlockChance", "spellBlockChanceMax", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
   "coldResistance", "lightningResistance", "chaosResistance",
+  "mainSkillAreaOfEffectIncRed",
 ]);
 
 function unavailable(reason) {

@@ -279,6 +279,14 @@ export type Poe1ReadinessCheck = {
   | { readonly type: "gem_level_at_least"; readonly gemName: string; readonly minimum: number }
   | { readonly type: "gem_quality_at_least"; readonly gemName: string; readonly minimum: number }
   | { readonly type: "pob_metric_at_least"; readonly metric: PobCalculatedMetric; readonly minimum: number }
+  | {
+      readonly type: "pob_metric_in_range";
+      readonly metric: PobCalculatedMetric;
+      readonly minimum: number;
+      readonly maximum: number;
+      /** Keep a source-backed player review visible when this optional PoB value is unavailable. */
+      readonly missingDataBehavior?: "player_check";
+    }
   | ({ readonly type: "pob_metric_at_capacity" } & (typeof POB_CAPACITY_METRIC_PAIRS)[number])
   | {
       readonly type: "pob_damage_entry_at_least";
@@ -931,6 +939,7 @@ function parseReadinessProfiles(
         "gem_level_at_least",
         "gem_quality_at_least",
         "pob_metric_at_least",
+        "pob_metric_in_range",
         "pob_metric_at_capacity",
         "pob_damage_entry_at_least",
         "pob_equipment_modifier_present",
@@ -953,13 +962,22 @@ function parseReadinessProfiles(
       const minimum = type === "player_check" || type === "pob_metric_at_capacity" || type === "pob_equipment_modifier_present"
         ? undefined
         : check.minimum;
-      const metric = type === "pob_metric_at_least" ? check.metric : undefined;
-      if (type === "pob_metric_at_least" && (typeof metric !== "string" || !POB_CALCULATED_METRICS.includes(metric as PobCalculatedMetric))) {
+      const metric = type === "pob_metric_at_least" || type === "pob_metric_in_range" ? check.metric : undefined;
+      if ((type === "pob_metric_at_least" || type === "pob_metric_in_range")
+        && (typeof metric !== "string" || !POB_CALCULATED_METRICS.includes(metric as PobCalculatedMetric))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].metric is not a supported PoB metric.`);
       }
-      const metricDefinition = type === "pob_metric_at_least"
+      const metricDefinition = type === "pob_metric_at_least" || type === "pob_metric_in_range"
         ? POB_METRIC_DEFINITIONS.find((definition) => definition.key === metric)
         : undefined;
+      const maximumValue = type === "pob_metric_in_range" ? check.maximum : undefined;
+      const missingDataBehavior = type === "pob_metric_in_range" ? check.missingDataBehavior : undefined;
+      if (type !== "pob_metric_in_range" && (check.maximum !== undefined || check.missingDataBehavior !== undefined)) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}] only supports maximum and missingDataBehavior on pob_metric_in_range.`);
+      }
+      if (type === "pob_metric_in_range" && missingDataBehavior !== undefined && missingDataBehavior !== "player_check") {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].missingDataBehavior is not supported.`);
+      }
       const capacityMetricPair = type === "pob_metric_at_capacity"
         ? POB_CAPACITY_METRIC_PAIRS.find((pair) => pair.metric === check.metric && pair.maximumMetric === check.maximumMetric)
         : undefined;
@@ -998,7 +1016,8 @@ function parseReadinessProfiles(
         }
       }
       const minimumAllowed = type === "main_skill_support_quality_at_least" || type === "gem_quality_at_least" ? 0
-        : type === "pob_metric_at_least" ? metricDefinition?.group === "Resistances" ? -1000 : 0
+        : type === "pob_metric_at_least" || type === "pob_metric_in_range"
+          ? metricDefinition?.thresholdRange?.minimum ?? (metricDefinition?.group === "Resistances" ? -1000 : 0)
           : type === "pob_damage_entry_at_least" ? 0
           : 1;
       const maximum = type === "character_level_at_least" ? 100
@@ -1006,19 +1025,29 @@ function parseReadinessProfiles(
           : type === "main_skill_support_quality_at_least" ? 100
             : type === "gem_level_at_least" ? 40
               : type === "gem_quality_at_least" ? 100
-                : type === "pob_metric_at_least" ? metricDefinition?.unit === "percent"
-              ? metricDefinition.group === "Resistances" ? 1000 : 100
+                : type === "pob_metric_at_least" || type === "pob_metric_in_range" ? metricDefinition?.unit === "percent"
+              ? metricDefinition?.thresholdRange?.maximum ?? (metricDefinition.group === "Resistances" ? 1000 : 100)
               : 1_000_000_000_000
             : type === "pob_damage_entry_at_least" ? 1_000_000_000_000
               : undefined;
       const metricPrecision = type === "pob_damage_entry_at_least" ? 1
         : metricDefinition?.unit === "dps" || metricDefinition?.unit === "per_second" ? 1
           : metricDefinition?.unit === "percent" ? 2 : 0;
-      const validMinimum = type === "pob_metric_at_least" || type === "pob_damage_entry_at_least"
+      const validMinimum = type === "pob_metric_at_least" || type === "pob_metric_in_range" || type === "pob_damage_entry_at_least"
         ? typeof minimum === "number" && Number.isFinite(minimum) && Number(minimum.toFixed(metricPrecision)) === minimum
         : Number.isInteger(minimum);
       if (minimum !== undefined && (!validMinimum || Number(minimum) < minimumAllowed || Number(minimum) > Number(maximum))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is outside its supported range.`);
+      }
+      const validMaximumValue = typeof maximumValue === "number"
+        && Number.isFinite(maximumValue)
+        && Number(maximumValue.toFixed(metricPrecision)) === maximumValue;
+      if (type === "pob_metric_in_range"
+        && (!validMaximumValue
+          || Number(maximumValue) < minimumAllowed
+          || Number(maximumValue) > Number(maximum)
+          || Number(maximumValue) < Number(minimum))) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].maximum is outside its supported range.`);
       }
       if (type !== "player_check" && type !== "pob_metric_at_capacity" && type !== "pob_equipment_modifier_present" && minimum === undefined) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is required.`);
@@ -1042,6 +1071,14 @@ function parseReadinessProfiles(
         return { ...common, type, gemName: boundedText(gemName, `${label}[${index}].checks[${checkIndex}].gemName`, 160), minimum: Number(minimum) };
       }
       if (type === "pob_metric_at_least") return { ...common, type, metric: metric as PobCalculatedMetric, minimum: Number(minimum) };
+      if (type === "pob_metric_in_range") return {
+        ...common,
+        type,
+        metric: metric as PobCalculatedMetric,
+        minimum: Number(minimum),
+        maximum: Number(maximumValue),
+        ...(missingDataBehavior === undefined ? {} : { missingDataBehavior: "player_check" as const }),
+      };
       if (type === "pob_damage_entry_at_least") {
         return {
           ...common,

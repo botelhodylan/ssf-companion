@@ -45,7 +45,7 @@
           "domain": "skill_setup",
           "scope": { "stages": ["atlas"] },
           "support": "in_app_steps",
-          "summary": "The guide's 37–43% increased Area of Effect target and two shared map-modifier risk categories have in-app review checks. PoB calculation snapshots do not currently expose total skill Area of Effect, and the app does not parse rolled maps.",
+          "summary": "The guide's 37–43% increased Area of Effect target can be compared with the selected main skill's saved PoB increased/reduced Area of Effect modifier sum when the optional local engine reports it; a manual review remains available otherwise. The app does not parse rolled maps.",
           "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
         },
         {
@@ -88,7 +88,7 @@
           "type": "farm_and_craft",
           "title": "Build the guide's Toxic Rain Area of Effect target",
           "stage": "atlas",
-          "objective": "Review the source's 37–43% total increased Area of Effect target and its named ways to reach it after entering maps.",
+          "objective": "Compare the selected main skill with the source's 37–43% increased Area of Effect target and review its named ways to reach it after entering maps.",
           "appliesWhen": "The player-selected Toxic Rain setup has not yet been reviewed against the guide's mapping target.",
           "farmFocus": ["Bramble Valley (T13) Area of Effect craft location"],
           "prerequisites": [
@@ -97,10 +97,10 @@
           ],
           "steps": [
             "Review the selected passive tree for the guide's 20% Bow Mastery contribution; SSF Companion does not inspect or validate this allocation.",
-            "If the total is outside 37–43%, review eligible glove and helmet prefixes or a corrupted jewel implicit as the guide's remaining sources. The creator lists Bramble Valley (T13) as the Area of Effect craft location.",
-            "Recheck the total in the selected PoB setup before relying on the target. The current PoB snapshot does not calculate total skill Area of Effect, so confirm it in Path of Building or in game."
+            "If the selected main skill's reported increased/reduced Area of Effect is outside 37–43%, review eligible glove and helmet prefixes or a corrupted jewel implicit as the guide's remaining sources. The creator lists Bramble Valley (T13) as the Area of Effect craft location.",
+            "When the optional local PoB calculation is available, it reports the selected main skill's increased/reduced modifier sum separately from more/less multipliers. The value describes the saved PoB setup, not live character state; if unavailable, confirm the source target in Path of Building or in game."
           ],
-          "stopCondition": "Stop when the player has reviewed the selected mapping setup and it falls within the guide's 37–43% target, or choose a different reviewed Toxic Rain variant.",
+          "stopCondition": "Stop when the saved main-skill calculation or a manual review confirms the selected mapping setup is within the guide's 37–43% target, or choose a different reviewed Toxic Rain variant.",
           "cautions": [
             "The map's access and sustain path, craft eligibility, and any craft outcome are not modeled.",
             "This is one source-backed damage-scaling route, not a complete SSF itemization or activity-readiness plan."
@@ -133,14 +133,18 @@
           "title": "T16 mapping setup references",
           "activity": "t16_farming",
           "claimType": "guide_reference",
-          "summary": "Path of Evening describes smooth T16 mapping, but does not define a universal or minimum readiness threshold. The 37–43% Area of Effect target is a build-specific damage reference; the listed life, recovery, and suppression values describe a later guide setup and are not T16 gates. Map rolls need manual review.",
+          "summary": "Path of Evening describes smooth T16 mapping, but does not define a universal or minimum readiness threshold. The 37–43% Area of Effect target is a build-specific damage reference that can be compared with a saved PoB calculation when available; the listed life, recovery, and suppression values describe a later guide setup and are not T16 gates. Map rolls need manual review.",
           "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"],
           "checks": [
             {
               "id": "toxic-rain-area-of-effect-target",
-              "type": "player_check",
+              "type": "pob_metric_in_range",
+              "metric": "mainSkillAreaOfEffectIncRed",
+              "minimum": 37,
+              "maximum": 43,
+              "missingDataBehavior": "player_check",
               "label": "Confirm the selected mapping setup is within 37–43% increased Area of Effect",
-              "rationale": "The saved PoB snapshot does not include total skill Area of Effect, so this source-specific target needs review in Path of Building or in game.",
+              "rationale": "The optional local PoB adapter reports the selected main skill's increased/reduced Area of Effect separately from more/less multipliers. The 37–43% range is this guide's setup target, not a live character reading or universal readiness verdict; review it manually when the metric is unavailable.",
               "mechanicsStatementId": "toxic-rain-pod-overlap",
               "guidanceRole": "build_requirement",
               "sourceIds": ["path-of-evening-toxic-rain-mobalytics"],

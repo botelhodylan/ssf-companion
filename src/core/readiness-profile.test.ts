@@ -61,6 +61,24 @@ const TOTAL_FIRE_RESISTANCE_PROFILE: Poe1ReadinessProfile = {
   ],
 };
 
+const AREA_OF_EFFECT_RANGE_PROFILE: Poe1ReadinessProfile = {
+  ...METRIC_PROFILE,
+  id: "toxic-rain-area-of-effect-range",
+  title: "Toxic Rain guide Area of Effect range",
+  activity: "t16_farming",
+  claimType: "guide_reference",
+  checks: [{
+    id: "area-of-effect",
+    type: "pob_metric_in_range",
+    metric: "mainSkillAreaOfEffectIncRed",
+    minimum: 37,
+    maximum: 43,
+    missingDataBehavior: "player_check",
+    label: "37–43% increased Area of Effect",
+    sourceIds: ["guide"],
+  }],
+};
+
 const RECOVERY_PROFILE: Poe1ReadinessProfile = {
   ...METRIC_PROFILE,
   id: "recovery-requirement",
@@ -245,6 +263,95 @@ describe("evaluateReadinessProfiles", () => {
     expect(below.checks[0]).toMatchObject({
       status: "below",
       observedText: "Saved ACTIVE PoB v2.67.2: Life 4,800 · guide threshold 5,200",
+    });
+  });
+
+  it("assesses an inclusive source-backed range from the selected main skill's saved PoB snapshot", () => {
+    const snapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { mainSkillAreaOfEffectIncRed: 37 },
+    };
+    const [minimum] = evaluateReadinessProfiles([AREA_OF_EFFECT_RANGE_PROFILE], build({ calculationSnapshot: snapshot }));
+    const [maximum] = evaluateReadinessProfiles([AREA_OF_EFFECT_RANGE_PROFILE], build({
+      calculationSnapshot: { ...snapshot, metrics: { mainSkillAreaOfEffectIncRed: 43 } },
+    }));
+    const [below] = evaluateReadinessProfiles([AREA_OF_EFFECT_RANGE_PROFILE], build({
+      calculationSnapshot: { ...snapshot, metrics: { mainSkillAreaOfEffectIncRed: 36.99 } },
+    }));
+    const [above] = evaluateReadinessProfiles([AREA_OF_EFFECT_RANGE_PROFILE], build({
+      calculationSnapshot: { ...snapshot, metrics: { mainSkillAreaOfEffectIncRed: 43.01 } },
+    }));
+
+    expect(minimum.checks[0]).toMatchObject({
+      status: "matches",
+      observedText: "Saved ACTIVE PoB v2.67.2: Main-skill increased/reduced Area of Effect 37% · guide range 37%–43%",
+    });
+    expect(maximum.checks[0]).toMatchObject({ status: "matches" });
+    expect(below.checks[0]).toMatchObject({ status: "below", observedText: expect.stringContaining("36.99%") });
+    expect(above.checks[0]).toMatchObject({ status: "below", observedText: expect.stringContaining("43.01%") });
+  });
+
+  it("uses the source-declared player review only when the optional range metric is missing", () => {
+    const snapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: {},
+    };
+    const [noBuild] = evaluateReadinessProfiles([AREA_OF_EFFECT_RANGE_PROFILE]);
+    const [noSnapshot] = evaluateReadinessProfiles([AREA_OF_EFFECT_RANGE_PROFILE], build());
+    const [noMetric] = evaluateReadinessProfiles([AREA_OF_EFFECT_RANGE_PROFILE], build({ calculationSnapshot: snapshot }));
+    const noFallbackProfile: Poe1ReadinessProfile = {
+      ...AREA_OF_EFFECT_RANGE_PROFILE,
+      checks: [{
+        id: "area-of-effect",
+        type: "pob_metric_in_range",
+        metric: "mainSkillAreaOfEffectIncRed",
+        minimum: 37,
+        maximum: 43,
+        label: "37–43% increased Area of Effect",
+        sourceIds: ["guide"],
+      }],
+    };
+    const [notFallback] = evaluateReadinessProfiles([noFallbackProfile], build());
+
+    expect(noBuild.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("Path of Building or in game") });
+    expect(noSnapshot.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("Path of Building or in game") });
+    expect(noMetric.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("Path of Building or in game") });
+    expect(notFallback.checks[0]).toMatchObject({ status: "not_assessed" });
+  });
+
+  it("keeps a target PoB's range comparison separate from the ACTIVE result", () => {
+    const snapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { mainSkillAreaOfEffectIncRed: 36 },
+    };
+    const active = build({ calculationSnapshot: snapshot });
+    const target = build({
+      id: "next-build",
+      name: "Next build",
+      role: "NEXT",
+      calculationSnapshot: { ...snapshot, metrics: { mainSkillAreaOfEffectIncRed: 40 } },
+    });
+    const [assessment] = evaluateReadinessProfiles([AREA_OF_EFFECT_RANGE_PROFILE], active, target);
+
+    expect(assessment.checks[0]).toMatchObject({
+      status: "below",
+      targetComparison: {
+        role: "NEXT",
+        buildName: "Next build",
+        status: "matches",
+      },
     });
   });
 
