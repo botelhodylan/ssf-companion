@@ -32,7 +32,7 @@ const REASON_LABEL: Record<RouteDiagnosisStatus, string> = {
 };
 
 const GAP_STATUS_LABEL = {
-  actionable: "Cited route available",
+  actionable: "Supported action available",
   needs_data: "Needs input",
   uncovered: "No cited route",
 } as const;
@@ -92,11 +92,11 @@ function RankedBuildGapRow({
         <p className="route-diagnosis-gap-reason">{gap.reason}</p>
         {gap.routeOptions.length > 1 && (
           <p className="route-diagnosis-gap-options">
-            {gap.routeOptions.length} cited route steps are grouped in the route list; they are not compared for efficiency.
+            {gap.routeOptions.length} supported options are grouped for this goal; they are not compared for efficiency.
           </p>
         )}
         {gap.status === "needs_data" && gap.routeOptions.length === 1 && (
-          <p className="route-diagnosis-gap-options">One cited route step remains available to review while you check the missing input.</p>
+          <p className="route-diagnosis-gap-options">One supported option remains available to review while you check the missing input.</p>
         )}
         {firstMissing && (
           <p className="route-diagnosis-gap-missing">
@@ -204,9 +204,14 @@ function RankedActivityGapRow({
 export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisSummaryProps) {
   const focusStep = diagnosis.focusStep;
   const guideEvidence = focusStep?.evidence.find((evidence) => evidence.source === "route_knowledge_pack");
+  const modifierEvidence = focusStep?.evidence.find((evidence) => evidence.source === "modifier_reference");
   const patchSeparator = guideEvidence?.version.lastIndexOf("@");
+  const modifierPatchSeparator = modifierEvidence?.version.lastIndexOf("@");
   const declaredPatch = guideEvidence && patchSeparator !== undefined && patchSeparator >= 0
     ? guideEvidence.version.slice(patchSeparator + 1)
+    : undefined;
+  const modifierPatch = modifierEvidence && modifierPatchSeparator !== undefined && modifierPatchSeparator >= 0
+    ? modifierEvidence.version.slice(modifierPatchSeparator + 1)
     : undefined;
   const visibleGaps = diagnosis.rankedGaps.slice(0, INITIAL_GAP_COUNT);
   const additionalGaps = diagnosis.rankedGaps.slice(INITIAL_GAP_COUNT);
@@ -241,6 +246,11 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
               <span>
                 {` · Guide source: ${guideEvidence.title ?? "Loaded route pack"}`}
                 {declaredPatch ? ` · declared PoE patch ${declaredPatch}` : ` · pack ${guideEvidence.version}`}
+              </span>
+            )}
+            {modifierEvidence && (
+              <span>
+                {` · Local modifier snapshot ${modifierEvidence.reference ?? modifierEvidence.version}${modifierPatch ? ` · PoE ${modifierPatch}` : ""}`}
               </span>
             )}
           </p>

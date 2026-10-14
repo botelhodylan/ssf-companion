@@ -1504,6 +1504,145 @@ describe("buildProgressionRoute", () => {
     expect(confirmed?.evidence).toContainEqual(expect.objectContaining({ source: "modifier_reference", version: "fixture-modifiers-329@3.29" }));
   });
 
+  it("links a supported one-orb estimate into the matching ranked target-item gap", () => {
+    const source = {
+      id: "reviewed-local-pool",
+      title: "Synthetic reviewed modifier pool",
+      url: "https://example.org/poe1/modifiers",
+      checkedOn: "2026-10-13",
+      reuseStatus: "approved_local_use",
+    } as const;
+    const modifier = (id: string, name: string, generationType: "prefix" | "suffix", group: string, template: string, weight: number) => ({
+      id,
+      name,
+      itemClasses: ["Rings"],
+      baseTypes: ["Two-Stone Ring"],
+      generationType,
+      groups: [group],
+      spawnWeights: [{ tag: "ring", weight }],
+      translations: [{ template }],
+      sourceIds: [source.id],
+      reviewStatus: "reviewed",
+    });
+    const modifierReferenceDataset = parsePoe1ModifierReferenceDataset({
+      schemaVersion: 1,
+      game: "poe1",
+      id: "fixture-ring-pool-329",
+      patchVersion: "3.29",
+      sources: [source],
+      baseItems: [{ baseType: "Two-Stone Ring", itemClass: "Rings", tags: ["ring"], sourceIds: [source.id] }],
+      modifiers: [
+        modifier("life", "Synthetic Life", "prefix", "life_group", "+{value} to maximum Life", 500),
+        modifier("mana", "Synthetic Mana", "prefix", "mana_group", "+{value} to maximum Mana", 300),
+        modifier("lightning", "Synthetic Lightning Resistance", "suffix", "lightning_group", "+{value}% to Lightning Resistance", 400),
+        modifier("fire", "Synthetic Fire Resistance", "suffix", "fire_group", "+{value}% to Fire Resistance", 200),
+        modifier("cold", "Synthetic Cold Resistance", "suffix", "cold_group", "+{value}% to Cold Resistance", 300),
+      ],
+      normalAffixPools: [
+        { baseType: "Two-Stone Ring", itemClass: "Rings", itemLevel: 84, generationType: "prefix", completeness: "complete", modifierIds: ["life", "mana"], sourceIds: [source.id] },
+        { baseType: "Two-Stone Ring", itemClass: "Rings", itemLevel: 84, generationType: "suffix", completeness: "complete", modifierIds: ["lightning", "fire", "cold"], sourceIds: [source.id] },
+      ],
+    });
+    const activeItem = {
+      slotName: "Ring 1",
+      itemId: "active-crafted-ring",
+      rarity: "RARE",
+      itemName: "Foe Loop",
+      baseType: "Two-Stone Ring",
+      itemClass: "Rings",
+      itemLevel: 84,
+      modifierLines: ["+74 to maximum Life", "+36% to Lightning Resistance"],
+      detailTextComplete: true,
+    };
+    const targetItem = {
+      ...activeItem,
+      itemId: "target-crafted-ring",
+      modifierLines: ["+74 to maximum Life", "+41% to Fire Resistance"],
+    };
+    const currentBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-crafted-ring",
+      role: "ACTIVE",
+      equippedItems: [activeItem],
+    };
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      id: "target-crafted-ring",
+      role: "NEXT",
+      equippedItems: [targetItem],
+      itemGoals: [{
+        id: "goal-crafted-ring",
+        kind: "crafting",
+        priority: 4,
+        match: { baseTypes: ["Two-Stone Ring"] },
+        why: "Target rare ring setup.",
+      }],
+    };
+    const route = buildProgressionRoute({
+      build: targetBuild,
+      currentBuild,
+      progression: PROGRESSION,
+      modifierReferenceDataset,
+      modifierReferencePatchVersion: "3.29",
+    });
+    const comparison = route.steps.find((step) => step.kind === "equipment_comparison");
+    expect(comparison).toMatchObject({
+      status: "ready",
+      goalId: "goal-crafted-ring",
+      title: "Review Exalted estimate: Ring 1",
+      equipmentComparison: {
+        modifierReferenceResolution: {
+          exaltedTargetModifierEstimate: {
+            status: "estimated",
+            eligibleTargetModifierNames: ["Synthetic Fire Resistance"],
+          },
+        },
+      },
+    });
+
+    const diagnosis = diagnoseProgressionRoute(route, targetBuild.itemGoals);
+    expect(diagnosis.focusStep?.id).toBe(comparison?.id);
+    expect(diagnosis.reason).toContain("one-Exalted estimate");
+    expect(diagnosis.reason).toContain("does not rank build value");
+    expect(diagnosis.rankedGaps).toContainEqual(expect.objectContaining({
+      id: "goal-crafted-ring",
+      kind: "item_goal",
+      title: "Two-Stone Ring",
+      status: "needs_data",
+      step: expect.objectContaining({ id: comparison?.id }),
+      routeOptions: [expect.objectContaining({ id: comparison?.id, kind: "equipment_comparison" })],
+    }));
+
+    const ambiguousTargetBuild: BuildManifest = {
+      ...targetBuild,
+      itemGoals: [
+        ...targetBuild.itemGoals,
+        {
+          id: "goal-second-crafted-ring",
+          kind: "crafting",
+          priority: 3,
+          match: { baseTypes: ["Two-Stone Ring"] },
+          why: "Second target for the same base; association is ambiguous.",
+        },
+      ],
+    };
+    const ambiguousRoute = buildProgressionRoute({
+      build: ambiguousTargetBuild,
+      currentBuild,
+      progression: PROGRESSION,
+      modifierReferenceDataset,
+      modifierReferencePatchVersion: "3.29",
+    });
+    const ambiguousComparison = ambiguousRoute.steps.find((step) => step.kind === "equipment_comparison");
+    const ambiguousDiagnosis = diagnoseProgressionRoute(ambiguousRoute, ambiguousTargetBuild.itemGoals);
+    expect(ambiguousComparison).toMatchObject({ status: "ready" });
+    expect(ambiguousComparison?.goalId).toBeUndefined();
+    expect(ambiguousDiagnosis.focusStep?.id).not.toBe(ambiguousComparison?.id);
+    expect(ambiguousDiagnosis.rankedGaps.every((gap) =>
+      gap.routeOptions.every((option) => option.id !== ambiguousComparison?.id),
+    )).toBe(true);
+  });
+
   it("compares ACTIVE and target main-skill support gems while requiring current and reviewed gem data", () => {
     const currentBuild: BuildManifest = {
       ...BUILD,
