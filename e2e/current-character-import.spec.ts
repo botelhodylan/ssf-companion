@@ -187,6 +187,12 @@ test("imports a PoB into a league character and opens its progression route", as
       game: "poe1",
       id: "synthetic-reference-329",
       patchVersion: "3.29",
+      baseItems: [{
+        baseType: "Two-Stone Ring",
+        itemClass: "Rings",
+        tags: ["ring", "default"],
+        sourceIds: ["synthetic-modifier-source"],
+      }],
       sources: [{
         id: "synthetic-modifier-source",
         title: "Synthetic modifier source",
@@ -197,6 +203,9 @@ test("imports a PoB into a league character and opens its progression route", as
       modifiers: [{
         id: "ring_life_local1",
         name: "Synthetic Local Life",
+        tierLabel: "T4",
+        groups: ["LocalIncreasedLife"],
+        spawnWeights: [{ tag: "ring", weight: 500 }, { tag: "default", weight: 0 }],
         translations: [{ template: "+{value} to maximum Life", valueRanges: [{ minimum: 1, maximum: 100 }] }],
         sourceIds: ["synthetic-modifier-source"],
         reviewStatus: "reviewed",
@@ -217,8 +226,13 @@ test("imports a PoB into a league character and opens its progression route", as
   for (const candidate of await candidateDetails.all()) await candidate.locator("summary").click();
   await expect(modifierLineComparison).toContainText("Local use allowed");
   await expect(modifierLineComparison).toContainText("Reference ID: ring_life_local1");
-  const modifierSourceLinks = modifierLineComparison.getByRole("button", { name: "Synthetic modifier source" });
+  await expect(modifierLineComparison).toContainText("source tier T4");
+  await expect(modifierLineComparison).toContainText("Values: 74 (source range 1–100)");
+  await expect(modifierLineComparison).toContainText("Normal base pool: relative weight 500 on tag “ring”.");
+  const modifierSourceLinks = modifierLineComparison.getByRole("list", { name: "Candidate sources and reuse status" }).getByRole("button", { name: "Synthetic modifier source" });
+  const baseTagSourceLinks = modifierLineComparison.getByRole("list", { name: "Base-tag sources and reuse status" }).getByRole("button", { name: "Synthetic modifier source" });
   await expect(modifierSourceLinks).toHaveCount(2);
+  await expect(baseTagSourceLinks).toHaveCount(2);
   await expect(gearDifferenceStep).toBeVisible();
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);

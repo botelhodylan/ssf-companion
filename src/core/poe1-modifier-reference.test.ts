@@ -15,7 +15,15 @@ const source = {
   reuseStatus: "approved_local_use",
 } as const;
 
-function dataset(modifiers: readonly unknown[]): Poe1ModifierReferenceDataset {
+function dataset(
+  modifiers: readonly unknown[],
+  baseItems: readonly unknown[] = [{
+    baseType: "Torturer's Mask",
+    itemClass: "Helmets",
+    tags: ["helmet", "default"],
+    sourceIds: [source.id],
+  }],
+): Poe1ModifierReferenceDataset {
   return parsePoe1ModifierReferenceDataset({
     schemaVersion: 1,
     game: "poe1",
@@ -23,6 +31,7 @@ function dataset(modifiers: readonly unknown[]): Poe1ModifierReferenceDataset {
     patchVersion: "3.29",
     sources: [source],
     modifiers,
+    baseItems,
   });
 }
 
@@ -35,6 +44,12 @@ function lifeModifier(id = "synthetic-life") {
     minimumItemLevel: 70,
     maximumItemLevel: 84,
     generationType: "prefix",
+    tierLabel: "T4",
+    groups: ["LocalIncreasedLife"],
+    spawnWeights: [
+      { tag: "helmet", weight: 500 },
+      { tag: "default", weight: 0 },
+    ],
     translations: [{
       template: "{value} to maximum Life",
       valueRanges: [{ minimum: 80, maximum: 100 }],
@@ -64,6 +79,12 @@ describe("PoE 1 modifier reference adapter", () => {
         modifierId: "synthetic-life",
         name: "Synthetic life modifier",
         values: [90],
+        valueRanges: [{ minimum: 80, maximum: 100 }],
+        tierLabel: "T4",
+        groups: ["LocalIncreasedLife"],
+        minimumItemLevel: 70,
+        maximumItemLevel: 84,
+        baseSpawnPool: { status: "normal_pool", weight: 500, tag: "helmet", sourceIds: [source.id] },
         sourceIds: [source.id],
         reviewStatus: "reviewed",
         missingContext: [],
@@ -151,6 +172,48 @@ describe("PoE 1 modifier reference adapter", () => {
     expect(tooLowItemLevel).toMatchObject({ status: "unmatched", reason: "no_eligible_candidate" });
   });
 
+  it("reports a source-provided tier and evaluates the first matching base spawn-weight tag", () => {
+    const result = resolvePoe1ModifierLine("+90 to maximum Life", completeContext, dataset([lifeModifier()]));
+
+    expect(result.candidates[0]).toMatchObject({
+      tierLabel: "T4",
+      valueRanges: [{ minimum: 80, maximum: 100 }],
+      groups: ["LocalIncreasedLife"],
+      baseSpawnPool: { status: "normal_pool", weight: 500, tag: "helmet", sourceIds: [source.id] },
+    });
+  });
+
+  it("distinguishes an excluded normal pool, missing base data, and unresolved conditional weights", () => {
+    const excludedModifier = {
+      ...lifeModifier(),
+      spawnWeights: [
+        { tag: "default", weight: 0 },
+        { tag: "helmet", weight: 500 },
+      ],
+    };
+    const excluded = resolvePoe1ModifierLine("+90 to maximum Life", completeContext, dataset([excludedModifier]));
+    const missingBase = resolvePoe1ModifierLine("+90 to maximum Life", completeContext, dataset([lifeModifier()], []));
+    const conditional = resolvePoe1ModifierLine("+90 to maximum Life", completeContext, dataset([{
+      ...lifeModifier(),
+      generationWeights: [{ tag: "life", weight: 100 }],
+    }]));
+
+    expect(excluded.candidates[0]?.baseSpawnPool).toEqual({
+      status: "excluded_from_normal_pool",
+      weight: 0,
+      tag: "default",
+      sourceIds: [source.id],
+    });
+    expect(missingBase.candidates[0]?.baseSpawnPool).toEqual({ status: "unknown", reason: "base_not_in_snapshot" });
+    expect(conditional.candidates[0]?.baseSpawnPool).toEqual({
+      status: "unknown",
+      weight: 500,
+      tag: "helmet",
+      sourceIds: [source.id],
+      reason: "generation_weights_require_item_state",
+    });
+  });
+
   it("requires matching patch data and reviewed local-use provenance before returning a match", () => {
     const reference = dataset([lifeModifier()]);
     const wrongPatch = resolvePoe1ModifierLine("+90 to maximum Life", { ...completeContext, patchVersion: "3.28" }, reference);
@@ -208,5 +271,27 @@ describe("PoE 1 modifier reference adapter", () => {
         translations: [{ template: "{value} to maximum Life", valueRanges: [{ minimum: 100, maximum: 80 }] }],
       }],
     })).toThrow(/finite minimum and maximum values in order/);
+
+    expect(() => parsePoe1ModifierReferenceDataset({
+      schemaVersion: 1,
+      game: "poe1",
+      id: "bad-snapshot",
+      patchVersion: "3.29",
+      sources: [source],
+      modifiers: [{ ...lifeModifier(), spawnWeights: [{ tag: "helmet", weight: -1 }] }],
+    })).toThrow(/must be an integer from 0 to/);
+
+    expect(() => parsePoe1ModifierReferenceDataset({
+      schemaVersion: 1,
+      game: "poe1",
+      id: "bad-snapshot",
+      patchVersion: "3.29",
+      sources: [source],
+      modifiers: [lifeModifier()],
+      baseItems: [
+        { baseType: "Torturer's Mask", itemClass: "Helmets", tags: ["helmet"], sourceIds: [source.id] },
+        { baseType: " torturer's mask ", itemClass: "helmets", tags: ["default"], sourceIds: [source.id] },
+      ],
+    })).toThrow(/duplicate item class and base type pairs/);
   });
 });

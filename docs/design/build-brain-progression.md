@@ -196,7 +196,17 @@ When the relation is absent, omit the `Why this matters` block. Do not present a
 - **Scope:** Add a local, versioned PoE 1 reference schema and a deterministic literal-template resolver. Capture the item class explicitly from PoB item text and accept optional base, exact unique-name, item-level, and numeric-range restrictions. Return matched, ambiguous, unmatched, missing-context, needs-review, or patch-mismatch outcomes with candidate IDs and source references.
 - **Interpretation:** The resolver does not fetch data, assign build value, call a candidate an upgrade, or produce a craft route. Only reviewed records with approved local-use provenance can be returned as matched. Similar wording is not a match. Synthetic test fixtures exercise the contract; no unreviewed third-party game data is bundled.
 - **Acceptance:** Exact templates resolve only in the matching patch and item context; ambiguous candidates remain multiple; unmatched lines remain raw; item-level/value restrictions and missing context are explicit; invalid source references and unsupported template syntax are rejected; item class is retained from the imported PoB.
-- **Implementation status:** Resolver and parser coverage implemented. Connecting a rights-cleared patch snapshot to the route and exposing candidate details remain follow-up work.
+- **Implementation status:** Resolver and parser coverage implemented and connected to the saved equipment comparison. The player imports a focused local snapshot and confirms its patch for the ACTIVE/target pair; the app does not fetch or bundle game data.
+
+### Current implementation slice — expose source tier and normal base-pool evidence
+
+- **Gap observed:** Exact modifier IDs and values still do not tell a player which source-declared tier range the line falls in or whether the candidate is present in the normal spawn pool for the imported base.
+- **User need:** See the strongest exact item evidence that the local snapshot can support, without treating a raw spawn weight as a craft probability or a better-build judgment.
+- **Scope:** Add optional source-provided tier labels, value bands, modifier groups, ordered spawn/generation weights, and exact base tag records to the local snapshot schema. Resolve only the first matching base-tag spawn weight and surface excluded, normal-pool, and unresolved states in the existing candidate inspector.
+- **Interpretation:** Tier labels are never inferred from IDs or values. A positive normal base-pool weight is a source fact, not full method eligibility; generation weights stay unresolved because current item state and method-specific rules are not modeled. Do not change build-gap ranking or claim an upgrade.
+- **Acceptance:** Older snapshots still parse; invalid weights and duplicate bases are rejected; spawn-weight tag order is preserved; zero weight is distinct from missing data; conditional generation weights remain unresolved; source label, value band, pool evidence, and their limits fit at minimum width.
+- **Evidence:** RePoE documents modifier groups, ordered spawn weights, generation-weight multipliers, base tags, and format changes. Its README credits GGG as the owner of game data. We do not fetch or bundle its files; the local schema records user-imported source facts and does not establish rights or accuracy.
+- **Implementation status:** Implemented in the local parser, equipment comparison, Storybook, and synthetic Playwright fixture. Real-data tier and pool correctness remains unverified until a reviewed, permitted snapshot is available.
 
 ### Evaluation finding — selected-activity gaps need a clear order
 
