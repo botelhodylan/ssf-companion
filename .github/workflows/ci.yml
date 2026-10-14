@@ -78,6 +78,7 @@ jobs:
             test-results/**/build-mechanics-900x800.png
             test-results/**/storm-burst-readiness-900x800.png
             test-results/**/storm-burst-totem-shield-900x800.png
+            test-results/**/toxic-rain-inline-check-900x800.png
           if-no-files-found: ignore
       - name: Save Playwright diagnostics on failure
         if: failure()

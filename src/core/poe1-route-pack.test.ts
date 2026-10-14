@@ -815,6 +815,61 @@ describe("PoE 1 route knowledge packs", () => {
     expect(plan?.readinessProfiles?.[0]?.checks[0]?.sourceIds).toEqual(["tati-storm-burst-3.29-pob"]);
   });
 
+  it("loads Path of Evening's 3.29 Toxic Rain AoE and map-risk checks with inline mechanics and linked review actions", () => {
+    const source = readFileSync(new URL("../../data/packs/path-of-evening-toxic-rain-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const plan = pack.progressionPlans[0];
+
+    expect(plan).toMatchObject({
+      id: "path-of-evening-toxic-rain-pathfinder-3.29",
+      match: { className: "Ranger", ascendancy: "Pathfinder", mainSkillName: "Toxic Rain" },
+      readinessProfiles: [
+        {
+          id: "toxic-rain-t16-mapping-reference",
+          activity: "t16_farming",
+          claimType: "guide_reference",
+          checks: [
+            {
+              id: "toxic-rain-area-of-effect-target",
+              type: "player_check",
+              mechanicsStatement: { id: "toxic-rain-pod-overlap" },
+              routeReferences: [{ type: "readiness_action", id: "toxic-rain-area-of-effect-route" }],
+            },
+            {
+              id: "toxic-rain-map-roll-review",
+              type: "player_check",
+              mechanicsStatement: { id: "flask-and-recovery-map-dependencies" },
+              routeReferences: [{ type: "readiness_action", id: "toxic-rain-map-modifier-review" }],
+            },
+            { id: "toxic-rain-life-reference", type: "pob_metric_at_least", metric: "life", minimum: 5000 },
+            { id: "toxic-rain-life-recovery-reference", type: "pob_metric_at_least", metric: "lifeRegen", minimum: 3000, mechanicsStatement: { id: "tides-of-time-recovery-loop" } },
+            { id: "toxic-rain-suppression-reference", type: "pob_metric_at_least", metric: "spellSuppressionChance", minimum: 100 },
+          ],
+        },
+        {
+          id: "toxic-rain-uber-investment-reference",
+          activity: "uber_boss",
+          claimType: "guide_reference",
+          summary: expect.stringContaining("leaves Uber readiness unassessed"),
+        },
+      ],
+      readinessActions: [
+        { id: "toxic-rain-area-of-effect-route", type: "farm_and_craft", farmFocus: ["Bramble Valley (T13) Area of Effect craft location"] },
+        { id: "toxic-rain-map-modifier-review", type: "setup" },
+      ],
+      mechanicsProfile: {
+        offense: [{ id: "toxic-rain-pod-overlap" }],
+        defense: [{ id: "tides-of-time-recovery-loop" }, { id: "flask-and-recovery-map-dependencies" }],
+        execution: [{ id: "toxic-rain-and-caustic-arrow-map-loop" }],
+      },
+    });
+    expect(plan?.coverage).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "aoe-craft-route", domain: "crafting", support: "in_app_steps" }),
+      expect.objectContaining({ id: "boss-readiness-coverage", domain: "boss_readiness", support: "source_reference" }),
+    ]));
+    expect(plan?.readinessProfiles?.[0]?.checks[0]?.mechanicsStatement?.explanation).toContain("37–43%");
+  });
+
   it("records the SRS guide's sparse level variants through its linked level-100 PoB tree", () => {
     const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(source);
