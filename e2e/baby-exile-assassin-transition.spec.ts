@@ -43,7 +43,7 @@ test("loads the exact-match 3.29 Assassin route and compares transition-gem fact
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const guideData = page.getByRole("region", { name: "Path of Exile 1 route guide data" });
   await guideData.getByRole("button", { name: "Load Baby Exile PConC Assassin 3.29 guide data" }).click();
-  await expect(guideData.getByRole("status")).toContainText("Baby Exile's PConC Assassin · 3.29 transition and Atlas data (partial) · PoE 3.29 · 1 progression path · 0 checkpoints · 1 activity profile · 6 coverage claims · 3 Atlas strategies · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 5 sources");
+  await expect(guideData.getByRole("status")).toContainText("Baby Exile's PConC Assassin · 3.29 transition and Atlas data (partial) · PoE 3.29 · 1 progression path · 0 checkpoints · 1 activity profile · 6 coverage claims · 3 Atlas strategies · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 7 sources");
 
   const panel = page.getByRole("region", { name: "Guide activity checks" });
   await expect(panel).toContainText("PConC to Lightning Strike transition checklist");
@@ -63,6 +63,16 @@ test("loads the exact-match 3.29 Assassin route and compares transition-gem fact
 
   const clawCheck = checkWithLabel("Prepare a claw around 400–500+ elemental DPS");
   await expect(clawCheck.locator(".route-readiness-mechanics")).toContainText("not a universal DPS threshold");
+  await expect(clawCheck.locator(".route-readiness-check-status")).toContainText("Check in game");
+  const clawRouteButton = clawCheck.getByRole("button", { name: "View route details: Farm Essences and roll a Lightning Strike claw" });
+  await expect(clawRouteButton).toBeVisible();
+  await clawRouteButton.click();
+  const clawRoute = page.getByRole("complementary", { name: "Selected route step details" });
+  await expect(clawRoute).toContainText("Farm Essences and roll a Lightning Strike claw");
+  await expect(clawRoute).toContainText("43-point Essence and sustain Atlas option");
+  await expect(clawRoute).toContainText("guaranteed added-Lightning-Damage weapon prefix");
+  await expect(clawRoute).toContainText("does not yet calculate the guide's claw DPS gate");
+  await expect(clawRoute).toContainText("No Essence drop rate, craft success chance, expected attempt count");
   await expect(clawCheck.locator(".route-readiness-check-status")).toContainText("Check in game");
   await expect(checkWithLabel("Confirm at least 2 total Pierce").locator(".route-readiness-mechanics")).toHaveCount(0);
   await expect(checkWithLabel("Confirm +1 additional non-Vaal strike target").locator(".route-readiness-mechanics")).toHaveCount(0);
