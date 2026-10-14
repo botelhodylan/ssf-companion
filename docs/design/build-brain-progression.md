@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, PoB-backed T16 references for Life, Life Regeneration, and block caps, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and a conditional target-only Spark route are implemented. Recent slices add the Baby Exile 3.29 Assassin transition profile, exact named-gem activity checks, same-archetype ACTIVE-plan fallback for an unmatched target, optional exact PoB skill-ID selectors, and broader PoB recovery and skill-performance snapshot facts. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, PoB-backed T16 references for Life, Life Regeneration, and block caps, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and conditional target-only gem routes are implemented, including a general Lilly Roth stock check. Recent slices add the Baby Exile 3.29 Assassin transition profile, exact named-gem activity checks, same-archetype ACTIVE-plan fallback for an unmatched target, optional exact PoB skill-ID selectors, and broader PoB recovery and skill-performance snapshot facts. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -280,6 +280,22 @@ When the relation is absent, omit the `Why this matters` block. Do not present a
 - **What works:** The status already withholds unsupported progression advice; saved target gems are kept distinct from live ownership; exact cited acquisition routes remain conditional and source-linked.
 - **Decision:** Name each data gap by exact gem and show only that gem's missing evidence. Use the imported target PoB group to label main skill, main-skill support, other configured gem, or unavailable role. Sort equal-status gem rows by this structural position after action availability and item-goal priority. Do not infer mechanics or damage importance.
 - **Evidence limit:** Automated fixtures demonstrate discoverability and deterministic order; no player session has validated that this cue matches how SSF players prioritize gem changes.
+
+### Evaluation finding — target-only gems lack a general vendor check
+
+- **Scope:** The current/target PoB journey after importing local gem route data; this was a source review and code walkthrough, not a player study.
+- **P2, H6 recognition / task success:** The separate gem reference had one exact Spark/Siosa route. A target-only gem from another build showed no acquisition option even when a source described Lilly Roth's broad drop-enabled gem stock, so the player had to leave the app to discover whether a common vendor path existed.
+- **What works:** Exact routes remain source-linked and conditional; the app already separates target PoB structure from current gem ownership and exposes unsupported gem data.
+- **Decision:** Add a generic `anyGem` selector only for cited vendor-stock checks. The pack must state eligibility, mode, quest, and exclusions. The action must ask the player to verify the exact gem in stock before buying; it cannot imply all target-only gems are sold or supply gem-level/quality progression.
+- **Evidence limit:** The linked PoE Wiki pages describe Lilly's stock and exception categories, but this does not verify any player's quest completion, game mode, or exact current vendor inventory.
+
+### Current implementation slice — conditional Lilly Roth stock check
+
+- **User need:** For a target-only gem on an otherwise unsupported build, get a useful in-app next step for checking the widely available Act 6 gem vendor without being told to buy an unavailable variant.
+- **Scope:** Extend route-pack acquisition matching with an explicit `match.anyGem: true` selector for vendor checks only. Require `appliesWhen`; reject combined exact and generic selectors; keep generic checks out of item-goal matching. Add a source-linked Lilly Roth check to the 3.29 gem reference beside the earlier exact Spark/Siosa option.
+- **Interpretation:** A generic check means “inspect Lilly's stock for this exact gem.” It is not an exact vendor-eligibility match or a gem-leveling route. Drop-only, vendor-recipe-only, Vaal, Transfigured, and Ruthless cases remain outside this candidate's applicability.
+- **Acceptance:** The new option appears for an unfamiliar target-only gem; the exact Spark route remains available and precedes the later Act 6 fallback; the selected route displays eligibility and its source; a vendor check never satisfies an item goal; malformed generic selectors fail import validation.
+- **Implementation status:** Implemented in the route-pack matcher and 3.29 gem reference. Automated UI coverage verifies an unfamiliar target-only gem opens the cited Lilly check; no player session has measured whether this removes the need for an external gem lookup.
 
 ### Current implementation slice — Baby Exile Assassin transition route
 

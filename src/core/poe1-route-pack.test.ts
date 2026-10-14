@@ -4,7 +4,7 @@ import type { BuildManifest, ItemGoal } from "./types";
 import { acquisitionRoutesForGemName, acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack, progressionPlanCandidatesForBuildPair, progressionPlansForBuild, progressionPlansForBuildPair, selectedProgressionPlansForBuild } from "./poe1-route-pack";
 
 const SOURCE = { id: "wiki", title: "PoE Wiki guide", url: "https://example.org/guide", checkedOn: "2026-10-05" };
-type TestMatch = { itemNames?: string[]; baseTypes?: string[]; gemNames?: string[]; anyTags?: string[] };
+type TestMatch = { itemNames?: string[]; baseTypes?: string[]; gemNames?: string[]; anyGem?: boolean; anyTags?: string[] };
 type TestAcquisitionRoute = {
   id: string; match: TestMatch; stage: string; method: string; title: string; appliesWhen?: string; steps: string[];
   atlasTreeName?: string; atlasNodeNames?: string[]; atlasShareUrl?: string; mechanicPlanId?: string; yieldSamples?: Array<Record<string, unknown>>; estimate?: Record<string, unknown>; sourceIds: string[];
@@ -69,15 +69,51 @@ describe("PoE 1 route knowledge packs", () => {
       match: { itemNames: ["Spark"] },
     };
 
-    expect(routes).toMatchObject([{
-      id: "spark-siosa",
-      match: { gemNames: ["Spark"] },
-      method: "vendor",
-      appliesWhen: "Non-Ruthless PoE 1. Ruthless uses an Uncarved Gemstone vendor route with different limits; that route is not covered by this reference.",
-      sourceIds: ["spark-vendor-rewards", "siosa-vendor", "a-fixture-of-fate", "ruthless-mode-gem-vendor"],
-    }]);
-    expect(acquisitionRoutesForGemName("Frostblink", pack)).toEqual([]);
+    expect(routes).toMatchObject([
+      {
+        id: "spark-siosa",
+        match: { gemNames: ["Spark"] },
+        method: "vendor",
+        appliesWhen: "Non-Ruthless PoE 1. Ruthless uses an Uncarved Gemstone vendor route with different limits; that route is not covered by this reference.",
+        sourceIds: ["spark-vendor-rewards", "siosa-vendor", "a-fixture-of-fate", "ruthless-mode-gem-vendor"],
+      },
+      {
+        id: "lilly-drop-enabled-gem-check",
+        match: { anyGem: true },
+        method: "vendor",
+        sourceIds: ["lilly-roth", "quest-rewards", "drop-only-gems", "ruthless-mode-gem-vendor"],
+      },
+    ]);
+    expect(acquisitionRoutesForGemName("Frostblink", pack)).toMatchObject([
+      { id: "lilly-drop-enabled-gem-check", match: { anyGem: true }, method: "vendor" },
+    ]);
+    expect(acquisitionRoutesForGemName("Flame Dash", pack)).toHaveLength(1);
     expect(acquisitionRoutesForGoal(itemGoal, pack)).toEqual([]);
+  });
+
+  it("limits any-gem matching to vendor stock checks with an explicit eligibility condition", () => {
+    const anyGemRoute = {
+      id: "any-gem-vendor-check",
+      match: { anyGem: true },
+      stage: "campaign",
+      method: "vendor",
+      title: "Check the vendor stock",
+      appliesWhen: "Buy only if the exact gem is listed.",
+      steps: ["Check the shop for the exact gem."],
+      sourceIds: ["wiki"],
+    };
+    const parseRoute = (route: unknown) => parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      acquisitionRoutes: [route],
+    }));
+
+    expect(parseRoute(anyGemRoute).acquisitionRoutes[0]?.match).toEqual({ anyGem: true });
+    expect(() => parseRoute({ ...anyGemRoute, appliesWhen: undefined }))
+      .toThrow(/appliesWhen is required when match\.anyGem is true/);
+    expect(() => parseRoute({ ...anyGemRoute, method: "drop" }))
+      .toThrow(/supported only for conditional vendor-stock checks/);
+    expect(() => parseRoute({ ...anyGemRoute, match: { anyGem: true, gemNames: ["Spark"] } }))
+      .toThrow(/cannot be combined with exact item, base, or gem matches/);
   });
 
   it("keeps the repository template importable and empty of gameplay claims", () => {

@@ -290,6 +290,9 @@ export function diagnoseProgressionRoute(
     const routeOptions = group.steps.filter(isCitedAction).sort((left, right) =>
       left.order - right.order || left.id.localeCompare(right.id),
     );
+    const hasGenericVendorCheck = routeOptions.some((option) =>
+      option.skillGemAcquisition?.matchScope === "generic_vendor_stock_check",
+    );
     const blockedOptions = group.steps.filter((step) => step.requiredData.length > 0 || step.status.startsWith("needs_"));
     const status: RankedRouteGapStatus = routeOptions.length > 0
       ? "actionable"
@@ -312,7 +315,7 @@ export function diagnoseProgressionRoute(
       routeOptions: options,
       missingRequirements,
       reason: status === "actionable"
-        ? `The target PoB lists ${group.name} as ${targetSkillRoleDescription(roleForTargetGem(group.name))}; this does not confirm current gem ownership or measure build impact. ${routeOptions.length} exact cited route ${routeOptions.length === 1 ? "option is" : "options are"} available to review if needed.`
+        ? `The target PoB lists ${group.name} as ${targetSkillRoleDescription(roleForTargetGem(group.name))}; this does not confirm current gem ownership or measure build impact. ${routeOptions.length} cited route ${routeOptions.length === 1 ? "option is" : "options are"} available to review if needed.${hasGenericVendorCheck ? " A generic vendor option requires checking that this exact gem is in stock before buying." : ""}`
         : status === "needs_data"
           ? `The target PoB lists ${group.name} as ${targetSkillRoleDescription(roleForTargetGem(group.name))}, but the linked route needs additional input before it is supported.`
           : `The target PoB lists ${group.name} as ${targetSkillRoleDescription(roleForTargetGem(group.name))}, but this route pack has no usable cited acquisition step for it.`,

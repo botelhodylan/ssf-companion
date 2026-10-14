@@ -1294,7 +1294,7 @@ export default function App() {
 
   function loadBuiltInPoe1GemRoutePack() {
     setRouteKnowledgePack(BUILT_IN_POE1_GEM_ROUTE_PACK);
-    notify("Loaded the partial PoE 1 gem route reference (Spark only).");
+    notify("Loaded the partial PoE 1 gem acquisition reference.");
   }
 
   function loadMatchingBuiltInGuidePack() {
@@ -2961,14 +2961,14 @@ export default function App() {
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">REVIEWED GUIDE DATA</span>
                   <strong>Build-matched PoE 1 guide profiles</strong>
-                  <p>Load bundled, source-linked 3.29 route data for matching Pohx RF Chieftain, Thy SRS Guardian, Path of Chores Luminary, or Baby Exile PConC Assassin builds, or import another reviewed guide. A separate gem reference currently covers one conditional Spark vendor route; it does not imply the character lacks that gem.</p>
+                  <p>Load bundled, source-linked 3.29 route data for matching Pohx RF Chieftain, Thy SRS Guardian, Path of Chores Luminary, or Baby Exile PConC Assassin builds, or import another reviewed guide. The separate gem reference includes an exact Spark vendor route and a conditional Lilly Roth stock check; neither route implies the character lacks that gem, and the stock check applies only when the exact gem is listed.</p>
                 </div>
                 <div className="route-tree-data-controls">
                   <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInThySrsGuardianRoutePack} disabled={!canLoadThySrsGuardianRoute}>Load Thy SRS Guardian 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInPathOfChoresLuminaryRoutePack} disabled={!canLoadPathOfChoresLuminaryRoute}>Load Path of Chores Luminary 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInBabyExileAssassinRoutePack} disabled={!canLoadBabyExileAssassinRoute}>Load Baby Exile PConC Assassin 3.29 guide data</button>
-                  <button className="button button-outline" type="button" onClick={loadBuiltInPoe1GemRoutePack}>Load Spark gem route reference</button>
+                  <button className="button button-outline" type="button" onClick={loadBuiltInPoe1GemRoutePack}>Load gem acquisition reference</button>
                   <button className="button button-outline" type="button" onClick={() => routeKnowledgePackFileInputRef.current?.click()}>Import route data</button>
                   {routeKnowledgePack && (
                     <div className="route-tree-data-status" role="status">

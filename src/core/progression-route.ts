@@ -124,6 +124,8 @@ export interface SkillTransitionComparison {
 export interface SkillGemAcquisitionDetail {
   readonly gemName: string;
   readonly routeId: string;
+  /** Exact gem-name match or a source-backed generic vendor check requiring exact stock confirmation. */
+  readonly matchScope?: "exact_gem" | "generic_vendor_stock_check";
   readonly stage: ProgressionStage;
   readonly method: Poe1AcquisitionRoute["method"];
   readonly title: string;
@@ -1288,7 +1290,7 @@ function buildSkillTransitionSteps(input: {
     id: `skill-gem-acquisition:${currentBuild.id}:${build.id}:${normalizeGemName(gemName)}:${route.id}`,
     kind: "skill_gem_acquisition",
     status: "ready",
-    title: `Review ${gemName} route (if needed)`,
+    title: `Review ${gemName} route: ${route.title}`,
     action: `If the character does not already have ${gemName}, review this ${route.method.replaceAll("_", " ")} route. Confirm the stated applicability, progression stage, and any in-game unlocks before acting; the saved target PoB does not show current gem ownership.`,
     confidence: "low",
     dataVersion,
@@ -1309,6 +1311,7 @@ function buildSkillTransitionSteps(input: {
     skillGemAcquisition: {
       gemName,
       routeId: route.id,
+      matchScope: route.match.anyGem ? "generic_vendor_stock_check" : "exact_gem",
       stage: route.stage,
       method: route.method,
       title: route.title,

@@ -1930,6 +1930,7 @@ describe("buildProgressionRoute", () => {
       routeKnowledgeRef: { type: "acquisition_route", id: "spark-siosa" },
       skillGemAcquisition: {
         gemName: "Spark",
+        matchScope: "exact_gem",
         stage: "campaign",
         method: "vendor",
         title: "Buy Spark from Siosa",

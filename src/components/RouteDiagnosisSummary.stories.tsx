@@ -112,7 +112,7 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
       ...sampleStepWithGuideEvidence,
       id: "spark-siosa",
       kind: "skill_gem_acquisition",
-      title: "Review Spark route (if needed)",
+      title: "Review Spark route: Buy Spark from Siosa after A Fixture of Fate",
       target: "Spark",
       skillGemAcquisition: {
         gemName: "Spark",
@@ -128,7 +128,7 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
       ...sampleStepWithGuideEvidence,
       id: "spark-siosa",
       kind: "skill_gem_acquisition",
-      title: "Review Spark route (if needed)",
+      title: "Review Spark route: Buy Spark from Siosa after A Fixture of Fate",
       target: "Spark",
       skillGemAcquisition: {
         gemName: "Spark",
