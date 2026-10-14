@@ -12,6 +12,9 @@ const snapshot = {
   metrics: {
     hitDps: 1_350_000,
     combinedDps: 1_620_000,
+    mainSkillHitChance: 94,
+    mainSkillCritChance: 56,
+    mainSkillActionRate: 4.8,
     life: 4_200,
     effectiveHitPool: 72_000,
     physicalMaximumHit: 17_500,
@@ -20,6 +23,10 @@ const snapshot = {
     lightningResistance: 75,
     chaosResistance: 12,
     spellSuppressionChance: 100,
+    netLifeRegen: 275,
+    netEnergyShieldRegen: 80,
+    lifeLeechRate: 560,
+    energyShieldRecharge: 440,
   },
   damageBreakdown: {
     entries: [
@@ -55,7 +62,17 @@ const targetBuild: BuildManifest = {
   id: "pob-target-snapshot",
   name: "Target setup",
   role: "NEXT",
-  calculationSnapshot: { ...snapshot, metrics: { ...snapshot.metrics, hitDps: 2_100_000, life: 4_500 } },
+  calculationSnapshot: {
+    ...snapshot,
+    metrics: {
+      ...snapshot.metrics,
+      hitDps: 2_100_000,
+      life: 4_500,
+      mainSkillHitChance: 98,
+      mainSkillActionRate: 5.4,
+      netLifeRegen: 400,
+    },
+  },
 };
 
 const meta = {

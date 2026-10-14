@@ -859,7 +859,8 @@ function parseReadinessProfiles(
             : type === "pob_damage_entry_at_least" ? 1_000_000_000_000
               : undefined;
       const metricPrecision = type === "pob_damage_entry_at_least" ? 1
-        : metricDefinition?.unit === "dps" ? 1 : metricDefinition?.unit === "percent" ? 2 : 0;
+        : metricDefinition?.unit === "dps" || metricDefinition?.unit === "per_second" ? 1
+          : metricDefinition?.unit === "percent" ? 2 : 0;
       const validMinimum = type === "pob_metric_at_least" || type === "pob_damage_entry_at_least"
         ? typeof minimum === "number" && Number.isFinite(minimum) && Number(minimum.toFixed(metricPrecision)) === minimum
         : Number.isInteger(minimum);

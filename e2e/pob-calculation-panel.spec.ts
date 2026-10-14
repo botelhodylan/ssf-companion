@@ -27,8 +27,28 @@ test("keeps a local PoB calculation snapshot with the imported build and labels 
               calculatedAt: "2026-10-13T12:00:00.000Z",
               scope: "imported_pob_configuration",
               metrics: calculationCount === 1
-                ? { hitDps: 1_350_000, life: 4_200, fireResistance: 75 }
-                : { hitDps: 2_100_000, life: 4_500, fireResistance: 75 },
+                ? {
+                    hitDps: 1_350_000,
+                    life: 4_200,
+                    fireResistance: 75,
+                    mainSkillHitChance: 92,
+                    mainSkillCritChance: 70,
+                    mainSkillActionRate: 4.5,
+                    netLifeRegen: 300,
+                    lifeLeechRate: 120,
+                    energyShieldRecharge: 450,
+                  }
+                : {
+                    hitDps: 2_100_000,
+                    life: 4_500,
+                    fireResistance: 75,
+                    mainSkillHitChance: 98.5,
+                    mainSkillCritChance: 75,
+                    mainSkillActionRate: 5.25,
+                    netLifeRegen: 500,
+                    lifeLeechRate: 150,
+                    energyShieldRecharge: 600,
+                  },
               damageBreakdown: {
                 entries: [{
                   name: "Winter Orb",
@@ -68,6 +88,14 @@ test("keeps a local PoB calculation snapshot with the imported build and labels 
   await expect(calculations).toContainText("1,350,000");
   await expect(calculations).toContainText("4,200");
   await expect(calculations).toContainText("75%");
+  await expect(calculations).toContainText("Main-skill hit chance");
+  await expect(calculations).toContainText("92%");
+  await expect(calculations).toContainText("Recovery");
+  await expect(calculations).toContainText("Net life regeneration");
+  await expect(calculations).toContainText("300/s");
+  await expect(calculations).toContainText("Execution");
+  await expect(calculations).toContainText("Main-skill action rate");
+  await expect(calculations).toContainText("4.5/s");
   await expect(calculations).toContainText("Skill set · Mapping");
   await expect(calculations).toContainText("Main skill · Winter Orb");
   await expect(calculations).toContainText("PoB 2.67.2 · tree 3.29 · Calculated Oct 13, 2026");
@@ -89,6 +117,9 @@ test("keeps a local PoB calculation snapshot with the imported build and labels 
   await expect(calculations).toContainText("2,100,000");
   await expect(calculations).toContainText("Change vs ACTIVE: +750,000 DPS");
   await expect(calculations).toContainText("Change vs ACTIVE: +300");
+  await expect(calculations).toContainText("Change vs ACTIVE: +6.5 pp");
+  await expect(calculations).toContainText("Change vs ACTIVE: +200/s");
+  await expect(calculations).toContainText("Change vs ACTIVE: +0.8/s");
   if (!await damageBreakdown.evaluate((element) => element.open)) {
     await damageBreakdown.locator("summary").click();
   }

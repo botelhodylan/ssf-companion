@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Extend the optional pinned PoB calculation snapshot with main-skill hit/critical chance and action rate, plus net life/ES/mana regeneration, leech rates, and ES recharge. Show recovery and execution values in the existing comparison and permit source-backed thresholds with PoB-precision `/s` values; keep all values tied to the saved PoB configuration, not live state or universal activity readiness.
 - Add optional exact, case-sensitive `mainSkillId` and `requiredSkillIds` progression selectors using PoB IDs already preserved by the importer. Restrict main-skill matching to the selected main gem and required-skill matching to enabled gems in enabled active groups; leave name-based packs compatible and do not interpret IDs as mechanics.
 - Add source-backed exact named-gem level and quality checks, compare those facts for ACTIVE and selected target PoBs, and carry an ACTIVE build's exact guide plan to a same-class/ascendancy target when the target has no direct guide match. Add Baby Exile's partial 3.29 Assassin Poisonous Concoction of Bouncing → Lightning Strike transition checklist, three staged Atlas references, and guide-authored mechanics profile; keep claw, tincture, Pierce, strike-target, and boss-readiness gaps explicit.
 - Rank exact target-only gem acquisition routes alongside item goals, group multiple routes for the same gem, and surface unsupported target gem progression as a separate data gap.

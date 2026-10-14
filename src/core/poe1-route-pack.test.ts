@@ -524,6 +524,13 @@ describe("PoE 1 route knowledge packs", () => {
       metric: "life",
       minimum: 5200,
     }]);
+    const recoveryThreshold = parsePoe1RouteKnowledgePack(serialize(metricPack("netLifeRegen", 125.5)));
+    expect(recoveryThreshold.progressionPlans[0].readinessProfiles?.[0].checks).toMatchObject([{
+      type: "pob_metric_at_least",
+      metric: "netLifeRegen",
+      minimum: 125.5,
+    }]);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("mainSkillActionRate", 4.25)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistance", 150)))).not.toThrow();
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistanceTotal", 120)))).not.toThrow();
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("chaosResistance", -60)))).not.toThrow();

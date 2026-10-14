@@ -2,6 +2,8 @@
 export const POB_CALCULATED_METRICS = [
   "hitDps", "combinedDps", "damageOverTimeDps", "life", "energyShield", "mana", "effectiveHitPool",
   "physicalMaximumHit", "fireMaximumHit", "coldMaximumHit", "lightningMaximumHit", "chaosMaximumHit",
+  "mainSkillHitChance", "mainSkillCritChance", "mainSkillActionRate",
+  "netLifeRegen", "netEnergyShieldRegen", "netManaRegen", "lifeLeechRate", "energyShieldLeechRate", "manaLeechRate", "energyShieldRecharge",
   "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
   "coldResistance", "lightningResistance", "chaosResistance",
 ] as const;
@@ -54,14 +56,16 @@ export type PobCalculationResult =
 export interface PobMetricDefinition {
   readonly key: PobCalculatedMetric;
   readonly label: string;
-  readonly group: "Damage" | "Defenses" | "Resistances";
-  readonly unit?: "dps" | "percent";
+  readonly group: "Damage" | "Defenses" | "Resistances" | "Recovery" | "Execution";
+  readonly unit?: "dps" | "percent" | "per_second";
 }
 
 export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
   { key: "hitDps", label: "Hit DPS", group: "Damage", unit: "dps" },
   { key: "combinedDps", label: "Combined DPS", group: "Damage", unit: "dps" },
   { key: "damageOverTimeDps", label: "Damage over time DPS", group: "Damage", unit: "dps" },
+  { key: "mainSkillHitChance", label: "Main-skill hit chance", group: "Damage", unit: "percent" },
+  { key: "mainSkillCritChance", label: "Main-skill critical chance", group: "Damage", unit: "percent" },
   { key: "life", label: "Life", group: "Defenses" },
   { key: "energyShield", label: "Energy shield", group: "Defenses" },
   { key: "mana", label: "Mana", group: "Defenses" },
@@ -71,6 +75,14 @@ export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
   { key: "coldMaximumHit", label: "Cold maximum hit", group: "Defenses" },
   { key: "lightningMaximumHit", label: "Lightning maximum hit", group: "Defenses" },
   { key: "chaosMaximumHit", label: "Chaos maximum hit", group: "Defenses" },
+  { key: "energyShieldRecharge", label: "Energy-shield recharge", group: "Recovery", unit: "per_second" },
+  { key: "energyShieldLeechRate", label: "Energy-shield leech rate", group: "Recovery", unit: "per_second" },
+  { key: "lifeLeechRate", label: "Life leech rate", group: "Recovery", unit: "per_second" },
+  { key: "manaLeechRate", label: "Mana leech rate", group: "Recovery", unit: "per_second" },
+  { key: "netEnergyShieldRegen", label: "Net energy-shield regeneration", group: "Recovery", unit: "per_second" },
+  { key: "netLifeRegen", label: "Net life regeneration", group: "Recovery", unit: "per_second" },
+  { key: "netManaRegen", label: "Net mana regeneration", group: "Recovery", unit: "per_second" },
+  { key: "mainSkillActionRate", label: "Main-skill action rate", group: "Execution", unit: "per_second" },
   { key: "armour", label: "Armour", group: "Defenses" },
   { key: "evasion", label: "Evasion", group: "Defenses" },
   { key: "blockChance", label: "Block chance", group: "Defenses", unit: "percent" },
@@ -85,9 +97,11 @@ export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
 
 export function formatPobMetric(value: number, definition: PobMetricDefinition): string {
   const formatted = new Intl.NumberFormat("en", {
-    maximumFractionDigits: definition.unit === "dps" ? 1 : definition.unit === "percent" ? 2 : 0,
+    maximumFractionDigits: definition.unit === "dps" || definition.unit === "per_second" ? 1 : definition.unit === "percent" ? 2 : 0,
   }).format(value);
-  return definition.unit === "percent" ? `${formatted}%` : formatted;
+  if (definition.unit === "percent") return `${formatted}%`;
+  if (definition.unit === "per_second") return `${formatted}/s`;
+  return formatted;
 }
 
 export function describePobCalculationUnavailable(reason: PobCalculationUnavailableReason): string {

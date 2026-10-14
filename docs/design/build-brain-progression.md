@@ -1,6 +1,6 @@
 # Build brain: progression, readiness, and evidence
 
-**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and a conditional target-only Spark route are implemented. Recent slices add the Baby Exile 3.29 Assassin transition profile, exact named-gem activity checks, same-archetype ACTIVE-plan fallback for an unmatched target, and optional exact PoB skill-ID selectors for route-pack matching. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
+**Status:** Product direction confirmed by the user; cumulative craft-odds display, narrow 3.29 activity profiles, route-action links, target gear copy-count diagnosis, source-backed guide mechanics explanations for SRS minion and RF damage-over-time archetypes, one T16 RF defense reference, separate ACTIVE-versus-target activity-check comparisons, the first local patch-scoped modifier-reference resolver, ranked selected-activity gaps, and a conditional target-only Spark route are implemented. Recent slices add the Baby Exile 3.29 Assassin transition profile, exact named-gem activity checks, same-archetype ACTIVE-plan fallback for an unmatched target, optional exact PoB skill-ID selectors, and broader PoB recovery and skill-performance snapshot facts. The modifier resolver has synthetic fixtures only; no real modifier snapshot is integrated. No player sessions have validated this design yet.
 **Audience:** PoE 1 SSF players who want one planning tool that explains their build, identifies its current needs, and connects those needs to a viable self-found route.
 **Product anchor:** `PRODUCT.md`; existing route contract: `docs/build-aware-diagnosis.md` and `docs/route-knowledge-packs.md`.
 
@@ -40,6 +40,15 @@ Each initial slice should connect the same chain: normalize the selected PoB fac
 The first broad milestone is therefore reliable import plus an explainable, source-backed route for selected build profiles, not automatic expert guidance for every possible build. A future general model can improve match coverage and mechanics interpretation, but must preserve provenance, user confirmation for live state, and explicit unknowns.
 
 ## Wren — user journey, information structure, and language
+
+### Current implementation slice — broader PoB recovery and skill-performance facts
+
+- **Gap observed:** The pinned local PoB adapter compared damage, defense, and resistance facts, but omitted recovery and action-performance values that can matter differently across build archetypes and content targets.
+- **User need:** Inspect the saved setup's reported life/ES/mana recovery and selected main-skill hit/critical chance and action rate in the same evidence panel, then make those facts available to narrowly sourced activity checks.
+- **Scope:** Extend the existing allowlist from PoB v2.67.2 with net life/ES/mana regeneration, life/ES/mana leech rates, ES recharge, main-skill hit and crit chance, and skill action rate. Show them as Recovery, Damage, or Execution metrics; permit profile thresholds at the display precision; preserve ACTIVE-versus-target deltas.
+- **Interpretation:** These remain values calculated from imported PoB settings, not live-character readings. They are only clues for a mechanic model: one recovery stat does not describe uptime, recovery access, avoidance, mitigation, or comfort in a particular encounter. No universal threshold or correction route is inferred.
+- **Acceptance:** Only finite allowlisted PoB outputs are saved; the UI formats percentages, percentage-point changes, and per-second values clearly; exact cited thresholds can compare supported values; missing values remain unassessed; current route-profile checks remain narrow and source-backed.
+- **Implementation status:** Implemented in the local calculation adapter, comparison panel, and story/E2E/unit fixtures. Broader mechanic inference, representative build coverage, and activity-specific route data are separate follow-on slices.
 
 ### Current implementation slice — exact PoB skill identity
 
