@@ -162,6 +162,38 @@ describe("normalizeBuildInput", () => {
     expect(result.manifest?.source).not.toHaveProperty("rawCode");
   });
 
+  it("preserves displayed weapon elemental ranges and attack rate from PoB item text", () => {
+    const result = parsePathOfBuildingXml(`<?xml version="1.0"?>
+<PathOfBuilding>
+  <Build name="Claw facts" className="Shadow" ascendClassName="Assassin" level="88"/>
+  <Items activeItemSet="1"><ItemSet id="1" title="Gear"><Slot name="Weapon 1" itemId="1"/></ItemSet>
+    <Item id="1">Rarity: RARE
+Spark Bite
+Gemini Claw
+Item Class: Claws
+--------
+Quality: +20% (augmented)
+Physical Damage: 45-91 (augmented)
+Elemental Damage: 15-40 (augmented), 70-130
+Critical Strike Chance: 6.50%
+Attacks per Second: 1.60 (augmented)
+--------
+Adds 15 to 40 Cold Damage
+Adds 70 to 130 Lightning Damage</Item>
+  </Items>
+</PathOfBuilding>`);
+
+    expect(result.manifest?.equippedItems).toEqual([expect.objectContaining({
+      slotName: "Weapon 1",
+      itemClass: "Claws",
+      detailTextComplete: true,
+      itemProperties: expect.arrayContaining([
+        { name: "Elemental Damage", value: "15-40 (augmented), 70-130" },
+        { name: "Attacks per Second", value: "1.60 (augmented)" },
+      ]),
+    })]);
+  });
+
   it("preserves the number and slots of repeated target uniques", async () => {
     const doubleRingXml = POB_XML
       .replace(

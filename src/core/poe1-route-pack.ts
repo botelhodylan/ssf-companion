@@ -296,6 +296,14 @@ export type Poe1ReadinessCheck = {
       readonly minimum: number;
     }
   | {
+      readonly type: "pob_weapon_elemental_dps_at_least";
+      /** Exact PoB slot whose displayed weapon properties are compared. */
+      readonly slotName: string;
+      /** Exact imported PoB item class required for this check. */
+      readonly itemClass: string;
+      readonly minimum: number;
+    }
+  | {
       readonly type: "pob_equipment_modifier_present";
       /** Exact ACTIVE or target PoB equipment slot name, such as `Helmet`. */
       readonly slotName: string;
@@ -942,6 +950,7 @@ function parseReadinessProfiles(
         "pob_metric_in_range",
         "pob_metric_at_capacity",
         "pob_damage_entry_at_least",
+        "pob_weapon_elemental_dps_at_least",
         "pob_equipment_modifier_present",
         "player_check",
       ].includes(check.type)) {
@@ -996,6 +1005,13 @@ function parseReadinessProfiles(
         && (typeof slotName !== "string" || !slotName.trim() || typeof modifierText !== "string" || !modifierText.trim())) {
         throw new Error(`${label}[${index}].checks[${checkIndex}] requires a slotName and modifierText.`);
       }
+      const weaponSlotName = type === "pob_weapon_elemental_dps_at_least" ? check.slotName : undefined;
+      const weaponItemClass = type === "pob_weapon_elemental_dps_at_least" ? check.itemClass : undefined;
+      if (type === "pob_weapon_elemental_dps_at_least"
+        && (typeof weaponSlotName !== "string" || !weaponSlotName.trim()
+          || typeof weaponItemClass !== "string" || !weaponItemClass.trim())) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}] requires a slotName and itemClass.`);
+      }
       const entryName = type === "pob_damage_entry_at_least" ? check.entryName : undefined;
       const gemName = type === "gem_level_at_least" || type === "gem_quality_at_least" ? check.gemName : undefined;
       if ((type === "gem_level_at_least" || type === "gem_quality_at_least")
@@ -1015,7 +1031,8 @@ function parseReadinessProfiles(
           throw new Error(`${label}[${index}].checks[${checkIndex}].basis must be per_instance or count_adjusted.`);
         }
       }
-      const minimumAllowed = type === "main_skill_support_quality_at_least" || type === "gem_quality_at_least" ? 0
+      const minimumAllowed = type === "main_skill_support_quality_at_least" || type === "gem_quality_at_least"
+        || type === "pob_weapon_elemental_dps_at_least" ? 0
         : type === "pob_metric_at_least" || type === "pob_metric_in_range"
           ? metricDefinition?.thresholdRange?.minimum ?? (metricDefinition?.group === "Resistances" ? -1000 : 0)
           : type === "pob_damage_entry_at_least" ? 0
@@ -1028,12 +1045,14 @@ function parseReadinessProfiles(
                 : type === "pob_metric_at_least" || type === "pob_metric_in_range" ? metricDefinition?.unit === "percent"
               ? metricDefinition?.thresholdRange?.maximum ?? (metricDefinition.group === "Resistances" ? 1000 : 100)
               : 1_000_000_000_000
-            : type === "pob_damage_entry_at_least" ? 1_000_000_000_000
+            : type === "pob_damage_entry_at_least" || type === "pob_weapon_elemental_dps_at_least" ? 1_000_000_000_000
               : undefined;
-      const metricPrecision = type === "pob_damage_entry_at_least" ? 1
+      const metricPrecision = type === "pob_weapon_elemental_dps_at_least" ? 2
+        : type === "pob_damage_entry_at_least" ? 1
         : metricDefinition?.unit === "dps" || metricDefinition?.unit === "per_second" ? 1
           : metricDefinition?.unit === "percent" ? 2 : 0;
-      const validMinimum = type === "pob_metric_at_least" || type === "pob_metric_in_range" || type === "pob_damage_entry_at_least"
+      const validMinimum = type === "pob_metric_at_least" || type === "pob_metric_in_range"
+        || type === "pob_damage_entry_at_least" || type === "pob_weapon_elemental_dps_at_least"
         ? typeof minimum === "number" && Number.isFinite(minimum) && Number(minimum.toFixed(metricPrecision)) === minimum
         : Number.isInteger(minimum);
       if (minimum !== undefined && (!validMinimum || Number(minimum) < minimumAllowed || Number(minimum) > Number(maximum))) {
@@ -1086,6 +1105,15 @@ function parseReadinessProfiles(
           entryName: boundedText(entryName, `${label}[${index}].checks[${checkIndex}].entryName`, 160),
           ...(skillPart === undefined ? {} : { skillPart: boundedText(skillPart, `${label}[${index}].checks[${checkIndex}].skillPart`, 160) }),
           basis: basis as "per_instance" | "count_adjusted",
+          minimum: Number(minimum),
+        };
+      }
+      if (type === "pob_weapon_elemental_dps_at_least") {
+        return {
+          ...common,
+          type,
+          slotName: boundedText(weaponSlotName, `${label}[${index}].checks[${checkIndex}].slotName`, 80),
+          itemClass: boundedText(weaponItemClass, `${label}[${index}].checks[${checkIndex}].itemClass`, 80),
           minimum: Number(minimum),
         };
       }

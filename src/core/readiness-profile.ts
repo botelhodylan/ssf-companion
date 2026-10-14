@@ -90,12 +90,96 @@ function savedPobSubject(build: BuildManifest): string {
   return build.role === "ACTIVE" ? "ACTIVE PoB" : `${build.role} target PoB`;
 }
 
+interface WeaponDamageRange {
+  readonly minimum: number;
+  readonly maximum: number;
+}
+
+function parseElementalDamageRanges(value: string): readonly WeaponDamageRange[] | undefined {
+  const normalized = value.replace(/\(augmented\)/gi, "").replace(/[–—−]/g, "-").trim();
+  const parts = normalized.split(",").map((part) => part.trim());
+  if (parts.length < 1 || parts.length > 3) return undefined;
+  const ranges: WeaponDamageRange[] = [];
+  for (const part of parts) {
+    const match = part.match(/^(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)$/);
+    if (!match) return undefined;
+    const minimum = Number(match[1]);
+    const maximum = Number(match[2]);
+    if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum < minimum) return undefined;
+    ranges.push({ minimum, maximum });
+  }
+  return ranges.some((range) => range.maximum > 0) ? ranges : undefined;
+}
+
+function parseAttacksPerSecond(value: string): number | undefined {
+  const match = value.trim().match(/^(\d+(?:\.\d+)?)(?:\s*\(augmented\))?$/i);
+  if (!match) return undefined;
+  const attackRate = Number(match[1]);
+  return Number.isFinite(attackRate) && attackRate > 0 ? attackRate : undefined;
+}
+
+function formatWeaponNumber(value: number): string {
+  return new Intl.NumberFormat("en", { maximumFractionDigits: 2 }).format(value);
+}
+
+function assessWeaponElementalDps(
+  check: Extract<Poe1ReadinessCheck, { readonly type: "pob_weapon_elemental_dps_at_least" }>,
+  build: BuildManifest,
+  savedPob: string,
+): ReadinessCheckAssessment {
+  const savedWeapons = (build.equippedItems ?? []).filter((item) => normalizeGemName(item.slotName) === normalizeGemName(check.slotName));
+  const fallback = (reason: string): ReadinessCheckAssessment => ({
+    ...check,
+    status: "player_check",
+    observedText: `Saved ${savedPob}: ${reason}; review weapon elemental DPS in Path of Building or in game.`,
+  });
+  if (savedWeapons.length !== 1) {
+    return fallback(savedWeapons.length > 1
+      ? `multiple items are recorded in the ${check.slotName} slot`
+      : `no item details are recorded for the ${check.slotName} slot`);
+  }
+  const weapon = savedWeapons[0]!;
+  if (normalizeGemName(weapon.itemClass ?? "") !== normalizeGemName(check.itemClass)) {
+    return fallback(`${check.slotName} is not identified as ${check.itemClass}`);
+  }
+  if (weapon.detailTextComplete !== true || !weapon.itemProperties) {
+    return fallback(`${check.slotName} ${check.itemClass.toLocaleLowerCase("en-US")} item details are incomplete`);
+  }
+
+  const elementalProperties = weapon.itemProperties.filter((property) => normalizeGemName(property.name) === "elemental damage");
+  const attackRateProperties = weapon.itemProperties.filter((property) => normalizeGemName(property.name) === "attacks per second");
+  if (elementalProperties.length !== 1 || attackRateProperties.length !== 1) {
+    return fallback(`one unique Elemental Damage and Attacks per Second property is not available for ${check.slotName}`);
+  }
+  const damageRanges = parseElementalDamageRanges(elementalProperties[0]!.value);
+  const attackRate = parseAttacksPerSecond(attackRateProperties[0]!.value);
+  if (!damageRanges || attackRate === undefined) {
+    return fallback(`the displayed elemental ranges or attacks per second for ${check.slotName} could not be read unambiguously`);
+  }
+
+  const averageDamagePerAttack = damageRanges.reduce((total, range) => total + (range.minimum + range.maximum) / 2, 0);
+  const elementalDps = averageDamagePerAttack * attackRate;
+  const rangeText = damageRanges.map((range) => `${formatWeaponNumber(range.minimum)}–${formatWeaponNumber(range.maximum)}`).join(", ");
+  const averageText = damageRanges.map((range) => formatWeaponNumber((range.minimum + range.maximum) / 2)).join(" + ");
+  return {
+    ...check,
+    status: elementalDps >= check.minimum ? "matches" : "below",
+    observedText: `Saved ${savedPob} ${check.slotName} (${check.itemClass}): elemental ranges ${rangeText} → (${averageText}) average damage per attack × ${formatWeaponNumber(attackRate)} attacks/s = ${formatWeaponNumber(elementalDps)} weapon elemental DPS · guide lower reference ${formatWeaponNumber(check.minimum)} DPS.`,
+  };
+}
+
 function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined): ReadinessCheckAssessment {
   if (check.type === "player_check") {
     return { ...check, status: "player_check" };
   }
   if (!build) {
-    return check.type === "pob_metric_in_range" && check.missingDataBehavior === "player_check"
+    return check.type === "pob_weapon_elemental_dps_at_least"
+      ? {
+          ...check,
+          status: "player_check",
+          observedText: "No saved ACTIVE PoB is available; review weapon elemental DPS in Path of Building or in game.",
+        }
+      : check.type === "pob_metric_in_range" && check.missingDataBehavior === "player_check"
       ? {
           ...check,
           status: "player_check",
@@ -105,6 +189,10 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
   }
   const subject = buildSubject(build);
   const savedPob = savedPobSubject(build);
+
+  if (check.type === "pob_weapon_elemental_dps_at_least") {
+    return assessWeaponElementalDps(check, build, savedPob);
+  }
 
   if (check.type === "pob_equipment_modifier_present") {
     const slotItems = (build.equippedItems ?? []).filter((item) => normalizeGemName(item.slotName) === normalizeGemName(check.slotName));
@@ -391,13 +479,13 @@ export function evaluateReadinessProfiles(
       const activeAssessment = assessCheck(check, comparableBuild);
       if (!comparableTarget || check.type === "player_check") return activeAssessment;
       const targetAssessment = assessCheck(check, comparableTarget);
-      if (targetAssessment.status === "player_check") return activeAssessment;
+      if (targetAssessment.status === "player_check" && check.type !== "pob_weapon_elemental_dps_at_least") return activeAssessment;
       return {
         ...activeAssessment,
         targetComparison: {
           role: comparableTarget.role,
           buildName: comparableTarget.name,
-          status: targetAssessment.status,
+          status: targetAssessment.status === "player_check" ? "not_assessed" : targetAssessment.status,
           ...(targetAssessment.observedText ? { observedText: targetAssessment.observedText } : {}),
         },
       };

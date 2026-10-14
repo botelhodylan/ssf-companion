@@ -82,6 +82,25 @@ const helmetGuideReference: Poe1ReadinessProfile = {
   }],
 };
 
+const syntheticClawDpsReference: Poe1ReadinessProfile = {
+  id: "synthetic-claw-dps-reference",
+  title: "Assassin weapon reference",
+  activity: "red_maps",
+  claimType: "guide_reference",
+  summary: "Synthetic saved-item reference for visual review only; it is not PoE advice or an activity gate.",
+  sourceIds: ["guide"],
+  checks: [{
+    id: "synthetic-claw-dps",
+    type: "pob_weapon_elemental_dps_at_least",
+    slotName: "Weapon 1",
+    itemClass: "Claws",
+    minimum: 400,
+    label: "Synthetic claw elemental-DPS reference",
+    rationale: "Synthetic comparison point for the saved item's displayed ranges.",
+    sourceIds: ["guide"],
+  }],
+};
+
 const routeSteps = [{
   id: "synthetic-t16-route-step",
   title: "Synthetic T16 checkpoint",
@@ -188,6 +207,39 @@ const nextBuildWithCalculation: BuildManifest = {
   },
 };
 
+const activeBuildWithClaw: BuildManifest = {
+  ...activeBuild,
+  className: "Shadow",
+  ascendancy: "Assassin",
+  equippedItems: [{
+    slotName: "Weapon 1",
+    itemId: "synthetic-claw",
+    itemClass: "Claws",
+    detailTextComplete: true,
+    itemProperties: [
+      { name: "Elemental Damage", value: "50-150, 80-160" },
+      { name: "Attacks per Second", value: "1.60" },
+    ],
+  }],
+};
+
+const nextBuildWithClaw: BuildManifest = {
+  ...activeBuildWithClaw,
+  id: "synthetic-next-claw",
+  name: "Synthetic NEXT claw target",
+  role: "NEXT",
+  equippedItems: [{
+    slotName: "Weapon 1",
+    itemId: "synthetic-next-claw",
+    itemClass: "Claws",
+    detailTextComplete: true,
+    itemProperties: [
+      { name: "Elemental Damage", value: "100-300, 100-200" },
+      { name: "Attacks per Second", value: "1.30" },
+    ],
+  }],
+};
+
 const meta = {
   title: "Route/Guide activity checks",
   component: ReadinessProfilePanel,
@@ -246,4 +298,11 @@ function OptionalHelmetReferenceStory() {
 
 export const OptionalGuideReferenceWithInlineMechanics: Story = {
   render: () => <OptionalHelmetReferenceStory />,
+};
+
+export const SavedClawPropertyCalculation: Story = {
+  args: {
+    assessments: evaluateReadinessProfiles([syntheticClawDpsReference], activeBuildWithClaw, nextBuildWithClaw),
+    selectedProfileId: syntheticClawDpsReference.id,
+  },
 };

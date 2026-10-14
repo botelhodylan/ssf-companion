@@ -75,7 +75,7 @@
           "domain": "skill_setup",
           "scope": { "stages": ["early_mapping", "atlas"] },
           "support": "in_app_steps",
-          "summary": "The profile shows the author's exact named Vaal Lightning Strike level/quality checks and the manually confirmed transition gates. It does not infer claw DPS, tincture, Pierce, or strike-target facts from PoB.",
+          "summary": "The profile shows the author's exact named Vaal Lightning Strike level/quality checks and compares the claw's saved Weapon 1 properties when they are complete. Current tincture, Pierce, and strike-target facts still need player confirmation.",
           "sourceIds": ["baby-exile-assassin-transition-thread"]
         },
         {
@@ -83,7 +83,7 @@
           "domain": "gear",
           "scope": { "stages": ["early_mapping", "atlas"] },
           "support": "in_app_steps",
-          "summary": "A linked action combines the creator's separate Essence Atlas opener with a Wrath-essence claw roll and manual review against the creator's rough transition range. It does not estimate farm/craft odds or calculate claw DPS from the saved build.",
+          "summary": "A linked action combines the creator's separate Essence Atlas opener with a Wrath-essence claw roll. Complete saved PoB properties show the displayed weapon elemental-DPS calculation against the rough transition reference; missing or ambiguous properties retain manual review. The app does not estimate farm/craft odds.",
           "sourceIds": ["baby-exile-assassin-transition-thread", "baby-exile-assassin-sheet", "poewiki-essence-of-wrath", "poewiki-lightning-strike"]
         },
         {
@@ -211,10 +211,10 @@
             "Review the route's separate 43-point Essence and sustain Atlas option. The sheet's note says ‘Essence > rush keystone > map wheels’; its ‘UV’ shorthand and intended keystone are not decoded in this pack.",
             "Farm Essences while sustaining maps with that selected Atlas focus. The sources give no Essence yield, map count, or time estimate.",
             "Use a tier-compatible Essence of Wrath on a claw base. Lower tiers require a normal item, while higher tiers can also reforge a rare item. The cited reference lists a guaranteed added-Lightning-Damage weapon prefix; Lightning Strike is a weapon attack whose damage benefits from added damage.",
-            "Inspect the full item after each roll. A guaranteed lightning prefix does not make the entire claw an upgrade. Compare its attack damage in Path of Building or with the in-game item details; SSF Companion does not yet calculate the guide's claw DPS gate from the saved build.",
+            "Inspect the full item after each roll. A guaranteed lightning prefix does not make the entire claw an upgrade. Review the saved PoB property calculation when complete, or compare the item in Path of Building or in game; weapon elemental DPS does not decide when to switch skills.",
             "Review the tincture, Vaal Lightning Strike, Pierce, and additional-strike checks separately. This action addresses only the claw gate; it does not decide when to switch skills."
           ],
-          "stopCondition": "Reassess after a self-found claw has been manually checked against the creator's rough range and the other transition gates have been reviewed. If the claw is not there yet, continue PConC and revisit the farm when it suits the character.",
+          "stopCondition": "Reassess after reviewing the saved-PoB property calculation or manually checking a self-found claw against the creator's rough range, then review the other transition gates. If the claw is not there yet, continue PConC and revisit the farm when it suits the character.",
           "cautions": [
             "The 400–500+ elemental-DPS range is creator guidance for this specific Assassin transition, not a universal Lightning Strike threshold.",
             "No Essence drop rate, craft success chance, expected attempt count, material budget, or efficiency comparison is encoded."
@@ -255,9 +255,12 @@
             },
             {
               "id": "elemental-claw",
-              "type": "player_check",
+              "type": "pob_weapon_elemental_dps_at_least",
+              "slotName": "Weapon 1",
+              "itemClass": "Claws",
+              "minimum": 400,
               "label": "Prepare a claw around 400–500+ elemental DPS",
-              "rationale": "This is the creator's rough transition range. The app does not calculate this from the saved PoB yet.",
+              "rationale": "The creator gives a rough 400–500+ elemental-DPS range for this transition. The calculation uses 400 as the range's lower comparison point; this is not a universal threshold or a skill-DPS estimate.",
               "mechanicsStatementId": "lightning-strike-transition-investment",
               "guidanceRole": "target_gate",
               "sourceIds": ["baby-exile-assassin-transition-thread"],

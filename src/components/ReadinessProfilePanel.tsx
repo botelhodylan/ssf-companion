@@ -124,7 +124,9 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
               <ul className="route-readiness-checks">
                 {profile.checks.map((check) => {
                   const showObservedText = Boolean(check.observedText)
-                    && (check.type !== "pob_equipment_modifier_present" || check.status === "not_assessed");
+                    && (check.type === "pob_weapon_elemental_dps_at_least"
+                      ? false
+                      : check.type !== "pob_equipment_modifier_present" || check.status === "not_assessed");
                   const canOpenLinkedRoute = check.status === "below"
                     || (check.status === "player_check" && (check.routeReferences?.length ?? 0) > 0);
                   const linkedSteps = canOpenLinkedRoute ? relatedRouteStepsForCheck(check, routeSteps) : [];
@@ -149,8 +151,21 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                       <div className="route-readiness-check-copy">
                         <strong>{check.label}</strong>
                         {showObservedText && <span>{check.observedText}</span>}
+                        {check.type === "pob_weapon_elemental_dps_at_least" && check.observedText && (
+                          <div className="route-readiness-calculation" role="group" aria-label={`Saved PoB calculation for ${check.label}`}>
+                            <strong>Saved PoB property calculation</strong>
+                            <span>{check.observedText}</span>
+                          </div>
+                        )}
                         {check.targetComparison?.observedText && (
-                          <span className="route-readiness-target-comparison-text">{check.targetComparison.observedText}</span>
+                          check.type === "pob_weapon_elemental_dps_at_least" ? (
+                            <div className="route-readiness-calculation" role="group" aria-label={`Saved target PoB calculation for ${check.label}`}>
+                              <strong>Target {check.targetComparison.role} PoB property calculation</strong>
+                              <span>{check.targetComparison.observedText}</span>
+                            </div>
+                          ) : (
+                            <span className="route-readiness-target-comparison-text">{check.targetComparison.observedText}</span>
+                          )
                         )}
                         {check.rationale && <small>{check.rationale}</small>}
                         {check.mechanicsStatement && (
