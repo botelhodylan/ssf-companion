@@ -49,9 +49,16 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 ### Current implementation slice — SRS guide level snapshots
 
 - **Context:** The SRS Guardian profile had only its level-90/five-link/2-Voidstone creator checkpoint even though the guide names earlier and later PoB variants.
-- **Change:** Surface all guide-labeled level variants from 4 to 99 as ordered, source-linked checkpoint references. Link the level-90 activity check to its exact checkpoint and place the guide's support-scaling explanation under the five-link check.
-- **Evidence and limits:** The source lists snapshots at levels 4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, and 99. This is sparse external coverage, not a continuous leveling route: levels 1–3, 100, and the intervals between variants remain unreconstructed. Quest, Ascendancy, gear, and live spectre state are not verified by PoB import.
+- **Change:** Surface the guide's level 4–95 variants and level-99 character snapshot as ordered, source-linked references. Link the levels 4–95 checkpoints to their exact named trees in the linked Maxroll PoB, and add its level-100 MoM / Uber Pinnacle setup as a separate tree-linked review point. Keep the level-90 activity check connected to its exact checkpoint and the support-scaling explanation under the five-link check.
+- **Evidence and limits:** The Mobalytics guide lists levels 4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, and 95 plus a level-99 character. Its linked Maxroll PoB has 22 explicitly level-labeled specs total: 21 between levels 4 and 95, plus a separate Level 100 Uber setup. This is sparse external coverage, not a continuous leveling route: levels 1–3 and intervals between variants remain unreconstructed. Quest, Ascendancy, gear, and live spectre state are not verified by PoB import.
 - **Validation:** Pack tests assert exact ordered levels, source-reference coverage, and same-plan links; the desktop workflow verifies the next level from a player-entered level 1 and the inline explanation under the check. No player study has validated guide comprehension.
+
+### Current implementation slice — reuse explicit PoB level labels
+
+- **Context:** PoB preserves creator-authored passive spec names, but has no dedicated per-spec character-level field. Requiring manual level entry left useful authored metadata disconnected from the generic route model.
+- **Change:** Convert only a leading `Level N` or `Lvl N` label into a medium-confidence review checkpoint for any imported build. Keep the checkpoint linked to that exact saved spec; accept a local player-assigned override; give source-reviewed route-pack links precedence and suppress duplicates.
+- **Evidence and limits:** The label is imported PoB text, not live character state or independent proof of guide correctness. No levels are derived from spec order, node IDs, or traversal. Non-level titles and labels outside the supported prefix remain unassigned. The checkpoint only organizes a creator's saved setup; it does not add SSF instructions or infer a build-specific action.
+- **Validation:** Parser and route tests cover supported label forms, level bounds, non-level variants, local overrides, next-checkpoint ordering, and pack-link de-duplication. Automated coverage does not establish that every creator uses level titles consistently.
 
 ### Current research plan — validate the explanation-to-route chain
 

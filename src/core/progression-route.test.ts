@@ -6,6 +6,7 @@ import { parsePoe1ModifierReferenceDataset } from "./poe1-modifier-reference";
 import { diagnoseProgressionRoute } from "./route-diagnosis";
 import {
   buildProgressionRoute,
+  explicitLevelFromPassiveSpecTitle,
   POE1_ROUTE_RULES_VERSION,
   type RouteProgressionSnapshot,
   type RouteStashSnapshot,
@@ -711,6 +712,89 @@ describe("buildProgressionRoute", () => {
       source: "player_annotation",
       detail: expect.stringContaining("You assigned “Mapping tree” to level 91"),
     }));
+  });
+
+  it.each([
+    ["Level 4 - after Mud Flats", 4],
+    ["lvl. 99 character in 3.29", 99],
+    ["Level: 100 — Uber setup", 100],
+    ["Katarina Swap to Umbral Army", undefined],
+    ["Gear/spectres needed for 4 voidstones", undefined],
+    ["Setup level 70 after boss", undefined],
+    ["Level 0", undefined],
+    ["Level 101", undefined],
+    ["Level 4.5", undefined],
+    [undefined, undefined],
+  ])("reads only explicit leading PoB spec level labels from %s", (title, expected) => {
+    expect(explicitLevelFromPassiveSpecTitle(title)).toBe(expected);
+  });
+
+  it("turns explicit PoB spec-title levels into review checkpoints and lets local assignments override them", () => {
+    const build: BuildManifest = {
+      ...BUILD,
+      role: "NEXT",
+      passiveSpecs: [
+        { id: 1, name: "Level 90 - Mapping tree", treeVersion: "3_29", allocatedNodeIds: [100, 101] },
+        { id: 2, name: "Level 100 - Uber setup", treeVersion: "3_29", allocatedNodeIds: [100, 110] },
+        { id: 3, name: "Katarina Swap to Umbral Army", treeVersion: "3_29", allocatedNodeIds: [] },
+      ],
+    };
+    const route = buildProgressionRoute({
+      build,
+      progression: PROGRESSION,
+      passiveSpecLevels: [{ specId: 1, level: 88 }],
+    });
+    const checkpoints = route.steps.filter((step) => step.kind === "progression_checkpoint");
+
+    expect(checkpoints).toHaveLength(2);
+    expect(checkpoints[0]).toMatchObject({
+      title: "Next checkpoint: PoB tree · Level 90 - Mapping tree",
+      confidence: "medium",
+      progressionCheckpoint: { level: 88, origin: "pob_spec_annotation", isNextCheckpoint: true },
+    });
+    expect(checkpoints[1]).toMatchObject({
+      title: "Level 100: PoB tree · Level 100 - Uber setup",
+      progressionCheckpoint: { level: 100, origin: "pob_spec_title", isNextCheckpoint: false },
+    });
+    expect(checkpoints[1].evidence).toContainEqual(expect.objectContaining({
+      source: "build_manifest",
+      detail: expect.stringContaining("explicit level 100 at the start of imported PoB passive spec title"),
+    }));
+    expect(checkpoints[1].evidence.some((item) => item.source === "player_annotation")).toBe(false);
+  });
+
+  it("uses a source-reviewed SRS checkpoint link instead of duplicating its labeled PoB spec", () => {
+    const routeKnowledgePack = parsePoe1RouteKnowledgePack(readFileSync(
+      new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url),
+      "utf8",
+    ));
+    const build: BuildManifest = {
+      ...BUILD,
+      id: "target-srs-level-100",
+      name: "NEXT SRS Guardian",
+      role: "NEXT",
+      className: "Templar",
+      ascendancy: "Guardian",
+      skills: { mainSkillName: "Summon Raging Spirit", gemRoleMethod: "name_suffix_heuristic", supportGemNames: [], groups: [] },
+      passiveSpecs: [{ id: 1, name: "Level 100 - MoM / Uber Pinnacle Setup", treeVersion: "3_29", allocatedNodeIds: [100, 101] }],
+    };
+    const route = buildProgressionRoute({ build, progression: PROGRESSION, routeKnowledgePack });
+    const level100 = route.steps.filter((step) => step.kind === "progression_checkpoint"
+      && step.progressionCheckpoint?.level === 100);
+
+    expect(level100).toHaveLength(1);
+    expect(level100[0]).toMatchObject({
+      status: "ready",
+      progressionCheckpoint: {
+        passiveSpecName: "Level 100 - MoM / Uber Pinnacle Setup",
+        origin: "route_pack",
+      },
+      routeKnowledgeRef: {
+        type: "progression_checkpoint",
+        progressionPlanId: "thy-srs-guardian-3.29",
+        id: "level-100-uber-pinnacle-setup",
+      },
+    });
   });
 
   it("ignores invalid or stale PoB spec level assignments", () => {

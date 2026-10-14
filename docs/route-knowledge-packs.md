@@ -38,7 +38,7 @@ The optional `coverage` array declares what the plan supplies. A claim has `id`,
 
 Plans without `coverage` remain importable for compatibility. Their coverage is unknown; do not treat their checkpoint list as a complete route.
 
-The bundled SRS Guardian 3.29 plan demonstrates sparse `source_reference` leveling coverage: it surfaces the guide's named build variants at levels 4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, and 99. Each checkpoint opens the same cited guide for its variant and remains a reference, not a reconstructed leveling sequence. The pack explicitly leaves levels 1–3, 100, and the intervals between listed snapshots unreconstructed.
+The bundled SRS Guardian 3.29 plan demonstrates sparse `source_reference` leveling coverage: it surfaces guide snapshots at levels 4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, and 99. Its levels 4–95 checkpoints link to exact named passive specs in the guide's Maxroll PoB; a separate level-100 checkpoint links the PoB's `MoM / Uber Pinnacle Setup` spec. These remain references, not a reconstructed leveling sequence; levels 1–3 and the intervals between listed snapshots are still uncovered.
 
 ### Activity readiness profiles
 
@@ -78,7 +78,7 @@ The bundled 3.29 RF Harvest alternative demonstrates conditional target farming:
 
 The route marks the first checkpoint above the current level as **Next checkpoint**. A saved local character supplies its profile level; when no character profile is selected, the player can enter a whole-number level from 1 to 100 for the current app session. Enter level 1 for a fresh character. Session level and stage inputs are player-provided, not game-verified, and are not saved to a character profile; the app clears the level when the selected league or character changes and when it reloads. An invalid or missing level leaves the next checkpoint unresolved. A named passive spec remains missing until the target PoB includes it. The imported pack supplies the level association and actions: the app does not infer leveling order or timing from PoB node IDs. Checkpoint steps remain low-confidence, cited local content for the player to review. The route's coverage summary distinguishes instructions from source-only references and says “Not covered” for omitted domains.
 
-Players can also assign a level directly to an imported PoB passive spec from its route inspector. This creates a local review checkpoint without a route pack and is useful when a guide's PoB contains separately named leveling trees. The level annotation is stored on this device, appears in route evidence as a player assignment, and is not inferred from PoB spec order or tree nodes. A matching named spec already linked by the imported pack is not duplicated.
+An imported PoB passive spec whose title starts with `Level N` or `Lvl N` automatically creates a review checkpoint using that explicit author-provided label. The checkpoint links to the saved spec, uses the current-character level only to determine which label is next, and does not imply in-game state or verify the guide. The route inspector lets the player override the title label locally; other title formats can still be assigned manually. These annotations do not use PoB spec order or tree nodes. A matching name already linked by a source-reviewed pack checkpoint is not duplicated, and the pack checkpoint takes precedence over the title label.
 
 ## Acquisition route fields
 
