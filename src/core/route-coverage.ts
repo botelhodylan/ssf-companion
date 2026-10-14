@@ -58,7 +58,7 @@ export function routeCoverageRowsForDomain(
         covered: false,
       });
     }
-  } else if (domain !== "farming" && domain !== "atlas") {
+  } else if (domain !== "defense" && domain !== "farming" && domain !== "atlas") {
     rows.push({
       id: `${domain}-uncovered-levels-1-100`,
       scope: { fromLevel: 1, toLevel: 100 },

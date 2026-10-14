@@ -935,6 +935,120 @@ describe("PoE 1 route knowledge packs", () => {
     expect(plan?.readinessProfiles?.[0]?.checks[0]?.mechanicsStatement?.explanation).toContain("37–43%");
   });
 
+  it("loads Smokie's partial 3.29 Boneshatter route with inline mechanics and source-reported Heist odds", () => {
+    const source = readFileSync(new URL("../../data/packs/smokie-boneshatter-berserker-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const build: BuildManifest = {
+      schemaVersion: 1,
+      game: "poe1",
+      id: "boneshatter-fixture",
+      name: "Boneshatter Hydrosphere Berserker fixture",
+      className: "Marauder",
+      ascendancy: "Berserker",
+      level: 90,
+      role: "ACTIVE",
+      progressionStage: "endgame",
+      source: { kind: "pob_code", importState: "complete" },
+      skills: {
+        mainSkillName: "Boneshatter of Complex Trauma",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: [],
+        groups: [
+          {
+            index: 1,
+            isMainSkillGroup: true,
+            mainSkillName: "Boneshatter of Complex Trauma",
+            supportGemNames: [],
+            gems: [{ name: "Boneshatter of Complex Trauma", role: "other", enabled: true }],
+          },
+          {
+            index: 2,
+            isMainSkillGroup: false,
+            mainSkillName: "Hydrosphere",
+            supportGemNames: [],
+            gems: [{ name: "Hydrosphere", role: "other", enabled: true }],
+          },
+        ],
+      },
+      itemGoals: [],
+    };
+    const plan = pack.progressionPlans[0];
+
+    expect(plan?.id).toBe("smokie-boneshatter-hydrosphere-3.29");
+    expect(plan?.match).toMatchObject({
+      className: "Marauder",
+      ascendancy: "Berserker",
+      mainSkillName: "Boneshatter of Complex Trauma",
+      requiredSkillNames: expect.arrayContaining(["Hydrosphere"]),
+    });
+    expect(plan?.checkpoints).toEqual([]);
+    expect(plan?.coverage).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "campaign-to-boneshatter-transition", domain: "leveling", support: "in_app_steps" }),
+      expect.objectContaining({ id: "complex-trauma-setup-reference", domain: "defense", support: "in_app_steps" }),
+      expect.objectContaining({ id: "boss-readiness-not-covered", domain: "boss_readiness", support: "source_reference" }),
+    ]));
+    const profileById = (id: string) => plan?.readinessProfiles?.find((profile) => profile.id === id);
+    const checkById = (profileId: string, checkId: string) => profileById(profileId)?.checks.find((check) => check.id === checkId);
+    expect(profileById("smokie-boneshatter-second-lab-transition")?.activity).toBe("campaign_transition");
+    expect(checkById("smokie-boneshatter-second-lab-transition", "second-lab-before-boneshatter")).toMatchObject({
+      type: "player_check",
+      mechanicsStatement: { id: "sunder-to-boneshatter-sequence" },
+      routeReferences: [expect.objectContaining({ type: "readiness_action", id: "sunder-to-boneshatter-switch" })],
+    });
+    expect(profileById("smokie-boneshatter-t16-gear-reference")?.claimType).toBe("guide_reference");
+    expect(checkById("smokie-boneshatter-t16-gear-reference", "t16-axe-priority")?.mechanicsStatement?.id).toBe("fast-axe-trauma-ramp");
+    expect(checkById("smokie-boneshatter-t16-gear-reference", "t16-defensive-passive-review")).toBeDefined();
+    expect(checkById("smokie-boneshatter-belt-transition", "supported-endgame-belt")).toMatchObject({
+      mechanicsStatement: { id: "blood-magic-and-endgame-belt" },
+      routeReferences: expect.arrayContaining([
+        expect.objectContaining({ type: "readiness_action", id: "breach-soul-tether-route" }),
+        expect.objectContaining({ type: "readiness_action", id: "heist-replica-soul-tether-route" }),
+        expect.objectContaining({ type: "readiness_action", id: "sirus-burden-of-truth-route" }),
+      ]),
+    });
+    expect(checkById("smokie-boneshatter-complex-trauma-reference", "complex-trauma-level-reference")).toMatchObject({ type: "character_level_at_least", minimum: 90 });
+    expect(checkById("smokie-boneshatter-complex-trauma-reference", "complex-trauma-armour-reference")).toMatchObject({ type: "pob_metric_at_least", metric: "armour", minimum: 15000 });
+    expect(checkById("smokie-boneshatter-complex-trauma-reference", "complex-trauma-stack-review")).toMatchObject({ type: "player_check", mechanicsStatement: { id: "complex-trauma-stack-ramp" } });
+    expect(plan?.readinessActions?.map((action) => action.id)).toEqual(expect.arrayContaining([
+      "sirus-burden-of-truth-route",
+      "boneshatter-early-atlas-farm-sequence",
+    ]));
+    expect(plan?.readinessActions?.find((action) => action.id === "heist-replica-soul-tether-route")).toMatchObject({
+      estimate: {
+        method: "source_reported",
+        probability: 0.01,
+        attemptDefinition: "One completed Heist Blueprint wing",
+        sourceIds: ["smokie-boneshatter-main-video", "smokie-boneshatter-original-pob", "smokie-boneshatter-notes-archive"],
+      },
+    });
+    expect(plan?.mechanicsProfile?.offense.map((statement) => statement.id)).toEqual(expect.arrayContaining([
+      "fast-axe-trauma-ramp",
+      "complex-trauma-stack-ramp",
+    ]));
+    expect(plan?.mechanicsProfile?.defense.map((statement) => statement.id)).toEqual(expect.arrayContaining([
+      "blood-magic-and-endgame-belt",
+      "trauma-self-damage-and-defense",
+    ]));
+    expect(plan?.readinessActions?.find((action) => action.id === "heist-replica-soul-tether-route")?.estimate?.assumptions).toEqual(expect.arrayContaining([
+      expect.stringContaining("no sample size"),
+      expect.stringContaining("independent"),
+    ]));
+    expect(progressionPlansForBuild(build, pack).map((matched) => matched.id)).toEqual(["smokie-boneshatter-hydrosphere-3.29"]);
+    expect(progressionPlansForBuild({
+      ...build,
+      skills: {
+        ...build.skills!,
+        mainSkillName: "Sunder",
+        groups: [{
+          ...build.skills!.groups[0]!,
+          mainSkillName: "Sunder",
+          gems: [{ name: "Sunder", role: "other", enabled: true }],
+        }],
+      },
+    }, pack)).toEqual([]);
+    expect(plan?.readinessProfiles?.find((profile) => profile.id === "smokie-boneshatter-t16-gear-reference")?.summary).toContain("not entry requirements");
+  });
+
   it("records the SRS guide's sparse level variants through its linked level-100 PoB tree", () => {
     const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(source);
