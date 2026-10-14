@@ -265,7 +265,7 @@
           "title": "RF Chieftain · defense and T16 map-mod reference",
           "activity": "t16_farming",
           "claimType": "guide_reference",
-          "summary": "Pohx's FAQ lists defensive reference values for its Chieftain variant and map modifiers to avoid. The life value is compared with a saved ACTIVE PoB; the other defense layers and each rolled map need player review. These references do not establish T16 comfort or overall readiness.",
+          "summary": "Pohx's FAQ lists defensive reference values for its Chieftain variant and map modifiers to avoid. Saved ACTIVE PoB Life, Life Regeneration, and attack/spell block chance versus their reported maxima are compared when available. Block recovery and the remaining defense layers and rolled map modifiers need player review. These references do not establish T16 comfort or overall readiness.",
           "sourceIds": ["pohx-rf-chief-guide", "pohx-rf-faq"],
           "checks": [
             {
@@ -279,10 +279,40 @@
               "sourceIds": ["pohx-rf-faq"]
             },
             {
+              "id": "chieftain-life-regen-reference",
+              "type": "pob_metric_at_least",
+              "metric": "lifeRegen",
+              "minimum": 1000,
+              "label": "1,000+ Life Regeneration guide reference",
+              "rationale": "Pohx lists 1k+ Life Regeneration for this Chieftain setup. This compares PoB's LifeRegen output, which remains distinct from NetLifeRegen; it does not establish in-game or encounter-specific sustain.",
+              "guidanceRole": "reference",
+              "sourceIds": ["pohx-rf-faq"]
+            },
+            {
+              "id": "chieftain-attack-block-cap",
+              "type": "pob_metric_at_capacity",
+              "metric": "blockChance",
+              "maximumMetric": "blockChanceMax",
+              "label": "Attack block chance at the PoB-reported cap",
+              "rationale": "Pohx lists capped block. This compares the saved PoB's attack block chance with its reported maximum; it does not assess recovery from blocked hits.",
+              "guidanceRole": "reference",
+              "sourceIds": ["pohx-rf-faq"]
+            },
+            {
+              "id": "chieftain-spell-block-cap",
+              "type": "pob_metric_at_capacity",
+              "metric": "spellBlockChance",
+              "maximumMetric": "spellBlockChanceMax",
+              "label": "Spell block chance at the PoB-reported cap",
+              "rationale": "Pohx lists capped spell block. This compares the saved PoB's spell block chance with its reported maximum; it does not assess recovery from blocked hits.",
+              "guidanceRole": "reference",
+              "sourceIds": ["pohx-rf-faq"]
+            },
+            {
               "id": "chieftain-other-defense-layers",
               "type": "player_check",
-              "label": "Review the other Chieftain defense layers",
-              "rationale": "Beyond the separately shown Life reference, Pohx lists 1k+ Life Regeneration, 90% maximum elemental resistances, capped block and spell block with recovery, 5+ Endurance Charges, freeze and ignite immunity, shock resistance, 30% reduced critical damage taken, physical damage-over-time mitigation from Cloak of Flame, and Flesh and Stone. SSF Companion does not assess these layers from the saved PoB.",
+              "label": "Review block recovery and the remaining Chieftain defense layers",
+              "rationale": "Pohx pairs capped attack and spell block with recovery, which the current PoB snapshot does not assess. Maximum elemental resistance, 5+ Endurance Charges, freeze and ignite immunity, shock resistance, 30% reduced critical damage taken, physical damage-over-time mitigation from Cloak of Flame, and Flesh and Stone also remain player-reviewed.",
               "guidanceRole": "comfort_support",
               "sourceIds": ["pohx-rf-faq"]
             },
