@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Compact the SRS support-quality check's ACTIVE/target estimates and inline guide explanation to reduce repeated wording at the minimum supported width.
 - Link the SRS four-Voidstone 20% support-quality check to its inline guide explanation and a source-backed Gemcutter's Prism route. Label the route for the ACTIVE build, show separate estimated Prism needs from saved ACTIVE and target PoBs with stash quantity unknown, withhold totals when support data is incomplete, and include the 40%-quality vendor recipe without claiming live gem/stash data or a farm rate.
 - Expand the SRS Guardian four-Voidstone spectre check into a source-linked setup route for the guide's Carnage Chieftain, Host Chieftain, and Forest Warrior lineup, with their stated charge/Onslaught roles and Ritual upgrade options. Keep the active spectre selection player-confirmed because PoB import does not verify live spectres.
 - Surface changed and target-only equipment records from a separate target PoB in the route diagnosis, placing observations under a matching item-goal row or in a separate review-only section when no open goal matches. Show up to two exact imported modifier-line observations and link to the full comparison without changing rank or route focus.
