@@ -132,6 +132,23 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                           <span className="route-readiness-target-comparison-text">{check.targetComparison.observedText}</span>
                         )}
                         {check.rationale && <small>{check.rationale}</small>}
+                        {check.mechanicsStatement && (
+                          <div className="route-readiness-mechanics" role="group" aria-label={`Build explanation for ${check.label}`}>
+                            <strong>Why this matters to this build</strong>
+                            <span className="route-readiness-mechanics-title">{check.mechanicsStatement.title}</span>
+                            <p>{check.mechanicsStatement.explanation}</p>
+                            <div className="route-readiness-mechanics-sources" role="group" aria-label={`Sources for ${check.mechanicsStatement.title}`}>
+                              {check.mechanicsStatement.sourceIds.flatMap((id) => {
+                                const source = sourcesById.get(id);
+                                return source ? [source] : [];
+                              }).map((source) => (
+                                <button className="text-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
+                                  {source.title}{source.checkedOn ? ` · checked ${source.checkedOn}` : ""} <ExternalLink size={12} />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                         {check.status === "below" && (
                           <div className="route-readiness-gap-routes">
                             <strong>Related SSF route</strong>

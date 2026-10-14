@@ -235,6 +235,10 @@ export type Poe1ReadinessCheck = {
   readonly id: string;
   readonly label: string;
   readonly rationale?: string;
+  /** Optional guide-authored explanation displayed inline with this check. */
+  readonly mechanicsStatementId?: string;
+  /** Parser-resolved explanation; populated only after same-plan validation. */
+  readonly mechanicsStatement?: Poe1BuildMechanicsStatement;
   /** Source-reviewed significance; used only to order gaps inside this guide profile. */
   readonly guidanceRole?: Poe1ReadinessGuidanceRole;
   readonly sourceIds: readonly string[];
@@ -698,8 +702,18 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     });
     const coverage = parseProgressionCoverage(input.coverage, knownSources, `progressionPlans[${index}].coverage`);
     const atlasStrategies = parseAtlasStrategyPlans(input.atlasStrategies, knownSources, `progressionPlans[${index}].atlasStrategies`);
-    const readinessProfiles = parseReadinessProfiles(input.readinessProfiles, knownSources, `progressionPlans[${index}].readinessProfiles`);
     const mechanicsProfile = parseBuildMechanicsProfile(input.mechanicsProfile, knownSources, `progressionPlans[${index}].mechanicsProfile`);
+    const mechanicsStatementsById = new Map([
+      ...(mechanicsProfile?.offense ?? []),
+      ...(mechanicsProfile?.defense ?? []),
+      ...(mechanicsProfile?.execution ?? []),
+    ].map((statement) => [statement.id, statement] as const));
+    const readinessProfiles = parseReadinessProfiles(
+      input.readinessProfiles,
+      knownSources,
+      mechanicsStatementsById,
+      `progressionPlans[${index}].readinessProfiles`,
+    );
     if (!checkpoints.length && !coverage.length && !atlasStrategies.length && !readinessProfiles.length && !mechanicsProfile) {
       throw new Error(`progressionPlans[${index}] needs at least one checkpoint, coverage claim, Atlas strategy, readiness profile, or mechanics profile.`);
     }
@@ -770,6 +784,7 @@ function parseBuildMechanicsProfile(
 function parseReadinessProfiles(
   value: unknown,
   knownSources: ReadonlySet<string>,
+  mechanicsStatementsById: ReadonlyMap<string, Poe1BuildMechanicsStatement>,
   label: string,
 ): readonly Poe1ReadinessProfile[] {
   if (value === undefined) return [];
@@ -813,6 +828,13 @@ function parseReadinessProfiles(
         throw new Error(`${label}[${index}].checks[${checkIndex}].type is not supported.`);
       }
       const type = check.type as Poe1ReadinessCheck["type"];
+      const mechanicsStatementId = check.mechanicsStatementId === undefined
+        ? undefined
+        : boundedText(check.mechanicsStatementId, `${label}[${index}].checks[${checkIndex}].mechanicsStatementId`, 80);
+      if (mechanicsStatementId !== undefined
+        && (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(mechanicsStatementId) || !mechanicsStatementsById.has(mechanicsStatementId))) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].mechanicsStatementId must reference a statement in this progression plan's mechanicsProfile.`);
+      }
       if (check.guidanceRole !== undefined
         && (typeof check.guidanceRole !== "string" || !POE1_READINESS_GUIDANCE_ROLES.includes(check.guidanceRole as Poe1ReadinessGuidanceRole))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].guidanceRole is not supported.`);
@@ -878,6 +900,10 @@ function parseReadinessProfiles(
         id: checkId,
         label: boundedText(check.label, `${label}[${index}].checks[${checkIndex}].label`, 200),
         ...(check.rationale === undefined ? {} : { rationale: boundedText(check.rationale, `${label}[${index}].checks[${checkIndex}].rationale`, 1_000) }),
+        ...(mechanicsStatementId === undefined ? {} : {
+          mechanicsStatementId,
+          mechanicsStatement: mechanicsStatementsById.get(mechanicsStatementId)!,
+        }),
         ...(check.guidanceRole === undefined ? {} : { guidanceRole: check.guidanceRole as Poe1ReadinessGuidanceRole }),
         sourceIds: sourceIds(check.sourceIds, `${label}[${index}].checks[${checkIndex}].sourceIds`, knownSources),
         ...(routeReferences.length ? { routeReferences } : {}),

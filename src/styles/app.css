@@ -986,6 +986,12 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-readiness-check-copy { display: grid; gap: 3px; min-width: 0; }
 .route-readiness-check-copy strong { color: var(--text); font-size: var(--type-supporting); line-height: 1.4; overflow-wrap: anywhere; }
 .route-readiness-check-copy > span, .route-readiness-check-copy > small { color: var(--muted); font-size: var(--type-label); line-height: 1.45; overflow-wrap: anywhere; }
+.route-readiness-mechanics { display: grid; gap: 4px; min-width: 0; margin-top: 4px; padding: 8px 0 0; border-top: 1px solid var(--border); }
+.route-readiness-mechanics > strong { color: var(--info); font-size: var(--type-label); line-height: 1.4; }
+.route-readiness-mechanics-title { color: var(--text); font-size: var(--type-label); font-weight: 650; line-height: 1.4; overflow-wrap: anywhere; }
+.route-readiness-mechanics > p { max-width: 72ch; margin: 0; color: var(--muted); font-size: var(--type-label); line-height: 1.5; overflow-wrap: anywhere; }
+.route-readiness-mechanics-sources { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.route-readiness-mechanics-sources > .text-link { min-height: 28px; text-align: left; }
 .route-readiness-gap-routes { display: grid; gap: 3px; margin-top: 3px; }
 .route-readiness-gap-routes > strong { color: var(--text); font-size: var(--type-label); }
 .route-readiness-linked-step { display: grid; gap: 2px; justify-items: start; }

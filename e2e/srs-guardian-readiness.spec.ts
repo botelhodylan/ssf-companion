@@ -87,6 +87,11 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(panel).toContainText("2-Voidstone guide checkpoint");
   await expect(panel).toContainText("Guide-stated requirements");
   await expect(panel).toContainText("4-Voidstone boss setup");
+  const sixLinkCheck = panel.locator(".route-readiness-check").filter({ hasText: "Six-link main skill" });
+  await expect(sixLinkCheck.locator(".route-readiness-mechanics")).toContainText("Why this matters to this build");
+  await expect(sixLinkCheck.locator(".route-readiness-mechanics")).toContainText("Several scaling layers multiply together");
+  await expect(sixLinkCheck.locator(".route-readiness-mechanics")).toContainText("support-gem multipliers");
+  await expect(sixLinkCheck.locator(".route-readiness-mechanics").getByRole("button", { name: /Thy's SRS Guardian SSF League Starter/ })).toHaveCount(1);
   await expect(panel).toContainText("Matches guide check");
   await expect(panel).toContainText("Below guide check");
   await expect(panel).toContainText("No source-backed route step is linked to this gap in the loaded pack yet.");
@@ -115,7 +120,7 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await page.evaluate(() => { (window as unknown as { __testReadinessClipboard: { fail: boolean } }).__testReadinessClipboard.fail = false; });
   await copyButton.click();
   await expect(panel.getByRole("status")).toContainText("Copied to clipboard");
-  await expect(panel.getByRole("button", { name: /Thy's SRS Guardian SSF League Starter/ })).toHaveCount(3);
+  await expect(panel.getByRole("button", { name: /Thy's SRS Guardian SSF League Starter/ })).toHaveCount(4);
   await page.getByRole("button", { name: "Dismiss notification" }).click();
   await searchableText.scrollIntoViewIfNeeded();
   await page.screenshot({ path: testInfo.outputPath("readiness-1440x1000-viewport.png") });
@@ -143,6 +148,10 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
 
   await page.setViewportSize({ width: 900, height: 800 });
   await diagnosis.locator('[aria-labelledby="route-diagnosis-activity-heading"]').scrollIntoViewIfNeeded();
+  await sixLinkCheck.scrollIntoViewIfNeeded();
+  const inlineMechanicsBounds = await sixLinkCheck.locator(".route-readiness-mechanics").boundingBox();
+  expect(inlineMechanicsBounds).not.toBeNull();
+  expect(inlineMechanicsBounds!.x + inlineMechanicsBounds!.width).toBeLessThanOrEqual(900);
   await page.screenshot({ path: testInfo.outputPath("activity-target-diagnosis-900x800.png") });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await expect(mechanics).toContainText("The late energy-shield package has gear conditions");

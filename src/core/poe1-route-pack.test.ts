@@ -134,10 +134,11 @@ describe("PoE 1 route knowledge packs", () => {
           type: "pob_metric_at_least",
           metric: "fireResistanceTotal",
           minimum: 120,
+          mechanicsStatementId: "rf-self-sustain-before-switch",
           routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "pohx-rf-chief-campaign-transition", id: "rf-start-sustain-check" }],
         },
-        { id: "uncapped-fire-resistance-mastery", type: "player_check" },
-        { id: "early-rf-sustain-review", type: "player_check" },
+        { id: "uncapped-fire-resistance-mastery", type: "player_check", mechanicsStatementId: "rf-self-sustain-before-switch" },
+        { id: "early-rf-sustain-review", type: "player_check", mechanicsStatementId: "rf-self-sustain-before-switch" },
       ],
     });
     expect(pack.progressionPlans[0].readinessProfiles?.find((profile) => profile.id === "chieftain-t16-defense-reference")).toMatchObject({
@@ -146,7 +147,7 @@ describe("PoE 1 route knowledge packs", () => {
       checks: [
         { id: "chieftain-life-reference", type: "pob_metric_at_least", metric: "life", minimum: 7000 },
         { id: "chieftain-other-defense-layers", type: "player_check", sourceIds: ["pohx-rf-faq"] },
-        { id: "chieftain-map-mod-review", type: "player_check", sourceIds: ["pohx-rf-faq"] },
+        { id: "chieftain-map-mod-review", type: "player_check", sourceIds: ["pohx-rf-faq"], mechanicsStatementId: "rf-map-mod-recovery-risks" },
       ],
     });
     expect(pack.progressionPlans[0].checkpoints).toHaveLength(8);
@@ -317,11 +318,30 @@ describe("PoE 1 route knowledge packs", () => {
       name: "Winter Orb plan",
       match: { className: "Witch", mainSkillName: "Winter Orb" },
       checkpoints: [{ id: "level-90", level: 90, title: "Checkpoint", objective: "Fixture.", steps: ["Review."], sourceIds: ["wiki"] }],
+      readinessProfiles: [{
+        id: "winter-orb-checks",
+        title: "Winter Orb checks",
+        activity: "red_maps",
+        claimType: "guide_requirements",
+        summary: "Synthetic check fixture.",
+        sourceIds: ["wiki"],
+        checks: [{
+          id: "damage-check",
+          type: "player_check",
+          label: "Review the damage setup",
+          mechanicsStatementId: "damage",
+          sourceIds: ["wiki"],
+        }],
+      }],
       mechanicsProfile: profile,
     };
     const pack = parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [plan] }));
 
     expect(pack.progressionPlans[0]?.mechanicsProfile).toEqual(profile);
+    expect(pack.progressionPlans[0]?.readinessProfiles?.[0]?.checks[0]).toMatchObject({
+      mechanicsStatementId: "damage",
+      mechanicsStatement: profile.offense[0],
+    });
     const invalidSource = structuredClone(plan);
     invalidSource.mechanicsProfile.offense[0].sourceIds = ["missing"];
     expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidSource] })))
@@ -331,6 +351,19 @@ describe("PoE 1 route knowledge packs", () => {
     invalidEmpty.mechanicsProfile.execution = [];
     expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidEmpty] })))
       .toThrow(/at least one mechanics statement/);
+    const invalidReference = structuredClone(plan);
+    invalidReference.readinessProfiles[0].checks[0].mechanicsStatementId = "missing-statement";
+    expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidReference] })))
+      .toThrow(/mechanicsStatementId must reference a statement in this progression plan/);
+    const otherPlan = structuredClone(plan);
+    otherPlan.id = "winter-orb-other-plan";
+    otherPlan.mechanicsProfile.offense[0].id = "other-plan-only-statement";
+    const crossPlanReference = structuredClone(plan);
+    crossPlanReference.readinessProfiles[0]!.checks[0]!.mechanicsStatementId = "other-plan-only-statement";
+    expect(() => parsePoe1RouteKnowledgePack(serialize({
+      ...VALID_PACK,
+      progressionPlans: [crossPlanReference, otherPlan],
+    }))).toThrow(/mechanicsStatementId must reference a statement in this progression plan/);
   });
 
   it("accepts readiness links only to declared farm, craft, checkpoint, and Atlas entries", () => {
@@ -441,6 +474,11 @@ describe("PoE 1 route knowledge packs", () => {
       progressionPlanId: "thy-srs-guardian-3.29",
       id: "strongboxes-for-four-voidstone-six-link",
     }]);
+    expect(sixLinkCheck?.mechanicsStatement).toMatchObject({
+      id: "layered-minion-scaling",
+      title: "Several scaling layers multiply together",
+      sourceIds: ["thy-srs-guardian"],
+    });
     expect(pack.sources.find((item) => item.id === "thy-srs-guardian-strongbox-tree")?.url)
       .toBe("https://poeplanner.com/a/6ZtF");
   });
