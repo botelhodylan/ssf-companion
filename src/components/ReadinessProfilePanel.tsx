@@ -106,7 +106,9 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
               <p className="route-readiness-summary">{profile.summary}</p>
               <ul className="route-readiness-checks">
                 {profile.checks.map((check) => {
-                  const linkedSteps = check.status === "below" ? relatedRouteStepsForCheck(check, routeSteps) : [];
+                  const canOpenLinkedRoute = check.status === "below"
+                    || (check.status === "player_check" && (check.routeReferences?.length ?? 0) > 0);
+                  const linkedSteps = canOpenLinkedRoute ? relatedRouteStepsForCheck(check, routeSteps) : [];
                   return (
                     <li className={`route-readiness-check route-readiness-check-${check.status}`} key={check.id}>
                       <div className="route-readiness-check-statuses">
@@ -149,7 +151,7 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                             </div>
                           </div>
                         )}
-                        {check.status === "below" && (
+                        {canOpenLinkedRoute && (
                           <div className="route-readiness-gap-routes">
                             <strong>Related SSF route</strong>
                             {linkedSteps.length > 0 ? linkedSteps.map((step) => (

@@ -124,7 +124,7 @@ describe("PoE 1 route knowledge packs", () => {
         ],
       }],
     });
-    expect(pack.sources).toHaveLength(6);
+    expect(pack.sources).toHaveLength(7);
     expect(pack.progressionPlans[0].readinessProfiles?.find((profile) => profile.id === "optional-level-17-rf-start")).toMatchObject({
       id: "optional-level-17-rf-start",
       activity: "campaign_transition",
@@ -147,10 +147,44 @@ describe("PoE 1 route knowledge packs", () => {
       checks: [
         { id: "chieftain-life-reference", type: "pob_metric_at_least", metric: "life", minimum: 7000 },
         { id: "chieftain-life-regen-reference", type: "pob_metric_at_least", metric: "lifeRegen", minimum: 1000 },
-        { id: "chieftain-attack-block-cap", type: "pob_metric_at_capacity", metric: "blockChance", maximumMetric: "blockChanceMax" },
-        { id: "chieftain-spell-block-cap", type: "pob_metric_at_capacity", metric: "spellBlockChance", maximumMetric: "spellBlockChanceMax" },
-        { id: "chieftain-other-defense-layers", type: "player_check", sourceIds: ["pohx-rf-faq"] },
+        {
+          id: "chieftain-attack-block-cap",
+          type: "pob_metric_at_capacity",
+          metric: "blockChance",
+          maximumMetric: "blockChanceMax",
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "pohx-rf-chief-campaign-transition", id: "rf-block-variant-90" }],
+        },
+        {
+          id: "chieftain-spell-block-cap",
+          type: "pob_metric_at_capacity",
+          metric: "spellBlockChance",
+          maximumMetric: "spellBlockChanceMax",
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "pohx-rf-chief-campaign-transition", id: "rf-block-variant-90" }],
+        },
+        {
+          id: "chieftain-other-defense-layers",
+          type: "player_check",
+          sourceIds: ["pohx-rf-faq"],
+          mechanicsStatementId: "rf-block-recovery-on-shield",
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "pohx-rf-chief-campaign-transition", id: "rf-block-variant-90" }],
+        },
         { id: "chieftain-map-mod-review", type: "player_check", sourceIds: ["pohx-rf-faq"], mechanicsStatementId: "rf-map-mod-recovery-risks" },
+      ],
+    });
+    expect(pack.progressionPlans[0].readinessProfiles?.find((profile) => profile.id === "chieftain-beyond-block-farm")).toMatchObject({
+      activity: "farm_strategy",
+      claimType: "guide_requirements",
+      checks: [
+        {
+          id: "beyond-block-variant-review",
+          type: "player_check",
+          mechanicsStatementId: "rf-beyond-block-gate",
+          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "pohx-rf-chief-campaign-transition", id: "rf-block-variant-90" }],
+        },
+        { id: "beyond-attack-block-reference", type: "pob_metric_at_capacity", metric: "blockChance", maximumMetric: "blockChanceMax" },
+        { id: "beyond-spell-block-reference", type: "pob_metric_at_capacity", metric: "spellBlockChance", maximumMetric: "spellBlockChanceMax" },
+        { id: "beyond-life-on-block-recovery", type: "player_check", mechanicsStatementId: "rf-block-recovery-on-shield" },
+        { id: "beyond-map-mod-review", type: "player_check", mechanicsStatementId: "rf-map-mod-recovery-risks" },
       ],
     });
     expect(pack.progressionPlans[0].checkpoints).toHaveLength(8);
@@ -160,6 +194,14 @@ describe("PoE 1 route knowledge packs", () => {
         expect.stringContaining("+20–30% Fire Resistance implicit"),
         expect.stringContaining("starting +16–20% Fire Resistance craft"),
         expect.stringContaining("uncapped total Fire Resistance"),
+      ]),
+    });
+    expect(pack.progressionPlans[0].checkpoints.find((checkpoint) => checkpoint.id === "rf-block-variant-90")).toMatchObject({
+      sourceIds: expect.arrayContaining(["pohx-rf-atlas", "pohx-rf-shield-craft"]),
+      steps: expect.arrayContaining([
+        expect.stringContaining("Pristine Fossil or Harvest Reforge Life"),
+        expect.stringContaining("at least 4% of Life when you block"),
+        expect.stringContaining("does not calculate readiness"),
       ]),
     });
     expect(pack.progressionPlans[0].coverage.map((claim) => [claim.id, claim.support])).toEqual([
@@ -431,7 +473,11 @@ describe("PoE 1 route knowledge packs", () => {
 
     const playerCheckInput = structuredClone(input);
     playerCheckInput.progressionPlans[0]!.readinessProfiles![0]!.checks[0]!.type = "player_check";
-    expect(() => parsePoe1RouteKnowledgePack(serialize(playerCheckInput))).toThrow(/only supported on checks with an assessed threshold/);
+    Reflect.deleteProperty(playerCheckInput.progressionPlans[0]!.readinessProfiles![0]!.checks[0], "minimum");
+    expect(parsePoe1RouteKnowledgePack(serialize(playerCheckInput)).progressionPlans[0]?.readinessProfiles?.[0]?.checks[0]).toMatchObject({
+      type: "player_check",
+      routeReferences: profile.checks[0]?.routeReferences,
+    });
   });
 
   it("loads the SRS guide's cited T16.5 and Nightmare map search string as copyable source text", () => {
