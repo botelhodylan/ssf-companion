@@ -447,14 +447,28 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
   const meetingCount = supportsWithQuality.filter((gem) => (gem.quality ?? 0) >= check.minimum).length;
   const hasKnownGap = supportsWithQuality.some((gem) => (gem.quality ?? 0) < check.minimum);
   const allQualitiesKnown = supportsWithQuality.length === supports.length;
+  const qualityShortfall = supportsWithQuality.reduce(
+    (total, gem) => total + Math.max(0, check.minimum - (gem.quality ?? check.minimum)),
+    0,
+  );
+  const shortfallGems = supportsWithQuality
+    .filter((gem) => (gem.quality ?? check.minimum) < check.minimum)
+    .map((gem) => `${gem.name ?? "Unnamed support"} ${gem.quality}% → ${check.minimum}%`);
+  const qualityBudgetText = qualityShortfall > 0
+    ? allQualitiesKnown && !unknownGemRoles
+      ? `Estimated need from saved ${savedPob}: ${qualityShortfall} Gemcutter's ${qualityShortfall === 1 ? "Prism" : "Prisms"}${shortfallGems.length ? ` (${shortfallGems.join(", ")})` : ""}; stash unknown.`
+      : `Known lower bound from saved ${savedPob}: at least ${qualityShortfall} quality point${qualityShortfall === 1 ? "" : "s"}${shortfallGems.length ? ` (${shortfallGems.join(", ")})` : ""}; total Prism need unavailable because support role or quality data is incomplete.`
+    : !allQualitiesKnown || unknownGemRoles
+      ? `No total Prism estimate because saved ${savedPob} support quality or gem-role data is incomplete.`
+      : undefined;
   const status: ReadinessCheckStatus = hasKnownGap
     ? "below"
     : allQualitiesKnown && !unknownGemRoles
       ? "matches"
       : "not_assessed";
   const observedText = allQualitiesKnown && !unknownGemRoles
-    ? `${subject}: ${meetingCount}/${supports.length} main-skill supports at ${check.minimum}% quality or higher`
-    : `${subject}: ${meetingCount}/${supports.length} identified supports meet ${check.minimum}% quality · gem quality or role data is incomplete`;
+    ? `${subject}: ${meetingCount}/${supports.length} supports meet ${check.minimum}% quality${qualityBudgetText ? ` · ${qualityBudgetText}` : ""}`
+    : `${subject}: ${meetingCount}/${supports.length} identified supports meet ${check.minimum}% quality · gem quality or role data is incomplete${qualityBudgetText ? ` · ${qualityBudgetText}` : ""}`;
   return { ...check, status, observedText };
 }
 

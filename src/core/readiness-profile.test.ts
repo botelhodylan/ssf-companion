@@ -336,9 +336,47 @@ describe("evaluateReadinessProfiles", () => {
       claimType: "guide_requirements",
       checks: [
         { id: "six-link", status: "matches" },
-        { id: "quality", status: "below", observedText: "ACTIVE build: 4/5 main-skill supports at 20% quality or higher" },
+        { id: "quality", status: "below", observedText: "ACTIVE build: 4/5 supports meet 20% quality · Estimated need from saved ACTIVE PoB: 10 Gemcutter's Prisms (D 10% → 20%); stash unknown." },
         { id: "spectres", status: "player_check" },
       ],
+    });
+  });
+
+  it("calculates separate estimated Prism needs for ACTIVE and target PoBs", () => {
+    const activeBuild = build();
+    const targetBuild = build({
+      id: "target-build",
+      name: "Target build",
+      role: "NEXT",
+      skills: {
+        mainSkillName: "Test skill",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: ["A", "B", "C", "D", "E"],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Test skill",
+          supportGemNames: ["A", "B", "C", "D", "E"],
+          gems: [
+            { name: "A", role: "support", quality: 20 },
+            { name: "B", role: "support", quality: 20 },
+            { name: "C", role: "support", quality: 20 },
+            { name: "D", role: "support", quality: 16 },
+            { name: "E", role: "support", quality: 20 },
+          ],
+        }],
+      },
+    });
+
+    const [profile] = evaluateReadinessProfiles([PROFILES[1]!], activeBuild, targetBuild);
+
+    expect(profile?.checks[1]).toMatchObject({
+      status: "below",
+      observedText: expect.stringContaining("Estimated need from saved ACTIVE PoB: 10 Gemcutter's Prisms"),
+      targetComparison: {
+        status: "below",
+        observedText: expect.stringContaining("Estimated need from saved NEXT target PoB: 4 Gemcutter's Prisms (D 16% → 20%)"),
+      },
     });
   });
 
@@ -365,7 +403,37 @@ describe("evaluateReadinessProfiles", () => {
     const [checkpoint, requirements] = evaluateReadinessProfiles(PROFILES, partialBuild);
     expect(checkpoint.checks[0].status).toBe("not_assessed");
     expect(requirements.checks[0].status).toBe("below");
-    expect(requirements.checks[1]).toMatchObject({ status: "not_assessed", observedText: "ACTIVE build: 1/2 identified supports meet 20% quality · gem quality or role data is incomplete" });
+    expect(requirements.checks[1]).toMatchObject({
+      status: "not_assessed",
+      observedText: expect.stringContaining("ACTIVE build: 1/2 identified supports meet 20% quality · gem quality or role data is incomplete · No total Prism estimate"),
+    });
+  });
+
+  it("keeps a known quality gap below while withholding the total Prism budget when other support data is missing", () => {
+    const partiallyKnownBuild = build({
+      skills: {
+        mainSkillName: "Test skill",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: ["A", "B"],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Test skill",
+          supportGemNames: ["A", "B"],
+          gems: [
+            { name: "A", role: "support", quality: 15 },
+            { name: "B", role: "support" },
+          ],
+        }],
+      },
+    });
+
+    const [, requirements] = evaluateReadinessProfiles(PROFILES, partiallyKnownBuild);
+
+    expect(requirements.checks[1]).toMatchObject({
+      status: "below",
+      observedText: expect.stringContaining("Known lower bound from saved ACTIVE PoB: at least 5 quality points (A 15% → 20%); total Prism need unavailable because support role or quality data is incomplete."),
+    });
   });
 
   it("counts socketed support gem facts rather than a skill summary that may include an imbued support", () => {
