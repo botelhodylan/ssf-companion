@@ -74,6 +74,10 @@ function normalizeGemName(value: string): string {
   return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
 }
 
+function normalizePobModifierText(value: string): string {
+  return value.normalize("NFKC").replace(/\u00a0/g, " ").replace(/−/g, "-").replace(/[\t ]+/g, " ").trim().toLocaleLowerCase("en-US");
+}
+
 function mainSkillSupports(group: BuildSkillGroup): readonly BuildGemFact[] {
   return group.gems.filter((gem) => gem.role === "support");
 }
@@ -93,6 +97,34 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
   if (!build) return { ...check, status: "not_assessed" };
   const subject = buildSubject(build);
   const savedPob = savedPobSubject(build);
+
+  if (check.type === "pob_equipment_modifier_present") {
+    const slotItems = (build.equippedItems ?? []).filter((item) => normalizeGemName(item.slotName) === normalizeGemName(check.slotName));
+    if (slotItems.length !== 1) {
+      const reason = slotItems.length > 1
+        ? `multiple items are recorded in the ${check.slotName} slot`
+        : `no item text is recorded for the ${check.slotName} slot`;
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `Saved ${savedPob}: ${reason}; the modifier check was not assessed.`,
+      };
+    }
+    const item = slotItems[0]!;
+    if (item.detailTextComplete !== true || item.modifierLines === undefined) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `Saved ${savedPob} ${check.slotName.toLocaleLowerCase("en-US")} item text is incomplete; the modifier check was not assessed.`,
+      };
+    }
+    const found = item.modifierLines.some((line) => normalizePobModifierText(line) === normalizePobModifierText(check.modifierText));
+    return {
+      ...check,
+      status: found ? "matches" : "below",
+      observedText: `Saved ${savedPob} ${check.slotName.toLocaleLowerCase("en-US")}: ${found ? "lists" : "does not list"} “${check.modifierText}”.`,
+    };
+  }
 
   if (check.type === "character_level_at_least") {
     if (build.level === undefined) return { ...check, status: "not_assessed" };

@@ -101,12 +101,12 @@ test("opens an exact linked progression step from a below activity check", async
   await expect(diagnosis).toContainText("Saved ACTIVE result: Below guide check");
   await expect(diagnosis).toContainText("Route needs input");
   const belowCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Level 80 build snapshot" });
-  const checkpointButtonName = "Open route step: Level 80: Synthetic level 80 checkpoint";
+  const checkpointButtonName = "View route details: Level 80: Synthetic level 80 checkpoint";
   await expect(belowCheck.getByRole("button", { name: checkpointButtonName })).toBeVisible();
   const manualCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Confirm the manual setup" });
   await expect(manualCheck).toContainText("Check in game");
   await expect(manualCheck.getByRole("button", { name: checkpointButtonName })).toBeVisible();
-  const actionButtonName = "Open route step: Synthetic direct activity correction";
+  const actionButtonName = "View route details: Synthetic direct activity correction";
   await expect(manualCheck.getByRole("button", { name: actionButtonName })).toBeVisible();
 
   await page.setViewportSize({ width: 900, height: 800 });

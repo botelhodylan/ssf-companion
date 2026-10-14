@@ -897,6 +897,85 @@ describe("buildProgressionRoute", () => {
     expect(diagnosis.focusStep?.routeKnowledgeRef).toEqual(actions[0]?.routeKnowledgeRef);
   });
 
+  it("routes an exact saved-PoB SRS helmet gap to the source-reported craft attempt and stash budget", () => {
+    const routeKnowledgePack = parsePoe1RouteKnowledgePack(readFileSync(
+      new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url),
+      "utf8",
+    ));
+    const activeBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-srs-guardian",
+      name: "ACTIVE SRS Guardian",
+      className: "Templar",
+      ascendancy: "Guardian",
+      role: "ACTIVE",
+      skills: { mainSkillName: "Summon Raging Spirit", gemRoleMethod: "name_suffix_heuristic", supportGemNames: [], groups: [] },
+      equippedItems: [{
+        slotName: "Helmet",
+        itemId: "active-helmet",
+        detailTextComplete: true,
+        modifierLines: ["+1 to Level of all Minion Skill Gems"],
+      }],
+      itemGoals: [],
+    };
+    const targetBuild: BuildManifest = {
+      ...activeBuild,
+      id: "target-srs-guardian",
+      name: "NEXT SRS Guardian",
+      role: "NEXT",
+      equippedItems: [{
+        slotName: "Helmet",
+        itemId: "target-helmet",
+        detailTextComplete: true,
+        modifierLines: ["+2 to Level of all Minion Skill Gems"],
+      }],
+    };
+    const profileId = "optional-plus-two-minion-helmet";
+    const route = buildProgressionRoute({
+      build: targetBuild,
+      currentBuild: activeBuild,
+      progression: PROGRESSION,
+      stash: {
+        version: "srs-stash-1",
+        source: "manual",
+        coverage: "complete",
+        items: [{ name: "Crystallized Rancour", quantity: 6 }],
+      },
+      routeKnowledgePack,
+    });
+    const profile = route.readinessProfiles.find((candidate) => candidate.id === profileId);
+    const check = profile?.checks.find((candidate) => candidate.id === "active-helmet-plus-two-minion-levels");
+    const action = route.steps.find((step) => step.routeKnowledgeRef?.type === "readiness_action"
+      && step.routeKnowledgeRef.id === "optional-plus-two-minion-helmet-route");
+    const diagnosis = diagnoseProgressionRoute(route, targetBuild.itemGoals, profileId);
+
+    expect(check).toMatchObject({
+      status: "below",
+      targetComparison: { role: "NEXT", status: "matches" },
+      mechanicsStatement: { id: "minion-levels-and-flat-damage" },
+    });
+    expect(action).toMatchObject({
+      kind: "readiness_action",
+      status: "ready",
+      title: "Pursue the optional +2 Minion helmet",
+      routeKnowledgeRef: {
+        type: "readiness_action",
+        progressionPlanId: "thy-srs-guardian-3.29",
+        id: "optional-plus-two-minion-helmet-route",
+      },
+      knowledgePlan: {
+        packContentVersion: "3.29",
+        materials: [{ name: "Crystallized Rancour", quantity: 3, ownedQuantity: 6 }],
+        routeEstimate: { method: "source_reported", probability: 1 / 11 },
+      },
+    });
+    expect(diagnosis.rankedActivityGaps.find((gap) => gap.check.id === check?.id)).toMatchObject({
+      status: "actionable",
+      routeOptions: [expect.objectContaining({ id: action?.id })],
+    });
+    expect(diagnosis.focusStep?.id).toBe(action?.id);
+  });
+
   it("does not materialize a correction route for target-only or unassessed guide references", () => {
     const routeKnowledgePack = parsePoe1RouteKnowledgePack(readFileSync(
       new URL("../../data/packs/pohx-rf-chief-3.29.json", import.meta.url),

@@ -662,6 +662,57 @@ describe("evaluateReadinessProfiles", () => {
     });
   });
 
+  it("matches only a complete exact modifier line in the named saved PoB equipment slot", () => {
+    const profile: Poe1ReadinessProfile = {
+      id: "helmet-reference",
+      title: "Optional helmet reference",
+      activity: "farm_strategy",
+      claimType: "guide_reference",
+      summary: "Optional guide gear target.",
+      sourceIds: ["guide"],
+      checks: [{
+        id: "plus-two-minion-helmet",
+        type: "pob_equipment_modifier_present",
+        slotName: "Helmet",
+        modifierText: "+2 to Level of all Minion Skill Gems",
+        label: "Saved helmet has +2 minion levels",
+        sourceIds: ["guide"],
+      }],
+    };
+    const belowBuild = build({
+      equippedItems: [{
+        slotName: "Helmet",
+        itemId: "helmet",
+        detailTextComplete: true,
+        modifierLines: ["+1 to Level of all Minion Skill Gems"],
+      }],
+    });
+    const matchingTarget = build({
+      id: "target-build",
+      name: "Target build",
+      role: "NEXT",
+      equippedItems: [{
+        slotName: "helmet",
+        itemId: "target-helmet",
+        detailTextComplete: true,
+        modifierLines: ["+2  to Level of All Minion Skill Gems"],
+      }],
+    });
+    const [assessment] = evaluateReadinessProfiles([profile], belowBuild, matchingTarget);
+    expect(assessment.checks[0]).toMatchObject({
+      status: "below",
+      observedText: "Saved ACTIVE PoB helmet: does not list “+2 to Level of all Minion Skill Gems”.",
+      targetComparison: { role: "NEXT", status: "matches" },
+    });
+
+    const [withoutSlot] = evaluateReadinessProfiles([profile], build());
+    const [truncatedItem] = evaluateReadinessProfiles([profile], build({
+      equippedItems: [{ slotName: "Helmet", itemId: "helmet", detailTextComplete: false, modifierLines: [] }],
+    }));
+    expect(withoutSlot.checks[0]).toMatchObject({ status: "not_assessed", observedText: expect.stringContaining("no item text is recorded") });
+    expect(truncatedItem.checks[0]).toMatchObject({ status: "not_assessed", observedText: expect.stringContaining("item text is incomplete") });
+  });
+
   it("does not compare planned or absent builds as ACTIVE character evidence", () => {
     const planned = build({
       role: "NEXT",

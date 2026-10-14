@@ -181,6 +181,74 @@
               "sourceIds": ["thy-srs-guardian"]
             }
           ]
+        },
+        {
+          "id": "optional-plus-two-minion-helmet",
+          "title": "Optional +2 Minion helmet target",
+          "activity": "itemization_target",
+          "claimType": "guide_reference",
+          "summary": "Optional gear target from the guide: a +2 Minion helmet is listed as an endgame item option, not a 2- or 4-Voidstone condition.",
+          "sourceIds": ["thy-srs-guardian"],
+          "checks": [
+            {
+              "id": "active-helmet-plus-two-minion-levels",
+              "type": "pob_equipment_modifier_present",
+              "slotName": "Helmet",
+              "modifierText": "+2 to Level of all Minion Skill Gems",
+              "label": "Saved helmet has +2 to Level of all Minion Skill Gems",
+              "rationale": "This check reads only complete item text from the saved ACTIVE PoB.",
+              "mechanicsStatementId": "minion-levels-and-flat-damage",
+              "guidanceRole": "reference",
+              "sourceIds": ["thy-srs-guardian"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "thy-srs-guardian-3.29",
+                  "id": "optional-plus-two-minion-helmet-route"
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "readinessActions": [
+        {
+          "id": "optional-plus-two-minion-helmet-route",
+          "type": "farm_and_craft",
+          "title": "Pursue the optional +2 Minion helmet",
+          "stage": "endgame",
+          "objective": "Review the creator-reported Harvest minion reroll as one optional route to this gear target.",
+          "appliesWhen": "Only if the guide's +2 Minion helmet is a useful target for the selected SRS setup. The source does not present it as a Voidstone requirement.",
+          "farmFocus": ["Anomaly maps for Crystallized Rancours", "Harvest minion reroll"],
+          "prerequisites": [
+            "The guide says Voidstone access is needed before Anomaly maps can spawn in 3.29.",
+            "The guide says one Harvest minion reroll requires 3 Crystallized Rancours."
+          ],
+          "materials": [{ "name": "Crystallized Rancour", "quantity": 3 }],
+          "steps": [
+            "If you choose this target, run Anomaly maps for Crystallized Rancours. The guide calls this late-game and says Anomalies may be rare in 3.29; it gives no map sample or Rancour acquisition rate.",
+            "Use 3 Crystallized Rancours for one Harvest minion reroll on an eligible helmet. The guide does not specify a helmet base or item level, so confirm craft eligibility in game before spending them.",
+            "Compare the result with the +2 Minion helmet target in your saved PoB or guide reference."
+          ],
+          "stopCondition": "Stop when this modifier is no longer a chosen target or appears on the selected helmet; reassess the remaining Rancours before another reroll.",
+          "cautions": [
+            "The guide reports a 1-in-11 chance but gives no sample size or calculation method.",
+            "The guide supplies no Anomaly map count or Crystallized Rancour rate.",
+            "The guide also lists Rog crafting, map runners/Ritual, and ground loot as alternatives without comparative rates; this Harvest option is not ranked as the most efficient route."
+          ],
+          "estimate": {
+            "method": "source_reported",
+            "targetOutcome": "+2 to Level of all Minion Skill Gems on a helmet",
+            "attemptDefinition": "One Harvest minion reroll using 3 Crystallized Rancours",
+            "probability": 0.09090909090909091,
+            "assumptions": [
+              "The creator-reported 1-in-11 chance applies to one eligible Harvest minion reroll; the guide supplies no sample size or calculation method.",
+              "The multi-attempt calculation assumes equivalent, independent rerolls.",
+              "This estimate excludes the chance of finding Crystallized Rancours or an eligible helmet base."
+            ],
+            "sourceIds": ["thy-srs-guardian"]
+          },
+          "sourceIds": ["thy-srs-guardian"]
         }
       ],
       "mechanicsProfile": {
