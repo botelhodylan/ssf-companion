@@ -1177,7 +1177,7 @@ describe("buildProgressionRoute", () => {
     }));
   });
 
-  it("compares saved target PoB specs with the ACTIVE tree only when versions match", () => {
+  it("marks the selected target PoB spec while preserving alternate specs for milestones", () => {
     const currentBuild: BuildManifest = {
       ...BUILD,
       id: "active-winter-orb",
@@ -1210,6 +1210,7 @@ describe("buildProgressionRoute", () => {
       title: "PoB tree spec: Early",
       passiveTree: {
         specId: 1,
+        isSelectedTargetSpec: false,
         treeVersion: "3_26",
         comparison: "compared",
         baselineSpecName: "Current mapping",
@@ -1220,11 +1221,67 @@ describe("buildProgressionRoute", () => {
     expect(passiveSteps[1]?.passiveTree).toMatchObject({
       specId: 2,
       specName: "Mapping",
+      isSelectedTargetSpec: true,
+      selectionBasis: "marked_active",
       comparison: "compared",
       addedNodeIds: [3, 5],
       removedNodeIds: [],
     });
-    expect(passiveSteps[0]?.action).toContain("does not estimate respec cost");
+    expect(passiveSteps[0]?.action).toContain("excluded from ranked target diagnosis");
+    expect(passiveSteps[1]?.action).toContain("does not estimate respec cost");
+    const diagnosis = diagnoseProgressionRoute(route);
+    expect(diagnosis.rankedGaps).toContainEqual(expect.objectContaining({ id: "passive-tree:spec-2", kind: "passive_tree" }));
+    expect(diagnosis.rankedGaps).not.toContainEqual(expect.objectContaining({ id: "passive-tree:spec-1", kind: "passive_tree" }));
+  });
+
+  it("identifies when the sole target spec is selected without an active flag", () => {
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      role: "NEXT",
+      passiveSpecs: [{ id: 4, name: "Level 80", treeVersion: "3_26", allocatedNodeIds: [1, 2, 3] }],
+    };
+
+    const passiveTree = buildProgressionRoute({ build: targetBuild, progression: PROGRESSION })
+      .steps.find((step) => step.kind === "passive_tree");
+
+    expect(passiveTree).toMatchObject({
+      title: "Target PoB spec: Level 80",
+      passiveTree: {
+        specName: "Level 80",
+        isSelectedTargetSpec: true,
+        selectionBasis: "only_spec",
+      },
+    });
+  });
+
+  it.each([
+    ["no active target spec", [false, false]],
+    ["multiple active target specs", [true, true]],
+  ] as const)("does not choose a target tree when the PoB has %s", (_label, activeFlags) => {
+    const targetBuild: BuildManifest = {
+      ...BUILD,
+      role: "NEXT",
+      passiveSpecs: activeFlags.map((isActive, index) => ({
+        id: index + 1,
+        name: `Target ${index + 1}`,
+        treeVersion: "3_26",
+        isActive,
+        allocatedNodeIds: [100 + index],
+      })),
+    };
+
+    const passiveSteps = buildProgressionRoute({ build: targetBuild, progression: PROGRESSION })
+      .steps.filter((step) => step.kind === "passive_tree");
+
+    expect(passiveSteps).toHaveLength(1);
+    expect(passiveSteps[0]).toMatchObject({
+      id: "passive-tree:target-spec-selection",
+      status: "needs_personal_data",
+      title: "Select the target passive-tree spec",
+      requiredData: [{ key: "target_passive_spec_selection" }],
+    });
+    expect(passiveSteps[0]?.action).toContain("No target variant is selected automatically");
+    expect(passiveSteps[0]?.passiveTree).toBeUndefined();
   });
 
   it("does not compare passive node IDs across different or missing tree versions", () => {

@@ -84,6 +84,44 @@ function equipmentDifferenceStep(
   });
 }
 
+function passiveTreeStep(input: {
+  id: string;
+  order: number;
+  comparison: NonNullable<ProgressionRouteStep["passiveTree"]>["comparison"];
+  addedNodeIds?: readonly number[];
+  removedNodeIds?: readonly number[];
+  isSelectedTargetSpec?: boolean;
+  requiredData?: ProgressionRouteStep["requiredData"];
+  status?: ProgressionRouteStep["status"];
+}): ProgressionRouteStep {
+  const addedNodeIds = input.addedNodeIds ?? [];
+  const removedNodeIds = input.removedNodeIds ?? [];
+  const passiveTree = {
+    specId: 2,
+    specName: "Level 90 Mapping",
+    isSelectedTargetSpec: input.isSelectedTargetSpec ?? true,
+    selectionBasis: "marked_active" as const,
+    treeVersion: "3_29",
+    targetNodeCount: 4,
+    comparison: input.comparison,
+    baselineSpecName: "Current Mapping",
+    baselineTreeVersion: "3_29",
+    ...(input.comparison === "compared" ? { addedNodeIds, removedNodeIds } : {}),
+    allocationOrderStatus: "unavailable" as const,
+    allocationOrderNote: "Import matching tree links for a topology-based order.",
+  } satisfies NonNullable<ProgressionRouteStep["passiveTree"]>;
+  return makeStep({
+    id: input.id,
+    order: input.order,
+    kind: "passive_tree",
+    title: "PoB tree spec: Level 90 Mapping",
+    action: "Review the imported target tree.",
+    status: input.status ?? (input.comparison === "compared" ? addedNodeIds.length || removedNodeIds.length ? "ready" : "already_aligned" : "needs_personal_data"),
+    requiredData: input.requiredData ?? [],
+    passiveTree,
+  });
+}
+
 function gemRouteStep(
   gemName: string,
   id: string,
@@ -166,6 +204,94 @@ const goal = (id: string, priority: ItemGoal["priority"]): ItemGoal => ({
 });
 
 describe("build-aware route diagnosis", () => {
+  it("ranks exact selected-target tree differences even when optional path labels are unavailable", () => {
+    const tree = passiveTreeStep({
+      id: "passive-tree:spec-2",
+      order: 4,
+      comparison: "compared",
+      addedNodeIds: [103, 105],
+      removedNodeIds: [102],
+      requiredData: [{ category: "personal", key: "poe1_passive_tree_order_data", description: "Import matching tree links for a topology-based order." }],
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([tree]));
+
+    expect(result).toMatchObject({ status: "actionable", focusStep: { id: tree.id } });
+    expect(result.rankedGaps).toMatchObject([{
+      id: tree.id,
+      kind: "passive_tree",
+      title: "Target PoB spec: Level 90 Mapping",
+      status: "actionable",
+      routeOptions: [{ id: tree.id }],
+      missingRequirements: [],
+      reason: expect.stringContaining("2 target-only node IDs; 1 ACTIVE-only node ID"),
+    }]);
+    expect(result.rankedGaps[0]?.reason).toContain("This target spec is marked active in PoB.");
+    expect(result.rankedGaps[0]?.reason).toContain("not a node-value rating or optimized path");
+  });
+
+  it("omits aligned trees and alternate target specs from ranked gaps", () => {
+    const aligned = passiveTreeStep({ id: "tree-aligned", order: 1, comparison: "compared" });
+    const alternate = passiveTreeStep({
+      id: "tree-alternate",
+      order: 2,
+      comparison: "compared",
+      addedNodeIds: [104],
+      isSelectedTargetSpec: false,
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([aligned, alternate]));
+
+    expect(result.rankedGaps).toEqual([]);
+    expect(result.status).toBe("caught_up");
+  });
+
+  it.each([
+    ["missing ACTIVE spec", "missing_current", [{ category: "personal", key: "current_character_passive_nodes", description: "Import an ACTIVE tree." }], "needs_personal_data"],
+    ["tree-version mismatch", "version_mismatch", [{ category: "curated", key: "poe1_passive_tree_version_compatibility", description: "Matching tree versions are required." }], "needs_curated_data"],
+  ] as const)("keeps a %s passive-tree comparison in needs-data", (_label, comparison, requiredData, status) => {
+    const tree = passiveTreeStep({
+      id: `tree-${comparison}`,
+      order: 3,
+      comparison,
+      requiredData,
+      status,
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([tree]));
+
+    expect(result.rankedGaps).toMatchObject([{
+      id: tree.id,
+      kind: "passive_tree",
+      status: "needs_data",
+      missingRequirements: requiredData,
+    }]);
+  });
+
+  it("asks for one target spec selection instead of comparing an ambiguous set", () => {
+    const selection = makeStep({
+      id: "passive-tree:target-spec-selection",
+      kind: "passive_tree",
+      status: "needs_personal_data",
+      title: "Select the target passive-tree spec",
+      requiredData: [{
+        category: "personal",
+        key: "target_passive_spec_selection",
+        description: "Mark the intended target passive spec active in Path of Building, then reimport the target build.",
+      }],
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([selection]));
+
+    expect(result).toMatchObject({ status: "needs_data", focusStep: { id: selection.id } });
+    expect(result.rankedGaps).toMatchObject([{
+      kind: "passive_tree",
+      status: "needs_data",
+      missingRequirements: [{ key: "target_passive_spec_selection" }],
+      reason: expect.stringContaining("Mark the intended target passive spec active"),
+    }]);
+  });
+
   it("surfaces saved target PoB item differences as ordered review observations without ranking them", () => {
     const later = equipmentDifferenceStep("comparison-later", 4);
     const targetOnly = equipmentDifferenceStep("comparison-target-only", 3, {
@@ -322,7 +448,7 @@ describe("build-aware route diagnosis", () => {
     });
   });
 
-  it("ranks only confirmed ACTIVE activity gaps by route availability and preserves guide order within each group", () => {
+  it("ranks confirmed ACTIVE activity gaps by reviewed role, route status, and guide order", () => {
     const profile: ReadinessProfileAssessment = {
       id: "ranked-profile",
       title: "Red maps",

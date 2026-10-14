@@ -64,7 +64,10 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
     status: "needs_data",
     step: { ...sampleStep, id: "base-gap", goalId: "target-base", title: "Confirm the base gap" },
     routeOptions: [],
-    missingRequirements: [{ category: "personal", key: "stash", description: "Import a complete stash snapshot to confirm whether this base is still missing." }],
+    missingRequirements: [
+      { category: "personal", key: "stash", description: "Import a complete stash snapshot to confirm whether this base is still missing." },
+      { category: "curated", key: "guide", description: "Import a reviewed route pack to see a cited acquisition or craft action for this exact base." },
+    ],
     reason: "Supplied character or guide data is needed before this goal can be treated as an actionable gap.",
   },
   {
@@ -279,6 +282,97 @@ export const ActionReady: Story = {
 export const RankedBuildGaps: Story = {
   args: {
     diagnosis: { ...actionable, rankedGaps },
+  },
+};
+
+const passiveTreeReviewStep = {
+  ...sampleStep,
+  id: "passive-tree:spec-2",
+  kind: "passive_tree" as const,
+  status: "ready" as const,
+  title: "Target PoB spec: Level 90 Mapping",
+  action: "Review the selected target tree against the saved ACTIVE spec.",
+  passiveTree: {
+    specId: 2,
+    specName: "Level 90 Mapping",
+    isSelectedTargetSpec: true,
+    selectionBasis: "marked_active" as const,
+    treeVersion: "3_29",
+    targetNodeCount: 112,
+    comparison: "compared" as const,
+    baselineSpecName: "Current Mapping",
+    baselineTreeVersion: "3_29",
+    addedNodeIds: [201, 202, 203],
+    removedNodeIds: [117],
+    allocationOrderStatus: "unavailable" as const,
+    allocationOrderNote: "Import local tree links to see a topology-based traversal.",
+  },
+};
+
+export const PassiveTreeDifference: Story = {
+  args: {
+    diagnosis: {
+      ...actionable,
+      focusStep: passiveTreeReviewStep,
+      rankedGaps: [{
+        id: passiveTreeReviewStep.id,
+        kind: "passive_tree",
+        title: "Target PoB spec: Level 90 Mapping",
+        status: "actionable",
+        step: passiveTreeReviewStep,
+        routeOptions: [passiveTreeReviewStep],
+        missingRequirements: [],
+        reason: "Compared with saved ACTIVE PoB: 3 target-only node IDs; 1 ACTIVE-only node ID. This target spec is marked active in PoB. Review the saved-tree difference in Path of Building; this is not a node-value rating or optimized path.",
+      }],
+    },
+  },
+};
+
+export const AmbiguousTargetPassiveSpec: Story = {
+  args: {
+    diagnosis: {
+      ...actionable,
+      status: "needs_data",
+      focusStep: {
+        ...sampleStep,
+        id: "passive-tree:target-spec-selection",
+        kind: "passive_tree",
+        status: "needs_personal_data",
+        title: "Select the target passive-tree spec",
+        action: "The target PoB contains multiple saved specs without one active selection.",
+        requiredData: [{
+          category: "personal",
+          key: "target_passive_spec_selection",
+          description: "Mark the intended target passive spec active in Path of Building, then reimport the target build.",
+        }],
+      },
+      rankedGaps: [{
+        id: "passive-tree:target-spec-selection",
+        kind: "passive_tree",
+        title: "Select the target passive-tree spec",
+        status: "needs_data",
+        step: {
+          ...sampleStep,
+          id: "passive-tree:target-spec-selection",
+          kind: "passive_tree",
+          status: "needs_personal_data",
+          title: "Select the target passive-tree spec",
+          action: "The target PoB contains multiple saved specs without one active selection.",
+          requiredData: [{
+            category: "personal",
+            key: "target_passive_spec_selection",
+            description: "Mark the intended target passive spec active in Path of Building, then reimport the target build.",
+          }],
+        },
+        routeOptions: [],
+        missingRequirements: [{
+          category: "personal",
+          key: "target_passive_spec_selection",
+          description: "Mark the intended target passive spec active in Path of Building, then reimport the target build.",
+        }],
+        reason: "A passive-tree comparison is not available yet. Mark the intended target passive spec active in Path of Building, then reimport the target build.",
+      }],
+    },
   },
 };
 

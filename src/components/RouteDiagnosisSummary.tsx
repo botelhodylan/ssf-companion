@@ -1,5 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import type { RouteDiagnosis, RouteDiagnosisStatus } from "../core/route-diagnosis";
+import type { RouteDataRequirement } from "../core/progression-route";
 import { POE1_READINESS_GUIDANCE_ROLE_LABELS } from "../core/poe1-route-pack";
 
 interface RouteDiagnosisSummaryProps {
@@ -8,7 +9,7 @@ interface RouteDiagnosisSummaryProps {
 }
 
 const HEADING_BY_STATUS: Record<RouteDiagnosisStatus, string> = {
-  actionable: "Next route step",
+  actionable: "Current route focus",
   needs_data: "What this route needs",
   uncovered: "Guide coverage needed",
   caught_up: "No open route steps",
@@ -24,7 +25,7 @@ export const ROUTE_DIAGNOSIS_STATUS_LABELS: Record<RouteDiagnosisStatus, string>
 };
 
 const REASON_LABEL: Record<RouteDiagnosisStatus, string> = {
-  actionable: "Why this is next",
+  actionable: "Why this route is focused",
   needs_data: "Why it needs input",
   uncovered: "Why no action is cited",
   caught_up: "Route status",
@@ -44,16 +45,13 @@ const TARGET_SKILL_ROLE_LABEL = {
   unknown: "PoB role unavailable",
 } as const;
 
-const SKILL_GAP_KIND_LABEL = {
+const RANKED_GAP_KIND_LABEL = {
   target_skill: "Target gem route",
   skill_progression: "Gem progression data",
+  passive_tree: "Passive tree review",
 } as const;
 
-const ACTIVITY_GAP_STATUS_LABEL = {
-  actionable: "Cited route ready",
-  needs_data: "Route needs input",
-  uncovered: "No cited route",
-} as const;
+const ACTIVITY_GAP_STATUS_LABEL = GAP_STATUS_LABEL;
 
 const READINESS_STATUS_LABEL = {
   matches: "Meets guide check",
@@ -63,6 +61,39 @@ const READINESS_STATUS_LABEL = {
 } as const;
 
 const INITIAL_GAP_COUNT = 3;
+
+export const EVIDENCE_COMPLETENESS_LABEL = {
+  high: "well supported",
+  medium: "partial",
+  low: "limited",
+} as const;
+
+function MissingRequirements({
+  requirements,
+  className,
+}: {
+  requirements: readonly RouteDataRequirement[];
+  className: string;
+}) {
+  if (requirements.length === 0) return null;
+
+  return (
+    <div className={className}>
+      <strong>Still needed</strong>
+      <span>{requirements[0]!.description}</span>
+      {requirements.length > 1 && (
+        <details className="route-diagnosis-missing-details">
+          <summary>Show all {requirements.length} inputs</summary>
+          <ul>
+            {requirements.map((requirement, index) => (
+              <li key={`${requirement.category}:${requirement.key}:${index}`}>{requirement.description}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
 
 function RankedBuildGapRow({
   gap,
@@ -78,20 +109,18 @@ function RankedBuildGapRow({
   onOpenStep: (stepId: string) => void;
 }) {
   const hasSeparateFocus = gap.step.id !== focusedStepId;
-  const firstMissing = gap.missingRequirements[0];
-
   return (
     <li className={`route-diagnosis-gap route-diagnosis-gap-${gap.status}`}>
       <div className="route-diagnosis-gap-copy">
         <div className="route-diagnosis-gap-heading">
-          <span className="route-diagnosis-gap-rank" aria-label={`Rank ${rank}`}>{rank}</span>
+          <span className="route-diagnosis-gap-rank">Position {rank}</span>
           <strong>{gap.title}</strong>
           {gap.step.targetQuantity !== undefined && gap.step.targetQuantity > 1 && (
             <span className="route-diagnosis-copy-count">{gap.step.targetQuantity} target copies</span>
           )}
           {gap.kind === "item_goal" ? (
             <span className="route-diagnosis-goal-priority">
-              {gap.priority === undefined ? "Priority unavailable" : `Priority ${gap.priority}/5`}
+              {gap.priority === undefined ? "Your goal priority: unavailable" : `Your goal priority: ${gap.priority}/5`}
             </span>
           ) : (
             <>
@@ -100,14 +129,16 @@ function RankedBuildGapRow({
                   {TARGET_SKILL_ROLE_LABEL[gap.targetSkillRole]}
                 </span>
               )}
-              <span className="route-diagnosis-gap-kind">{SKILL_GAP_KIND_LABEL[gap.kind]}</span>
+              <span className="route-diagnosis-gap-kind">{RANKED_GAP_KIND_LABEL[gap.kind]}</span>
             </>
           )}
           <span className={`route-diagnosis-gap-state route-diagnosis-gap-state-${gap.status}`}>
             {GAP_STATUS_LABEL[gap.status]}
           </span>
         </div>
-        <span className="route-diagnosis-gap-step-title">{gap.step.title}</span>
+        {gap.kind !== "passive_tree" && (
+          <span className="route-diagnosis-gap-step-title">{gap.step.title}</span>
+        )}
         <p className="route-diagnosis-gap-reason">{gap.reason}</p>
         {targetItemDifferences.map((difference) => (
           <div className="route-diagnosis-item-difference-inline" key={difference.id}>
@@ -144,15 +175,7 @@ function RankedBuildGapRow({
         {gap.status === "needs_data" && gap.routeOptions.length === 1 && (
           <p className="route-diagnosis-gap-options">One supported option remains available to review while you check the missing input.</p>
         )}
-        {firstMissing && (
-          <p className="route-diagnosis-gap-missing">
-            <strong>Still needed</strong>
-            <span>{firstMissing.description}</span>
-            {gap.missingRequirements.length > 1 && (
-              <span>+{gap.missingRequirements.length - 1} more inputs</span>
-            )}
-          </p>
-        )}
+        <MissingRequirements requirements={gap.missingRequirements} className="route-diagnosis-gap-missing" />
       </div>
       {hasSeparateFocus && (
         <button
@@ -180,14 +203,13 @@ function RankedActivityGapRow({
   onOpenStep: (stepId: string) => void;
 }) {
   const routeOptions = gap.routeOptions.filter((step) => step.id !== focusedStepId);
-  const firstMissing = gap.missingRequirements[0];
   const target = gap.check.targetComparison;
 
   return (
     <li className={`route-diagnosis-gap route-diagnosis-gap-${gap.status} route-diagnosis-activity-gap`}>
       <div className="route-diagnosis-gap-copy">
         <div className="route-diagnosis-gap-heading">
-          <span className="route-diagnosis-gap-rank" aria-label={`Rank ${rank}`}>{rank}</span>
+          <span className="route-diagnosis-gap-rank">Position {rank}</span>
           <strong>{gap.check.label}</strong>
           {gap.check.guidanceRole && (
             <span className="route-diagnosis-guidance-role">
@@ -215,15 +237,7 @@ function RankedActivityGapRow({
             {gap.routeOptions.length} exact guide-linked route options are listed; the order does not compare efficiency.
           </p>
         )}
-        {firstMissing && (
-          <p className="route-diagnosis-gap-missing">
-            <strong>Still needed</strong>
-            <span>{firstMissing.description}</span>
-            {gap.missingRequirements.length > 1 && (
-              <span>+{gap.missingRequirements.length - 1} more inputs</span>
-            )}
-          </p>
-        )}
+        <MissingRequirements requirements={gap.missingRequirements} className="route-diagnosis-gap-missing" />
       </div>
       {routeOptions.length > 0 && (
         <div className="route-diagnosis-activity-actions">
@@ -232,10 +246,9 @@ function RankedActivityGapRow({
               className="button button-quiet route-diagnosis-gap-open"
               type="button"
               key={step.id}
-              aria-label={`Open route step: ${step.title}`}
               onClick={() => onOpenStep(step.id)}
             >
-              Open route step <ArrowRight size={14} aria-hidden="true" />
+              Open: {step.title} <ArrowRight size={14} aria-hidden="true" />
             </button>
           ))}
           {gap.routeOptions.some((step) => step.id === focusedStepId) && (
@@ -276,27 +289,24 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
     >
       <div className="route-diagnosis-copy">
         <h2 id="route-diagnosis-heading">{HEADING_BY_STATUS[diagnosis.status]}</h2>
+        {(diagnosis.rankedGaps.length > 0 || diagnosis.rankedActivityGaps.length > 0) && (
+          <p className="route-diagnosis-focus-context">
+            The gap lists below are ordered separately from this route focus.
+          </p>
+        )}
         {diagnosis.focusStep && <strong className="route-diagnosis-step-title">{diagnosis.focusStep.title}</strong>}
         {diagnosis.status === "actionable" && diagnosis.focusStep && (
           <p className="route-diagnosis-action">{diagnosis.focusStep.action}</p>
         )}
-        {diagnosis.missingRequirements.length > 0 && (
-          <p className="route-diagnosis-requirements">
-            <strong>Still needed</strong>
-            <span>{diagnosis.missingRequirements[0]!.description}</span>
-            {diagnosis.missingRequirements.length > 1 && (
-              <span className="route-diagnosis-more-requirements">+{diagnosis.missingRequirements.length - 1} more</span>
-            )}
-          </p>
-        )}
+        <MissingRequirements requirements={diagnosis.missingRequirements} className="route-diagnosis-requirements" />
         <p className="route-diagnosis-reason"><strong>{REASON_LABEL[diagnosis.status]}:</strong> {diagnosis.reason}</p>
         {focusStep && (
           <p className="route-diagnosis-evidence">
-            Route confidence: {focusStep.confidence}
+            Evidence completeness: {EVIDENCE_COMPLETENESS_LABEL[focusStep.confidence]}
             {guideEvidence && (
               <span>
-                {` · Guide source: ${guideEvidence.title ?? "Loaded route pack"}`}
-                {declaredPatch ? ` · declared PoE patch ${declaredPatch}` : ` · pack ${guideEvidence.version}`}
+                {` · Guide: ${guideEvidence.title ?? "Loaded route pack"}`}
+                {declaredPatch ? ` · pack patch ${declaredPatch}` : ` · ${guideEvidence.version}`}
               </span>
             )}
             {modifierEvidence && (
@@ -312,7 +322,12 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
           {ROUTE_DIAGNOSIS_STATUS_LABELS[diagnosis.status]}
         </span>
         {diagnosis.focusStep && (
-          <button className="button button-primary route-diagnosis-open" type="button" onClick={() => onOpenStep(diagnosis.focusStep!.id)}>
+          <button
+            className="button button-primary route-diagnosis-open"
+            type="button"
+            aria-label={`Open route step: ${diagnosis.focusStep.title}`}
+            onClick={() => onOpenStep(diagnosis.focusStep!.id)}
+          >
             Open route step <ArrowRight size={14} aria-hidden="true" />
           </button>
         )}
@@ -321,7 +336,7 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
         <div className="route-diagnosis-ranked" aria-labelledby="route-diagnosis-activity-heading">
           <div className="route-diagnosis-ranked-heading">
             <h3 id="route-diagnosis-activity-heading">Ranked activity gaps</h3>
-            <p>Source-reviewed guide roles set significance: target gates, build requirements, comfort support, then references. Within each role, ready cited routes come first. Unclassified checks follow those groups by route availability and guide order; target PoB results do not affect this list.</p>
+            <p>Guide-role order: target gate → build requirement → comfort support → reference. Within each role, ready routes precede routes needing input or lacking a cited action; guide order breaks ties. Unclassified checks follow by route availability. Target PoB data does not affect this list or measure build impact.</p>
           </div>
           <ol className="route-diagnosis-gap-list">
             {visibleActivityGaps.map((gap, index) => (
@@ -355,8 +370,8 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
       {diagnosis.rankedGaps.length > 0 && (
         <div className="route-diagnosis-ranked" aria-labelledby="route-diagnosis-ranked-heading">
           <div className="route-diagnosis-ranked-heading">
-            <h3 id="route-diagnosis-ranked-heading">Ranked open build gaps</h3>
-            <p>Ready cited routes come first. Item-goal ties follow your saved priorities; target-gem routes stay conditional on ownership. Within equally ranked gem gaps, the selected main skill appears before its supports, then other configured gems. These labels reflect PoB structure, not build impact.</p>
+            <h3 id="route-diagnosis-ranked-heading">Open route gaps</h3>
+            <p>Supported actions come first, then data needs and uncovered gaps. Item goals use saved priority; gem ties use PoB role. This order does not score build impact.</p>
           </div>
           <ol className="route-diagnosis-gap-list">
             {visibleGaps.map((gap, index) => (
@@ -374,7 +389,7 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
           </ol>
           {additionalGaps.length > 0 && (
             <details className="route-diagnosis-more-gaps">
-              <summary>Show {additionalGaps.length} more ranked {additionalGaps.length === 1 ? "gap" : "gaps"}</summary>
+              <summary>Show {additionalGaps.length} more route {additionalGaps.length === 1 ? "gap" : "gaps"}</summary>
               <ol className="route-diagnosis-gap-list" start={INITIAL_GAP_COUNT + 1}>
                 {additionalGaps.map((gap, index) => (
                   <RankedBuildGapRow

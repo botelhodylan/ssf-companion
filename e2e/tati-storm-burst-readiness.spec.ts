@@ -55,7 +55,7 @@ test("uses the selected 3.29 Storm Burst Totem guide for activity-specific route
   await expect(currentLevel).toBeVisible();
   await page.getByLabel("Current stage").selectOption("campaign");
   await currentLevel.fill("31");
-  const nextCheckpoint = page.getByRole("button", { name: /Next checkpoint.*Around level 32/ });
+  const nextCheckpoint = page.locator(".route-step-list").getByRole("button", { name: /Next checkpoint.*Around level 32/ });
   await expect(nextCheckpoint).toBeVisible();
   await nextCheckpoint.click();
   const actionDetails = page.getByRole("complementary", { name: "Selected route step details" });

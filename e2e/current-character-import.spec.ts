@@ -147,7 +147,7 @@ test("imports a PoB into a league character and opens its progression route", as
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   await expect(routeContext).toContainText("League stash: partial.");
   await expect(page.getByRole("button", { name: /Gear target covered: The Taming/ })).toBeVisible();
-  const passiveStep = page.getByRole("button", { name: /PoB tree spec: Atlas/ });
+  const passiveStep = page.locator(".route-step-list").getByRole("button", { name: /Target PoB spec: Atlas/ });
   await expect(passiveStep).toBeVisible();
   await passiveStep.click();
   const inspector = page.getByRole("complementary", { name: "Selected route step details" });
@@ -172,12 +172,24 @@ test("imports a PoB into a league character and opens its progression route", as
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const diagnosis = page.locator(".route-diagnosis-summary");
+  await expect(diagnosis).toContainText("The gap lists below are ordered separately from this route focus.");
   const ringDiagnosisGap = diagnosis.locator(".route-diagnosis-gap").filter({ hasText: "Two-Stone Ring" }).first();
   const targetItemDifference = ringDiagnosisGap.locator(".route-diagnosis-item-difference-inline");
   await expect(targetItemDifference).toContainText("Saved PoB item difference");
   await expect(targetItemDifference).toContainText("Review only");
   await expect(targetItemDifference).toContainText("Target only: +41% to Fire Resistance");
   await expect(targetItemDifference).toContainText("ACTIVE: +74 to maximum Life → target: +92 to maximum Life");
+  const passiveTreeGap = diagnosis.locator(".route-diagnosis-gap").filter({ hasText: "Passive tree review" }).first();
+  await expect(passiveTreeGap).toContainText("Target PoB spec: Atlas");
+  await expect(passiveTreeGap).toContainText("11 target-only node IDs; 0 ACTIVE-only node IDs");
+  await expect(passiveTreeGap).toContainText("This target spec is marked active in PoB");
+  await expect(passiveTreeGap).toContainText("not a node-value rating or optimized path");
+  await diagnosis.getByRole("button", { name: /Open route step: / }).click();
+  await expect(inspector).toContainText("Imported Path of Building tree");
+  const exactTreeDifferences = inspector.locator("details.passive-node-id-list");
+  await exactTreeDifferences.locator("summary").click();
+  await expect(exactTreeDifferences).toContainText("Added in target");
+  await expect(exactTreeDifferences).toContainText("103, 104, 105");
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await targetItemDifference.scrollIntoViewIfNeeded();
@@ -185,7 +197,7 @@ test("imports a PoB into a league character and opens its progression route", as
   await page.setViewportSize({ width: 1440, height: 960 });
   await targetItemDifference.getByRole("button", { name: "Open item comparison for Ring 1" }).click();
   await expect(inspector.getByRole("region", { name: "Imported item detail line comparison" })).toBeVisible();
-  const gearDifferenceStep = page.getByRole("button", { name: /Review gear difference: Ring 1/ });
+  const gearDifferenceStep = page.locator(".route-step-list").getByRole("button", { name: /Review gear difference: Ring 1/ });
   await expect(gearDifferenceStep).toBeVisible();
   await gearDifferenceStep.click();
   const modifierLineComparison = inspector.getByRole("region", { name: "Imported item detail line comparison" });
@@ -325,12 +337,12 @@ test("imports a PoB into a league character and opens its progression route", as
   const baseTagSourceLinks = modifierLineComparison.getByRole("list", { name: "Base-tag sources and reuse status" }).getByRole("button", { name: "Synthetic modifier source" });
   await expect(modifierSourceLinks).toHaveCount(4);
   await expect(baseTagSourceLinks).toHaveCount(4);
-  const estimateStep = page.getByRole("button", { name: /Review Exalted estimate: Ring 1/ });
+  const estimateStep = page.locator(".route-step-list").getByRole("button", { name: /Review Exalted estimate: Ring 1/ });
   await expect(estimateStep).toBeVisible();
   const ringGoalGap = page.locator(".route-diagnosis-gap").filter({ hasText: "Two-Stone Ring" });
   await expect(ringGoalGap).toContainText("Review Exalted estimate: Ring 1");
   await expect(ringGoalGap).toContainText("One supported option remains available to review");
-  await expect(page.getByRole("region", { name: "Next route step" })).toContainText("Local modifier snapshot synthetic-reference-329 · PoE 3.29");
+  await expect(page.getByRole("region", { name: "Current route focus" })).toContainText("Local modifier snapshot synthetic-reference-329 · PoE 3.29");
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   expect(await modifierLineComparison.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(
@@ -353,11 +365,11 @@ test("imports a PoB into a league character and opens its progression route", as
   });
   await expect(page.getByRole("region", { name: "Local passive tree data" }).getByRole("status"))
     .toContainText("tree 3_26");
-  const targetPassiveStep = page.getByRole("button", { name: /PoB tree spec: Level 90 - Atlas/ });
+  const targetPassiveStep = page.locator(".route-step-list").getByRole("button", { name: /PoB tree spec: Level 90 - Atlas/ });
   await targetPassiveStep.click();
   const specLevelInput = inspector.getByLabel("Use this tree at level");
   await specLevelInput.fill("85");
-  const assignedCheckpoint = page.getByRole("button", { name: /Next checkpoint: PoB tree · Level 90 - Atlas/ });
+  const assignedCheckpoint = page.locator(".route-step-list").getByRole("button", { name: /Next checkpoint: PoB tree · Level 90 - Atlas/ });
   await expect(assignedCheckpoint).toBeVisible();
   await assignedCheckpoint.click();
   await expect(inspector).toContainText("You assigned this level to an imported PoB tree");
@@ -373,7 +385,7 @@ test("imports a PoB into a league character and opens its progression route", as
   });
   await expect(page.getByRole("region", { name: "Path of Exile 1 route guide data" }).getByRole("status"))
     .toContainText("Synthetic Winter Orb route · PoE 3.29.3b · 1 progression path · 2 checkpoints · 0 activity profiles · 0 coverage claims · 0 Atlas strategies · 0 acquisition routes · 0 craft plans · 0 mechanic playbooks · 1 source");
-  const nextCheckpoint = page.getByRole("button", { name: /Next checkpoint: Atlas milestone/ });
+  const nextCheckpoint = page.locator(".route-step-list").getByRole("button", { name: /Next checkpoint: Atlas milestone/ });
   await expect(nextCheckpoint).toBeVisible();
   await nextCheckpoint.click();
   await expect(inspector).toContainText("Level 90 · Synthetic Winter Orb progression");

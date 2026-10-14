@@ -8,7 +8,7 @@ export type RouteDiagnosisStatus = "actionable" | "needs_data" | "uncovered" | "
 
 export type RankedRouteGapStatus = "actionable" | "needs_data" | "uncovered";
 
-export type RankedRouteGapKind = "item_goal" | "target_skill" | "skill_progression";
+export type RankedRouteGapKind = "item_goal" | "target_skill" | "skill_progression" | "passive_tree";
 export type RankedTargetSkillRole = "main_skill" | "main_support" | "other_skill" | "unknown";
 
 export interface RankedRouteGap {
@@ -20,7 +20,7 @@ export interface RankedRouteGap {
   /** Position in the selected target PoB, not a damage or build-value score. */
   readonly targetSkillRole?: RankedTargetSkillRole;
   readonly status: RankedRouteGapStatus;
-  /** First step to open for this goal; same-goal route options remain grouped below. */
+  /** Step to open for this comparison or goal; same-goal route options remain grouped below. */
   readonly step: ProgressionRouteStep;
   readonly routeOptions: readonly ProgressionRouteStep[];
   readonly missingRequirements: readonly RouteDataRequirement[];
@@ -51,9 +51,9 @@ export interface TargetItemDifference {
 export interface RouteDiagnosis {
   readonly status: RouteDiagnosisStatus;
   readonly focusStep?: ProgressionRouteStep;
-  /** Open item/gem gaps ordered by route availability, player item-goal priority, then PoB gem position. */
+  /** Open build gaps ordered by evidence status, saved goal priority, PoB role, and stable route order. */
   readonly rankedGaps: readonly RankedRouteGap[];
-  /** Selected-profile gaps confirmed below by the saved ACTIVE setup, ordered by reviewed role then route availability. */
+  /** Selected-profile gaps confirmed below by saved ACTIVE data, ordered by guide role, route status, and guide order. */
   readonly rankedActivityGaps: readonly RankedActivityGap[];
   /** Target-PoB observations linked to a matching goal row when possible; never ranked as upgrades. */
   readonly targetItemDifferences: readonly TargetItemDifference[];
@@ -136,8 +136,18 @@ export function diagnoseProgressionRoute(
     && step.status === "ready"
     && step.equipmentComparison?.modifierReferenceResolution?.exaltedTargetModifierEstimate?.status === "estimated"
     && step.evidence.some((evidence) => evidence.source === "modifier_reference");
+  const isUnselectedTargetPassiveSpec = (step: ProgressionRouteStep) =>
+    step.kind === "passive_tree"
+    && step.passiveTree !== undefined
+    && !step.passiveTree.isSelectedTargetSpec;
+  const isPassiveTreeReview = (step: ProgressionRouteStep) =>
+    step.kind === "passive_tree"
+    && step.passiveTree?.isSelectedTargetSpec === true
+    && step.status === "ready"
+    && step.passiveTree?.comparison === "compared"
+    && ((step.passiveTree.addedNodeIds?.length ?? 0) > 0 || (step.passiveTree.removedNodeIds?.length ?? 0) > 0);
   const isSupportedAction = (step: ProgressionRouteStep) =>
-    isCitedAction(step) || isCalculatedModifierCraftOption(step);
+    isCitedAction(step) || isCalculatedModifierCraftOption(step) || isPassiveTreeReview(step);
   const compareByGoalPriority = (left: ProgressionRouteStep, right: ProgressionRouteStep) =>
     (priorityByGoalId.get(right.goalId ?? "") ?? 0) - (priorityByGoalId.get(left.goalId ?? "") ?? 0)
     || left.order - right.order
@@ -428,9 +438,44 @@ export function diagnoseProgressionRoute(
       };
     });
   });
-  const rankedGaps = [...rankedGoalGaps, ...rankedSkillRouteGaps, ...rankedSkillDataGaps].sort((left, right) => {
+  const rankedPassiveTreeGaps: RankedRouteGap[] = route.steps.flatMap((step): RankedRouteGap[] => {
+    if (step.kind !== "passive_tree"
+      || isUnselectedTargetPassiveSpec(step)
+      || step.status === "complete"
+      || step.status === "already_aligned") return [];
+    const passiveTree = step.passiveTree;
+    const addedNodeCount = passiveTree?.addedNodeIds?.length ?? 0;
+    const removedNodeCount = passiveTree?.removedNodeIds?.length ?? 0;
+    const hasDifference = addedNodeCount > 0 || removedNodeCount > 0;
+    if (passiveTree?.comparison === "compared" && !hasDifference) return [];
+
+    const missingRequirements = step.requiredData.filter((requirement) => requirement.key !== "poe1_passive_tree_order_data");
+    const status: RankedRouteGap["status"] = passiveTree?.comparison === "compared" && hasDifference
+      ? "actionable"
+      : "needs_data";
+    const title = passiveTree?.specName
+      ? `Target PoB spec: ${passiveTree.specName}`
+      : step.title;
+    return [{
+      id: step.id,
+      kind: "passive_tree",
+      title,
+      status,
+      step,
+      routeOptions: status === "actionable" ? [step] : [],
+      missingRequirements,
+      reason: status === "actionable"
+        ? `Compared with saved ACTIVE PoB: ${addedNodeCount} target-only node ${addedNodeCount === 1 ? "ID" : "IDs"}; ${removedNodeCount} ACTIVE-only node ${removedNodeCount === 1 ? "ID" : "IDs"}. ${passiveTree?.selectionBasis === "marked_active"
+          ? "This target spec is marked active in PoB."
+          : passiveTree?.selectionBasis === "only_spec"
+            ? "This is the only target PoB spec."
+            : "This is the selected target PoB spec."} Review the saved-tree difference in Path of Building; this is not a node-value rating or optimized path.`
+        : `A passive-tree comparison is not available yet. ${missingRequirements[0]?.description ?? "Select one intended target spec and provide comparable ACTIVE tree data."}`,
+    }];
+  });
+  const rankedGaps = [...rankedGoalGaps, ...rankedSkillRouteGaps, ...rankedSkillDataGaps, ...rankedPassiveTreeGaps].sort((left, right) => {
     const statusOrder: Record<RankedRouteGapStatus, number> = { actionable: 0, needs_data: 1, uncovered: 2 };
-    const gapKindOrder: Record<RankedRouteGapKind, number> = { item_goal: 0, target_skill: 1, skill_progression: 1 };
+    const gapKindOrder: Record<RankedRouteGapKind, number> = { item_goal: 0, target_skill: 1, skill_progression: 1, passive_tree: 1 };
     return statusOrder[left.status] - statusOrder[right.status]
       || (right.priority ?? 0) - (left.priority ?? 0)
       || gapKindOrder[left.kind] - gapKindOrder[right.kind]
@@ -570,6 +615,11 @@ export function diagnoseProgressionRoute(
     let reason: string;
     if (isNextGuideCheckpoint(focusAction)) {
       reason = "Ranked first because it is the next level checkpoint in the matching guide, ahead of item goals.";
+    } else if (isPassiveTreeReview(focusAction)) {
+      const tree = focusAction.passiveTree!;
+      const addedCount = tree.addedNodeIds?.length ?? 0;
+      const removedCount = tree.removedNodeIds?.length ?? 0;
+      reason = `The selected target PoB tree differs from the saved ACTIVE tree by ${addedCount} target node ${addedCount === 1 ? "ID" : "IDs"} and ${removedCount} omitted ACTIVE node ${removedCount === 1 ? "ID" : "IDs"}. Review the saved specs in Path of Building; this is not an upgrade score or optimized passive path.`;
     } else if (isCalculatedModifierCraftOption(focusAction)) {
       const goal = goalById.get(focusAction.goalId ?? "");
       const goalLabel = goal?.match.itemNames?.[0]
@@ -604,7 +654,11 @@ export function diagnoseProgressionRoute(
     };
   }
 
-  const progressionSteps = route.steps.filter((step) => step.kind !== "loot_filter_priority" && !isDirectReadinessAction(step));
+  const progressionSteps = route.steps.filter((step) =>
+    step.kind !== "loot_filter_priority"
+    && !isDirectReadinessAction(step)
+    && !isUnselectedTargetPassiveSpec(step),
+  );
   if (!progressionSteps.length) {
     return {
       status: "empty",
