@@ -1,0 +1,271 @@
+{
+  "schemaVersion": 1,
+  "game": "poe1",
+  "id": "tati-storm-burst-hierophant-3.29-partial",
+  "name": "Tatiantel2 Storm Burst of Repulsion Hierophant 3.29 (partial)",
+  "contentVersion": "3.29",
+  "sources": [
+    {
+      "id": "tati-storm-burst-3.29-pob",
+      "title": "Tatiantel2 Storm Burst of Repulsion Hierophant PoB notes (3.29)",
+      "url": "https://pobb.in/son91CEwjQ9O",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "tati-storm-burst-3.29-full-guide",
+      "title": "Storm Burst (of Repulsion) Totems Full Guide — Leveling and Endgame (3.29)",
+      "url": "https://www.youtube.com/watch?v=IQlMZ5ddGp0",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "tati-storm-burst-3.29-atlas-update",
+      "title": "Storm Burst of Repulsion Totems Update — Gear Crafts, Atlas Tree, Voidstone Bosses (3.29)",
+      "url": "https://www.youtube.com/watch?v=rgL0dPJj6Iw",
+      "checkedOn": "2026-10-14"
+    }
+  ],
+  "acquisitionRoutes": [],
+  "craftPlans": [],
+  "mechanicPlans": [],
+  "progressionPlans": [
+    {
+      "id": "tati-storm-burst-of-repulsion-hierophant",
+      "name": "Tatiantel2 Storm Burst Totem Hierophant · 3.29 route (partial)",
+      "match": {
+        "className": "Templar",
+        "ascendancy": "Hierophant",
+        "mainSkillName": "Storm Burst of Repulsion"
+      },
+      "checkpoints": [
+        {
+          "id": "switch-to-storm-burst-totems",
+          "level": 32,
+          "title": "Around level 32 · switch to Storm Burst Totems",
+          "objective": "Move from the campaign leveling setup to the guide's Storm Burst Totem setup after the first Labyrinth.",
+          "steps": [
+            "The creator's PoB levels with Holy Flame Totem and Flame Wall, adds Wave of Conviction Mines around level 16, and switches to Storm Burst Totems at about level 32 after the first Labyrinth.",
+            "Keep Storm Burst and Spell Totem Support near the character's level. The guide suggests leveling them in weapon swap while continuing with Holy Flame Totems if they fall behind.",
+            "These are the creator's approximate checkpoints; this pack does not supply the full early-act gem, passive, or gear sequence."
+          ],
+          "sourceIds": ["tati-storm-burst-3.29-pob"]
+        },
+        {
+          "id": "mind-over-matter-after-second-lab",
+          "level": 57,
+          "title": "Around level 57 · add Mind over Matter",
+          "objective": "Follow the guide's second-Labyrinth transition into its Mind over Matter setup.",
+          "steps": [
+            "The creator places the Mind over Matter switch around level 57, after the second Labyrinth, and explains that it adds a mana-based defensive layer and supports the build's mana recovery plan.",
+            "Use the linked PoB's named level/loadout variants to review the associated tree and skill setup; this checkpoint does not copy or validate passive allocations."
+          ],
+          "sourceIds": ["tati-storm-burst-3.29-pob"]
+        },
+        {
+          "id": "storm-burst-of-repulsion-after-campaign",
+          "level": 68,
+          "title": "Around level 68 · pursue Storm Burst of Repulsion",
+          "objective": "Review the creator's end-of-campaign Divine Font plan for the Transfigured gem.",
+          "steps": [
+            "The guide continues with Wave of Conviction Mines until its Storm Burst of Repulsion setup is available, around level 68.",
+            "The creator recommends checking the Merciless Labyrinth Divine Font for the Transfigured gem. The guide says the gem-transform option may take multiple Labyrinth runs; it does not estimate the number of runs or chance.",
+            "The guide suggests using those Labyrinth visits to improve Storm Burst quality while pursuing the Transfigured version."
+          ],
+          "sourceIds": ["tati-storm-burst-3.29-pob"]
+        }
+      ],
+      "coverage": [
+        {
+          "id": "campaign-skill-transitions",
+          "domain": "skill_setup",
+          "scope": { "stages": ["campaign"] },
+          "support": "in_app_steps",
+          "summary": "Three creator-authored skill and defensive transitions are recorded at approximate levels 32, 57, and 68; the rest of the campaign skill sequence and passive timing remain uncovered.",
+          "sourceIds": ["tati-storm-burst-3.29-pob"]
+        },
+        {
+          "id": "campaign-leveling-reference",
+          "domain": "leveling",
+          "scope": { "stages": ["campaign"] },
+          "support": "source_reference",
+          "summary": "The PoB has additional level and skill variants, but this pack does not transcribe the full act-by-act route or passive tree sequence.",
+          "sourceIds": ["tati-storm-burst-3.29-pob", "tati-storm-burst-3.29-full-guide"]
+        },
+        {
+          "id": "early-map-and-ssf-gear-reference",
+          "domain": "gear",
+          "scope": { "stages": ["early_mapping", "atlas", "endgame"] },
+          "support": "source_reference",
+          "summary": "The creator PoB separates Early Maps, Medium / SSF, and Min-Max loadouts; exact item acquisition and crafting routes have not yet been structured here.",
+          "sourceIds": ["tati-storm-burst-3.29-pob", "tati-storm-burst-3.29-atlas-update"]
+        },
+        {
+          "id": "atlas-route-reference",
+          "domain": "atlas",
+          "scope": { "stages": ["atlas"] },
+          "support": "source_reference",
+          "summary": "The creator has a separate 3.29 Atlas update video; its tree, farm loop, map supply, and stop conditions are not transcribed into this pack.",
+          "sourceIds": ["tati-storm-burst-3.29-atlas-update"]
+        },
+        {
+          "id": "endgame-readiness-coverage",
+          "domain": "boss_readiness",
+          "scope": { "stages": ["atlas", "endgame"] },
+          "support": "in_app_steps",
+          "summary": "This pack compares the guide's juiced-T16 spell-suppression reference and links its normal Storm Burst Pinnacle setup; neither check establishes overall activity readiness or a successful encounter.",
+          "sourceIds": ["tati-storm-burst-3.29-pob"]
+        }
+      ],
+      "atlasStrategies": [],
+      "readinessActions": [
+        {
+          "id": "review-medium-ssf-loadout-for-juiced-t16",
+          "type": "setup",
+          "title": "Review the Medium / SSF loadout before juiced T16s",
+          "stage": "atlas",
+          "objective": "Compare the current saved setup with the guide's Medium / SSF loadout and its spell-suppression reference.",
+          "appliesWhen": "The selected T16 profile reports the saved ACTIVE PoB below the guide's 100% spell-suppression reference.",
+          "prerequisites": [
+            "Confirm the selected build is the Tatiantel2 Storm Burst of Repulsion Hierophant variant.",
+            "Treat the ACTIVE PoB as a saved setup, not verified in-game gear."
+          ],
+          "steps": [
+            "Open the creator's PoB and select its Medium / SSF loadout to review the intended gear and passive variant.",
+            "The creator recommends reaching 100% spell-suppression chance before juiced T16 farming; compare the saved ACTIVE setup with that variant before choosing the activity.",
+            "The guide separately allows non-juiced blue T16 maps without full suppression only when the map has no damage modifiers. Review the rolled map in game; SSF Companion does not parse map modifiers.",
+            "No exact suppression farm or craft route is encoded yet, so add reviewed SSF acquisition data before treating a particular item as the correction."
+          ],
+          "stopCondition": "Reassess after the selected saved setup reaches the guide's suppression reference or after choosing a lower-investment map and reviewing its rolls.",
+          "cautions": [
+            "The suppression value is one creator's reference for this setup, not a universal T16 threshold or a complete safety judgment.",
+            "A saved PoB calculation does not verify current character gear or map modifiers."
+          ],
+          "sourceIds": ["tati-storm-burst-3.29-pob"]
+        },
+        {
+          "id": "normal-storm-burst-pinnacle-setup",
+          "type": "setup",
+          "title": "Use normal Storm Burst for the toughest Pinnacle bosses",
+          "stage": "endgame",
+          "objective": "Review the guide's skill variant and totem rhythm for its toughest boss encounters.",
+          "appliesWhen": "Before a tough Pinnacle boss, when the selected setup uses Storm Burst of Repulsion.",
+          "prerequisites": [
+            "Confirm the normal Storm Burst gem and intended boss setup are available in the saved build or in game.",
+            "Review the specific boss encounter and its mechanics separately."
+          ],
+          "steps": [
+            "The creator says normal Storm Burst Totems are more consistent for the toughest Pinnacle bosses; review the guide's normal-gem setup before the encounter.",
+            "With normal Storm Burst, do not repeatedly resummon totems; let them keep damaging while you reposition and dodge.",
+            "Treat this as a source-authored execution option, not a readiness score or a guarantee of a kill."
+          ],
+          "stopCondition": "Stop after reviewing or preparing the normal Storm Burst boss setup; reassess if the guide or selected build variant changes.",
+          "cautions": [
+            "The pack does not assess the player's damage uptime, recovery, boss knowledge, or live gear."
+          ],
+          "sourceIds": ["tati-storm-burst-3.29-pob", "tati-storm-burst-3.29-full-guide"]
+        }
+      ],
+      "readinessProfiles": [
+        {
+          "id": "tati-storm-burst-juiced-t16",
+          "title": "Storm Burst Hierophant · juiced T16 reference",
+          "activity": "t16_farming",
+          "claimType": "guide_requirements",
+          "summary": "The creator recommends 100% spell suppression before juiced T16 farming. The separate blue-map exception still depends on checking rolled damage modifiers in game; neither is an overall safety verdict.",
+          "sourceIds": ["tati-storm-burst-3.29-pob"],
+          "checks": [
+            {
+              "id": "juiced-t16-spell-suppression",
+              "label": "Spell suppression for juiced T16s",
+              "type": "pob_metric_at_least",
+              "metric": "spellSuppressionChance",
+              "minimum": 100,
+              "guidanceRole": "build_requirement",
+              "rationale": "The guide says to reach 100% chance to Suppress Spell Damage before starting juiced T16 farming. This saved-PoB comparison does not establish that the character is safe or ready overall.",
+              "mechanicsStatementId": "mana-and-suppression-variant",
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "tati-storm-burst-of-repulsion-hierophant",
+                  "id": "review-medium-ssf-loadout-for-juiced-t16"
+                }
+              ],
+              "sourceIds": ["tati-storm-burst-3.29-pob"]
+            },
+            {
+              "id": "blue-t16-map-damage-rolls",
+              "label": "Damage modifiers on a non-juiced blue T16",
+              "type": "player_check",
+              "guidanceRole": "build_requirement",
+              "rationale": "The guide's lower-investment exception is a non-juiced blue T16 without map damage modifiers. Review the actual map in game; the app does not read or evaluate map text.",
+              "mechanicsStatementId": "mana-and-suppression-variant",
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "tati-storm-burst-of-repulsion-hierophant",
+                  "id": "review-medium-ssf-loadout-for-juiced-t16"
+                }
+              ],
+              "sourceIds": ["tati-storm-burst-3.29-pob"]
+            }
+          ]
+        },
+        {
+          "id": "tati-storm-burst-pinnacle-setup",
+          "title": "Storm Burst Hierophant · toughest Pinnacle setup",
+          "activity": "pinnacle_boss",
+          "claimType": "guide_requirements",
+          "summary": "The creator prefers the normal Storm Burst skill for the toughest Pinnacle bosses and gives a distinct totem rhythm; the player must review the boss and setup.",
+          "sourceIds": ["tati-storm-burst-3.29-pob"],
+          "checks": [
+            {
+              "id": "prepare-normal-storm-burst",
+              "label": "Review the normal Storm Burst boss variant",
+              "type": "player_check",
+              "guidanceRole": "build_requirement",
+              "rationale": "The guide says normal Storm Burst is more consistent for its toughest Pinnacle bosses and should not be repeatedly resummoned for damage.",
+              "mechanicsStatementId": "repulsion-mapping-and-boss-setup",
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "tati-storm-burst-of-repulsion-hierophant",
+                  "id": "normal-storm-burst-pinnacle-setup"
+                }
+              ],
+              "sourceIds": ["tati-storm-burst-3.29-pob"]
+            }
+          ]
+        }
+      ],
+      "mechanicsProfile": {
+        "id": "tati-storm-burst-hierophant-mechanics",
+        "title": "How Tatiantel2's Storm Burst Totem Hierophant works",
+        "summary": "This is the creator's 3.29 explanation of a Storm Burst of Repulsion Hierophant with separate Early Maps, Medium / SSF, and Min-Max loadouts. It describes the selected guide variant; it is not inferred from the player's ACTIVE PoB.",
+        "sourceIds": ["tati-storm-burst-3.29-pob", "tati-storm-burst-3.29-full-guide"],
+        "offense": [
+          {
+            "id": "duration-adds-storm-burst-hits",
+            "title": "Skill effect duration adds Storm Burst damage events",
+            "explanation": "Tati's notes say Storm Burst scales with spell damage, cast speed, penetration, spell critical chance, and critical multiplier. The unusual scaling axis is skill effect duration: the orbs damage on fixed-interval jumps, so longer-lived orbs can make additional jumps. The guide's examples describe duration breakpoints for this build; they are not calculated from the player's ACTIVE setup.",
+            "sourceIds": ["tati-storm-burst-3.29-pob"]
+          }
+        ],
+        "defense": [
+          {
+            "id": "mana-and-suppression-variant",
+            "title": "The guide separates mana and suppression stages",
+            "explanation": "The creator adds Mind over Matter around level 57 after the second Labyrinth, and separates Early Maps from Medium / SSF gear. The guide recommends 100% spell suppression before juiced T16s, while its non-juiced blue-map exception requires avoiding map damage modifiers. These are guide-specific references, not proof of current defense or comfort.",
+            "sourceIds": ["tati-storm-burst-3.29-pob"]
+          }
+        ],
+        "execution": [
+          {
+            "id": "repulsion-mapping-and-boss-setup",
+            "title": "The guide changes skill variant and totem rhythm by activity",
+            "explanation": "The creator uses Storm Burst of Repulsion for the mapping setup and says normal Storm Burst is more consistent for the toughest Pinnacle bosses. For that normal-gem boss setup, the guide says to let totems deal damage instead of repeatedly resummoning them. Review the linked setup before choosing the activity.",
+            "sourceIds": ["tati-storm-burst-3.29-pob", "tati-storm-burst-3.29-full-guide"]
+          }
+        ]
+      }
+    }
+  ]
+}

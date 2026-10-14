@@ -407,13 +407,16 @@ Official GGG patch notes are the authority for patch changes and league availabi
 - **Positive behavior to preserve:** The current interface distinguishes ACTIVE and target results, source and patch scope, `Not assessed`, `Check in game`, and missing route coverage. The new link must not collapse those statuses.
 - **Design decision:** Put a compact, cited guide explanation immediately under only the check that explicitly references it. This provides context at the decision point without adding navigation or duplicating the entire mechanics panel.
 
-### Evaluation finding — supported item estimates are detached from ranked gaps
+### Resolved evaluation finding — supported item estimates are linked to ranked gaps
 
-- **Scope:** Selected NEXT/INTERESTED build comparisons against a saved ACTIVE PoB, the ranked open build-gap list, and an imported patch-pinned modifier snapshot. This was a focused code and workflow walkthrough, not a player study.
-- **Finding (P2, recognition rather than recall):** A complete source-reviewed pool can calculate a one-Exalted target-mod chance in the equipment comparison, but the corresponding target item goal does not link that estimate into its ranked options. Players must scan the route and remember which slot has the estimate.
-- **What works:** Exact imported lines stay distinct from live character state; incomplete or unreviewed data withholds estimates; the result is limited to one add and does not claim that the target item or build is better.
-- **Recommendation:** Attach a valid one-add estimate to its unique exact target-item goal as a review option. Keep the existing goal priority and route ordering, and describe multiple options as unranked by efficiency. Require no new game fact: the option remains scoped to the saved ACTIVE item, with an in-game comparison called out before crafting.
-- **Limit:** This exposes a supported operation inside the diagnosis; it does not identify the item's build impact, estimate a complete item, or establish that the saved ACTIVE item matches current equipment. The result remains synthetic-data verified until a permitted real snapshot is reviewed.
+- **Resolution:** A complete source-reviewed one-Exalted estimate is now exposed as a review option under its uniquely matched target-item goal. The option preserves existing goal priority and route ordering and is not ranked by efficiency.
+- **Evidence and limits:** Exact imported lines remain separate from live character state; incomplete or unreviewed data withholds estimates; the result is limited to one add and does not claim that the target item or build is better. This was verified by code and synthetic-data tests, not a player study or a real snapshot review.
+
+### Current implementation slice — Tatiantel2 Storm Burst Totem 3.29
+
+- The bundled exact-match profile records approximate creator checkpoints around levels 32, 57, and 68, and source-authored explanations for duration scaling, defensive stages, and activity-specific skill/totem setup.
+- The juiced T16 profile compares the saved PoB's spell-suppression chance with the creator's 100% reference. Its separate blue-map check remains manual because rolled map damage modifiers must be reviewed in game. The Pinnacle profile links a manual normal-Storm-Burst setup review to the creator's boss variant.
+- These are sourced guide statements and review prompts, not inferred live state or an overall readiness score. No exact suppression farm/craft route, complete leveling or Atlas route, Uber threshold, or all-build coverage is encoded. The source mentions roughly 30 million DPS for Ubers but names no PoB damage field or configuration, so it remains an unscored guide note. The profile makes a route slice testable without implying a universal progression solution.
 
 ### Resilience and accessibility checks for this slice
 

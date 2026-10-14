@@ -6,6 +6,8 @@ Import it from **Progression route → Import route data** under **Path of Exile
 
 ## Required top-level fields
 
+The bundled [Tatiantel2 Storm Burst of Repulsion Hierophant 3.29 pack](../data/packs/tati-storm-burst-hierophant-3.29.json) demonstrates a deliberately partial exact-build profile: sourced campaign transition checkpoints, mechanics statements, activity checks, and same-plan setup actions. Its T16 suppression value is a guide reference, not an app-generated universal threshold; its manual map-roll check still requires in-game review. See the [guide catalog](research/ssf-guide-catalog-3.29.md) for the source review and known omissions.
+
 | Field | Meaning |
 | --- | --- |
 | `schemaVersion` | Must be `1`. |
