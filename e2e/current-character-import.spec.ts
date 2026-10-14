@@ -381,7 +381,7 @@ test("imports a PoB into a league character and opens its progression route", as
   expect(browserErrors).toEqual([]);
   expect(externalRequests).toEqual([]);
 
-  await expect(page.locator(".toast-message")).toContainText("Loaded Synthetic Winter Orb route for PoE 3.29.3b");
+  await expect(page.locator(".toast-message")).toHaveText("Route pack loaded. Review its sources before following a route.");
   await page.getByRole("button", { name: "Dismiss notification" }).click();
   await expect(page.locator(".toast-message")).toBeHidden();
   await page.screenshot({ path: testInfo.outputPath("current-character-route.png") });

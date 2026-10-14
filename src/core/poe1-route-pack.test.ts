@@ -766,18 +766,52 @@ describe("PoE 1 route knowledge packs", () => {
             }],
           }],
         },
+        {
+          id: "tati-storm-burst-shaper-shield-target",
+          activity: "itemization_target",
+          claimType: "guide_reference",
+          checks: [{
+            id: "shaper-shield-plus-one-totem-modifier",
+            type: "pob_equipment_modifier_present",
+            slotName: "Weapon 2",
+            modifierText: "+1 to maximum number of Summoned Totems",
+            mechanicsStatement: { id: "shaper-shield-totem-scaling" },
+            routeReferences: [{
+              type: "readiness_action",
+              progressionPlanId: "tati-storm-burst-of-repulsion-hierophant",
+              id: "shaper-exalt-plus-one-totem-shield",
+            }],
+          }],
+        },
       ],
       mechanicsProfile: {
-        offense: [{ id: "duration-adds-storm-burst-hits" }],
+        offense: [
+          { id: "duration-adds-storm-burst-hits" },
+          { id: "shaper-shield-totem-scaling" },
+        ],
         defense: [{ id: "mana-and-suppression-variant" }],
         execution: [{ id: "repulsion-mapping-and-boss-setup" }],
       },
       readinessActions: [
         { id: "review-medium-ssf-loadout-for-juiced-t16", type: "setup" },
         { id: "normal-storm-burst-pinnacle-setup", type: "setup" },
+        {
+          id: "shaper-exalt-plus-one-totem-shield",
+          type: "farm_and_craft",
+          materials: [{ name: "Shaper's Exalted Orb", quantity: 1 }],
+          estimate: {
+            method: "source_reported",
+            probability: 1,
+            targetOutcome: "+1 to maximum number of Summoned Totems on the shield",
+          },
+        },
       ],
     });
     expect(plan?.coverage.find((claim) => claim.id === "atlas-route-reference")?.support).toBe("source_reference");
+    expect(plan?.coverage).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "shaper-exalted-orb-farm-route", domain: "farming", support: "in_app_steps" }),
+      expect.objectContaining({ id: "shaper-totem-shield-craft-route", domain: "crafting", support: "in_app_steps" }),
+    ]));
     expect(plan?.readinessProfiles?.[0]?.checks[0]?.sourceIds).toEqual(["tati-storm-burst-3.29-pob"]);
   });
 

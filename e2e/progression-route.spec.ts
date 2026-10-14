@@ -446,7 +446,7 @@ test("selected route step reveals its full action at the 900px minimum width", a
     mimeType: "application/json",
     buffer: Buffer.from(JSON.stringify(routePack)),
   });
-  await expect(page.getByRole("status").filter({ hasText: "Loaded Playwright UI fixture for PoE 3.29.3b" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Route pack loaded. Review its sources before following a route." })).toBeVisible();
   await expect(craftingStep.locator(".route-status")).toHaveText("Needs your data");
   await expect(craftingEntry.getByRole("button", { name: "Import reviewed guide" })).toHaveCount(0);
   await page.getByRole("button", { name: "Dismiss notification" }).click();

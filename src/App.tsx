@@ -1195,7 +1195,7 @@ export default function App() {
     try {
       const pack = parsePoe1RouteKnowledgePack(await file.text());
       setRouteKnowledgePack(pack);
-      notify(`Loaded ${pack.name} for PoE ${pack.contentVersion}. Review its sources before using any route.`);
+      notify("Route pack loaded. Review its sources before following a route.");
     } catch (error) {
       notify(error instanceof Error ? error.message : "The route knowledge pack could not be imported.");
     }

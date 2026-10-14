@@ -12,7 +12,16 @@ const STATUS_LABELS: Readonly<Record<ReadinessCheckStatus, string>> = {
   player_check: "Check in game",
 };
 
-function readinessStatusLabel(status: ReadinessCheckStatus, claimType: ReadinessProfileAssessment["claimType"]): string {
+function readinessStatusLabel(
+  status: ReadinessCheckStatus,
+  claimType: ReadinessProfileAssessment["claimType"],
+  checkType?: ReadinessProfileAssessment["checks"][number]["type"],
+): string {
+  if (checkType === "pob_equipment_modifier_present") {
+    if (status === "matches") return "Listed in saved PoB";
+    if (status === "below") return "Not listed in saved PoB";
+    if (status === "not_assessed") return "PoB details unavailable";
+  }
   if (claimType === "guide_reference" && status === "matches") return "Matches guide reference";
   if (claimType === "guide_reference" && status === "below") return "Below guide reference";
   return STATUS_LABELS[status];
@@ -114,6 +123,8 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
               <p className="route-readiness-summary">{profile.summary}</p>
               <ul className="route-readiness-checks">
                 {profile.checks.map((check) => {
+                  const showObservedText = Boolean(check.observedText)
+                    && (check.type !== "pob_equipment_modifier_present" || check.status === "not_assessed");
                   const canOpenLinkedRoute = check.status === "below"
                     || (check.status === "player_check" && (check.routeReferences?.length ?? 0) > 0);
                   const linkedSteps = canOpenLinkedRoute ? relatedRouteStepsForCheck(check, routeSteps) : [];
@@ -123,21 +134,21 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                         <div className="route-readiness-check-status-row">
                           {check.status !== "player_check" && <span className="route-readiness-check-subject">ACTIVE build</span>}
                           <span className={`route-readiness-check-status route-readiness-check-status-${check.status}`}>
-                            {readinessStatusLabel(check.status, profile.claimType)}
+                            {readinessStatusLabel(check.status, profile.claimType, check.type)}
                           </span>
                         </div>
                         {check.targetComparison && (
                           <div className="route-readiness-check-status-row">
                             <span className="route-readiness-check-subject">Target {check.targetComparison.role} · {check.targetComparison.buildName}</span>
                             <span className={`route-readiness-check-status route-readiness-check-status-${check.targetComparison.status}`}>
-                              {readinessStatusLabel(check.targetComparison.status, profile.claimType)}
+                              {readinessStatusLabel(check.targetComparison.status, profile.claimType, check.type)}
                             </span>
                           </div>
                         )}
                       </div>
                       <div className="route-readiness-check-copy">
                         <strong>{check.label}</strong>
-                        {check.observedText && <span>{check.observedText}</span>}
+                        {showObservedText && <span>{check.observedText}</span>}
                         {check.targetComparison?.observedText && (
                           <span className="route-readiness-target-comparison-text">{check.targetComparison.observedText}</span>
                         )}
@@ -147,16 +158,6 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                             <strong>Why this matters to this build</strong>
                             <span className="route-readiness-mechanics-title">{check.mechanicsStatement.title}</span>
                             <p>{check.mechanicsStatement.explanation}</p>
-                            <div className="route-readiness-mechanics-sources" role="group" aria-label={`Sources for ${check.mechanicsStatement.title}`}>
-                              {check.mechanicsStatement.sourceIds.flatMap((id) => {
-                                const source = sourcesById.get(id);
-                                return source ? [source] : [];
-                              }).map((source) => (
-                                <button className="text-link route-readiness-evidence-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
-                                  {source.title}{source.checkedOn ? ` · checked ${source.checkedOn}` : ""} <ExternalLink size={12} />
-                                </button>
-                              ))}
-                            </div>
                           </div>
                         )}
                         {canOpenLinkedRoute && (
@@ -174,6 +175,18 @@ export function ReadinessProfilePanel({ assessments, selectedProfileId, packVers
                                 ? "The linked route is not available for the current build goals or route stage."
                                 : "No source-backed route step is linked to this gap in the loaded pack yet."}</small>
                             )}
+                          </div>
+                        )}
+                        {check.mechanicsStatement && (
+                          <div className="route-readiness-mechanics-sources" role="group" aria-label={`Sources for ${check.mechanicsStatement.title}`}>
+                            {check.mechanicsStatement.sourceIds.flatMap((id) => {
+                              const source = sourcesById.get(id);
+                              return source ? [source] : [];
+                            }).map((source) => (
+                              <button className="text-link route-readiness-evidence-link" type="button" key={source.id} onClick={() => onOpenSource(source.url)}>
+                                {source.title}{source.checkedOn ? ` · checked ${source.checkedOn}` : ""} <ExternalLink size={12} />
+                              </button>
+                            ))}
                           </div>
                         )}
                       </div>
