@@ -18,6 +18,24 @@
       "checkedOn": "2026-10-13"
     },
     {
+      "id": "thy-srs-guardian-map-sustain-tree",
+      "title": "SRS Guardian Atlas Tree 1 · Ritual & Betrayal & Map Sustain (53 points)",
+      "url": "https://poeplanner.com/a/6Ztu",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "thy-srs-guardian-abyss-tree",
+      "title": "SRS Guardian Atlas Tree 1 · Ritual & Betrayal & Searing Exarch & Abyss (100 points)",
+      "url": "https://poeplanner.com/a/6Ztx",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "thy-srs-guardian-maven-tree",
+      "title": "SRS Guardian Atlas Tree 3 · Maven Boss Rushing (103 points)",
+      "url": "https://poeplanner.com/a/6Ztw",
+      "checkedOn": "2026-10-14"
+    },
+    {
       "id": "thy-srs-guardian-pob",
       "title": "Thy SRS Guardian 3.29 Path of Building variants",
       "url": "https://maxroll.gg/poe/pob/kmngcd0x",
@@ -326,6 +344,64 @@
       ],
       "atlasStrategies": [
         {
+          "id": "early-map-sustain-and-ritual",
+          "title": "Early map sustain and Ritual",
+          "stage": "early_mapping",
+          "appliesWhen": "Use the guide's first Atlas tree during early mapping for map sustain and Ritual; the author seeks a Forest Warrior spectre through Ritual.",
+          "objective": "Start the guide's SSF Atlas progression with map sustain and a Ritual route toward the Forest Warrior spectre.",
+          "farmFocus": [
+            "Follow Atlas Tree 1 · Ritual & Betrayal & Map Sustain (53 points).",
+            "Prioritize map sustain and Ritual while confirming the actual Forest Warrior spectre in game."
+          ],
+          "prerequisites": [
+            "Confirm the character has entered maps and review the linked 53-point tree against the guide's 3.29 version before allocating Atlas points."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 53,
+              "steps": [
+                "Use the linked 53-point Atlas Tree 1 for map sustain and Ritual.",
+                "Run Ritual encounters while progressing the Atlas; the guide identifies Ritual as a source for the Forest Warrior spectre."
+              ]
+            }
+          ],
+          "cautions": [
+            "The creator presents this as a preferred option, not the only good Atlas tree; the guide supplies no Ritual spectre drop rate or map-sustain yield estimate."
+          ],
+          "stopCondition": "When the early sustain tree no longer matches the chosen farm goal, review the guide's expanded Abyss tree or choose another player-preferred Atlas strategy.",
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-map-sustain-tree"]
+        },
+        {
+          "id": "ritual-abyss-darkness-enthroned",
+          "title": "Ritual and Abyss toward Darkness Enthroned",
+          "stage": "atlas",
+          "appliesWhen": "After building the early mapping tree, expand the guide's Atlas Tree 1 with Searing Exarch and Abyss when seeking an Abyssal Depth and Darkness Enthroned.",
+          "objective": "Use the guide's expanded sustain tree to pursue an Abyssal Depth for Darkness Enthroned while keeping Ritual for the Forest Warrior spectre.",
+          "farmFocus": [
+            "Follow Atlas Tree 1 · Ritual & Betrayal & Searing Exarch & Abyss (100 points).",
+            "The author expects this tree to reach an Abyssal Depth for Darkness Enthroned; add more Abyss passives if it does not."
+          ],
+          "prerequisites": [
+            "Review the linked 100-point tree and confirm the current Atlas setup before reallocating passives.",
+            "Treat Darkness Enthroned as a target, not a guaranteed drop; the guide gives no Abyssal Depth or belt acquisition estimate."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 100,
+              "steps": [
+                "Use the linked expanded Atlas Tree 1 for Ritual, Betrayal, Searing Exarch, and Abyss.",
+                "Run Abyss encounters toward an Abyssal Depth; if the guide's expected depth has not appeared, consider its suggestion to add the remaining upper Abyss passives.",
+                "Keep the Forest Warrior spectre goal separate from the Darkness Enthroned drop; confirm each outcome in game."
+              ]
+            }
+          ],
+          "cautions": [
+            "These are the creator's 3.29 farming expectations and Atlas choices, not a measured drop rate, guaranteed depth, or universal best tree."
+          ],
+          "stopCondition": "Once Darkness Enthroned is found or the player changes the farm goal, review whether to keep this tree, move to the post-2-Voidstone strongbox tree, or select another Atlas strategy.",
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-abyss-tree"]
+        },
+        {
           "id": "strongboxes-for-four-voidstone-six-link",
           "title": "Post-2-Voidstone strongboxes for the 4-Voidstone six-link",
           "stage": "atlas",
@@ -352,6 +428,36 @@
           ],
           "stopCondition": "Once the actual character has a usable six-link, stop treating this as an open six-link farm goal and reassess the remaining guide checks.",
           "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-strongbox-tree"]
+        },
+        {
+          "id": "maven-boss-rush-four-voidstones",
+          "title": "Maven invitations toward four Voidstones",
+          "stage": "atlas",
+          "appliesWhen": "Use the guide's Maven boss-rush tree when Maven invitations are part of the player's remaining route to four Voidstones in SSF.",
+          "objective": "Farm Maven invitations and maps with the guide's third Atlas tree while pursuing the remaining Voidstones.",
+          "farmFocus": [
+            "Follow Atlas Tree 3 · Maven Boss Rushing (103 points).",
+            "The guide recommends this focus to collect invitations and maps for its four-Voidstone SSF progression."
+          ],
+          "prerequisites": [
+            "Check actual Voidstone and Maven invitation progress in game; neither is read from the imported PoB.",
+            "Review the linked 103-point tree and current guide before allocating Atlas points."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 103,
+              "steps": [
+                "Use the linked Atlas Tree 3 · Maven Boss Rushing.",
+                "Run the selected maps to pursue Maven invitations; the guide describes this as its SSF path to the remaining Voidstones.",
+                "Confirm each invitation, boss completion, and earned Voidstone in game before changing the route."
+              ]
+            }
+          ],
+          "cautions": [
+            "This is the guide author's 3.29 SSF recommendation; the source gives no invitation drop rate, map count, or time estimate, and the app does not verify Atlas progress."
+          ],
+          "stopCondition": "Stop this route when the player confirms four Voidstones or selects a different remaining content goal.",
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-maven-tree"]
         }
       ],
       "readinessProfiles": [
@@ -447,6 +553,21 @@
               "rationale": "The guide asks for decent spectres; this PoB import does not establish which spectre bodies are actually available in game.",
               "guidanceRole": "build_requirement",
               "sourceIds": ["thy-srs-guardian"]
+            },
+            {
+              "id": "maven-invitation-progress",
+              "type": "player_check",
+              "label": "Review Maven invitation progress toward four Voidstones",
+              "rationale": "The guide recommends Maven boss rushing to build invitation and map supply, and describes it as necessary for its four-Voidstone SSF progression. The imported PoB cannot show invitations or completed Voidstones.",
+              "guidanceRole": "target_gate",
+              "routeReferences": [
+                {
+                  "type": "atlas_strategy",
+                  "progressionPlanId": "thy-srs-guardian-3.29",
+                  "id": "maven-boss-rush-four-voidstones"
+                }
+              ],
+              "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-maven-tree"]
             }
           ]
         },

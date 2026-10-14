@@ -125,6 +125,9 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(panel).toContainText("4/5 main-skill supports at 20% quality or higher");
   const sixLinkRouteButton = panel.getByRole("button", { name: "View route details: Atlas strategy: Post-2-Voidstone strongboxes for the 4-Voidstone six-link" });
   await expect(sixLinkRouteButton).toBeVisible();
+  const mavenProgressCheck = panel.locator(".route-readiness-check").filter({ hasText: "Review Maven invitation progress toward four Voidstones" });
+  const mavenRouteButton = mavenProgressCheck.getByRole("button", { name: "View route details: Atlas strategy: Maven invitations toward four Voidstones" });
+  await expect(mavenRouteButton).toBeVisible();
   await expect(panel).toContainText("T16.5 / Nightmare map search");
   await expect(panel).toContainText("Copy this source-supplied string into the in-game map search.");
   const copyButton = panel.getByRole("button", { name: "Copy T16.5 / Nightmare map search string" });
@@ -178,6 +181,12 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(diagnosis).toContainText("Source-reviewed guide roles set significance");
   await expect(diagnosis.locator(".route-diagnosis-activity-gap").first()).toContainText("Build requirement");
   await expect(diagnosis).toContainText("Selected activity “4-Voidstone boss setup”: Six-link main skill is below its guide check, but the linked route needs input");
+  await mavenRouteButton.click();
+  const selectedRouteDetails = page.getByRole("complementary", { name: "Selected route step details" });
+  await expect(selectedRouteDetails).toContainText("Maven invitations toward four Voidstones");
+  await expect(selectedRouteDetails).toContainText("Maven Boss Rushing (103 points)");
+  await expect(selectedRouteDetails).toContainText("no invitation drop rate, map count, or time estimate");
+  await expect(selectedRouteDetails.locator(".route-evidence-link")).toHaveCount(2);
   await page.locator(".route-page").evaluate((element) => element.scrollTo(0, 0));
   await page.screenshot({ path: testInfo.outputPath("activity-target-diagnosis-1440x1000.png") });
   const savedActivityTargets = await page.evaluate(() => JSON.parse(localStorage.getItem("ssf-companion:route-activity-targets:v1") ?? "[]") as { profileId: string }[]);
@@ -207,7 +216,6 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await sixLinkRouteButton.click();
   const selectedRouteStep = page.locator(".route-step-card.is-selected");
   await expect(selectedRouteStep).toContainText("Post-2-Voidstone strongboxes for the 4-Voidstone six-link");
-  const selectedRouteDetails = page.getByRole("complementary", { name: "Selected route step details" });
   await expect(selectedRouteDetails).toContainText("Buffs & Blasting Strongboxes (117 points)");
   await expect(selectedRouteDetails).toContainText("Confirm in game that the character has earned 2 Voidstones");
   await expect(selectedRouteDetails.locator(".route-evidence-link")).toHaveCount(2);

@@ -561,18 +561,54 @@ describe("PoE 1 route knowledge packs", () => {
     const plan = pack.progressionPlans[0];
     const profile = plan?.readinessProfiles?.find((item) => item.id === "four-voidstone-setup");
     const sixLinkCheck = profile?.checks.find((check) => check.id === "six-link-main-skill");
+    const mavenInvitationCheck = profile?.checks.find((check) => check.id === "maven-invitation-progress");
 
-    expect(plan?.atlasStrategies).toMatchObject([{
-      id: "strongboxes-for-four-voidstone-six-link",
+    expect(plan?.atlasStrategies).toHaveLength(4);
+    const strategies = plan?.atlasStrategies ?? [];
+    const earlySustain = strategies.find((strategy) => strategy.id === "early-map-sustain-and-ritual");
+    const abyss = strategies.find((strategy) => strategy.id === "ritual-abyss-darkness-enthroned");
+    const strongboxes = strategies.find((strategy) => strategy.id === "strongboxes-for-four-voidstone-six-link");
+    const maven = strategies.find((strategy) => strategy.id === "maven-boss-rush-four-voidstones");
+
+    expect(earlySustain).toMatchObject({
+      stage: "early_mapping",
+      title: "Early map sustain and Ritual",
+      milestones: [{ atlasPoints: 53 }],
+      sourceIds: ["thy-srs-guardian", "thy-srs-guardian-map-sustain-tree"],
+    });
+    expect(earlySustain?.milestones[0]?.steps).toContainEqual(expect.stringContaining("Forest Warrior"));
+    expect(abyss).toMatchObject({
+      stage: "atlas",
+      milestones: [{ atlasPoints: 100 }],
+      sourceIds: ["thy-srs-guardian", "thy-srs-guardian-abyss-tree"],
+    });
+    expect(abyss?.milestones[0]?.steps).toContainEqual(expect.stringContaining("Abyssal Depth"));
+    expect(strongboxes).toMatchObject({
       stage: "atlas",
       milestones: [{ atlasPoints: 117 }],
       sourceIds: ["thy-srs-guardian", "thy-srs-guardian-strongbox-tree"],
-    }]);
+    });
+    expect(maven).toMatchObject({
+      stage: "atlas",
+      milestones: [{ atlasPoints: 103 }],
+      sourceIds: ["thy-srs-guardian", "thy-srs-guardian-maven-tree"],
+    });
+    expect(maven?.milestones[0]?.steps).toContainEqual(expect.stringContaining("invitations"));
     expect(sixLinkCheck?.routeReferences).toEqual([{
       type: "atlas_strategy",
       progressionPlanId: "thy-srs-guardian-3.29",
       id: "strongboxes-for-four-voidstone-six-link",
     }]);
+    expect(mavenInvitationCheck).toMatchObject({
+      type: "player_check",
+      guidanceRole: "target_gate",
+      routeReferences: [{
+        type: "atlas_strategy",
+        progressionPlanId: "thy-srs-guardian-3.29",
+        id: "maven-boss-rush-four-voidstones",
+      }],
+      sourceIds: ["thy-srs-guardian", "thy-srs-guardian-maven-tree"],
+    });
     expect(sixLinkCheck?.mechanicsStatement).toMatchObject({
       id: "layered-minion-scaling",
       title: "Several scaling layers multiply together",
@@ -580,6 +616,12 @@ describe("PoE 1 route knowledge packs", () => {
     });
     expect(pack.sources.find((item) => item.id === "thy-srs-guardian-strongbox-tree")?.url)
       .toBe("https://poeplanner.com/a/6ZtF");
+    expect(pack.sources.find((item) => item.id === "thy-srs-guardian-map-sustain-tree")?.url)
+      .toBe("https://poeplanner.com/a/6Ztu");
+    expect(pack.sources.find((item) => item.id === "thy-srs-guardian-abyss-tree")?.url)
+      .toBe("https://poeplanner.com/a/6Ztx");
+    expect(pack.sources.find((item) => item.id === "thy-srs-guardian-maven-tree")?.url)
+      .toBe("https://poeplanner.com/a/6Ztw");
   });
 
   it("links the SRS optional helmet reference to its source-reported Harvest reroll route", () => {
