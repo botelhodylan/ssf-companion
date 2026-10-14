@@ -94,6 +94,19 @@ const DAMAGE_PROFILE: Poe1ReadinessProfile = {
   checks: [DAMAGE_CHECK],
 };
 
+const NAMED_GEM_PROFILE: Poe1ReadinessProfile = {
+  id: "named-gem-transition",
+  title: "Transition gem requirements",
+  activity: "red_maps",
+  claimType: "guide_requirements",
+  summary: "Guide-specific exact-gem facts for a selected transition.",
+  sourceIds: ["guide"],
+  checks: [
+    { id: "vaal-ls-level", type: "gem_level_at_least", gemName: "Vaal Lightning Strike", minimum: 20, label: "Vaal Lightning Strike level 20", sourceIds: ["guide"] },
+    { id: "vaal-ls-quality", type: "gem_quality_at_least", gemName: "Vaal Lightning Strike", minimum: 20, label: "Vaal Lightning Strike 20% quality", sourceIds: ["guide"] },
+  ],
+};
+
 function build(overrides: Partial<BuildManifest> = {}): BuildManifest {
   return {
     schemaVersion: 1,
@@ -390,6 +403,102 @@ describe("evaluateReadinessProfiles", () => {
       status: "matches",
       observedText: expect.stringContaining("per-instance 12,500 DPS · guide threshold 12,500 DPS"),
     });
+  });
+
+  it("assesses exact named gem level and quality and compares a separate target setup", () => {
+    const activeBuild = build({
+      skills: {
+        mainSkillName: "Poisonous Concoction of Bouncing",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: [],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Poisonous Concoction of Bouncing",
+          supportGemNames: [],
+          gems: [{ name: "Poisonous Concoction of Bouncing", role: "other", enabled: true }],
+        }],
+      },
+    });
+    const targetBuild = build({
+      id: "next-lightning-strike",
+      name: "Lightning Strike target",
+      role: "NEXT",
+      skills: {
+        mainSkillName: "Lightning Strike",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: [],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Lightning Strike",
+          supportGemNames: [],
+          gems: [{ name: "Vaal Lightning Strike", role: "other", level: 20, quality: 20, enabled: true }],
+        }],
+      },
+    });
+    const [assessment] = evaluateReadinessProfiles([NAMED_GEM_PROFILE], activeBuild, targetBuild);
+
+    expect(assessment.checks).toMatchObject([
+      {
+        status: "not_assessed",
+        observedText: "ACTIVE build: the selected active skill groups do not list “Vaal Lightning Strike”; its level was not assessed.",
+        targetComparison: {
+          role: "NEXT",
+          status: "matches",
+          observedText: "NEXT target build: “Vaal Lightning Strike” level 20 · guide lists 20",
+        },
+      },
+      {
+        status: "not_assessed",
+        targetComparison: {
+          role: "NEXT",
+          status: "matches",
+          observedText: "NEXT target build: “Vaal Lightning Strike” quality 20 · guide lists 20",
+        },
+      },
+    ]);
+  });
+
+  it("leaves named gem checks unassessed when the exact gem is missing, ambiguous, disabled, or lacks the requested fact", () => {
+    const withGem = build({
+      skills: {
+        mainSkillName: "Lightning Strike",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: [],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Lightning Strike",
+          supportGemNames: [],
+          gems: [{ name: "Vaal Lightning Strike", role: "other", level: 19, enabled: true }],
+        }],
+      },
+    });
+    const [belowLevel] = evaluateReadinessProfiles([NAMED_GEM_PROFILE], withGem);
+    expect(belowLevel.checks[0]).toMatchObject({ status: "below", observedText: "ACTIVE build: “Vaal Lightning Strike” level 19 · guide lists 20" });
+    expect(belowLevel.checks[1]).toMatchObject({ status: "not_assessed", observedText: "ACTIVE build: “Vaal Lightning Strike” is listed, but its quality was not imported." });
+
+    const duplicatedGem = build({
+      skills: {
+        ...withGem.skills!,
+        groups: [
+          withGem.skills!.groups[0]!,
+          { ...withGem.skills!.groups[0]!, index: 2, isMainSkillGroup: false },
+        ],
+      },
+    });
+    const [ambiguous] = evaluateReadinessProfiles([NAMED_GEM_PROFILE], duplicatedGem);
+    expect(ambiguous.checks[0]).toMatchObject({ status: "not_assessed", observedText: expect.stringContaining("multiple active skill groups") });
+
+    const disabledGem = build({
+      skills: {
+        ...withGem.skills!,
+        groups: [{ ...withGem.skills!.groups[0]!, gems: [{ name: "Vaal Lightning Strike", role: "other", level: 20, quality: 20, enabled: false }] }],
+      },
+    });
+    const [disabled] = evaluateReadinessProfiles([NAMED_GEM_PROFILE], disabledGem);
+    expect(disabled.checks[0]).toMatchObject({ status: "not_assessed", observedText: expect.stringContaining("do not list") });
   });
 
   it("leaves ambiguous, missing, and truncated damage entries unassessed", () => {

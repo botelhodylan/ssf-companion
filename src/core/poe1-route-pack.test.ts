@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { BuildManifest, ItemGoal } from "./types";
-import { acquisitionRoutesForGemName, acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack, progressionPlansForBuild, selectedProgressionPlansForBuild } from "./poe1-route-pack";
+import { acquisitionRoutesForGemName, acquisitionRoutesForGoal, craftPlanForGoal, parsePoe1RouteKnowledgePack, progressionPlanCandidatesForBuildPair, progressionPlansForBuild, progressionPlansForBuildPair, selectedProgressionPlansForBuild } from "./poe1-route-pack";
 
 const SOURCE = { id: "wiki", title: "PoE Wiki guide", url: "https://example.org/guide", checkedOn: "2026-10-05" };
 type TestMatch = { itemNames?: string[]; baseTypes?: string[]; gemNames?: string[]; anyTags?: string[] };
@@ -625,6 +625,76 @@ describe("PoE 1 route knowledge packs", () => {
     }]);
   });
 
+  it("loads Baby Exile's transition-focused Assassin plan without inventing a character level checkpoint", () => {
+    const source = readFileSync(new URL("../../data/packs/baby-exile-pconc-assassin-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const build: BuildManifest = {
+      schemaVersion: 1,
+      game: "poe1",
+      id: "assassin-fixture",
+      name: "PConC Assassin fixture",
+      className: "Shadow",
+      ascendancy: "Assassin",
+      role: "ACTIVE",
+      progressionStage: "early_mapping",
+      source: { kind: "pob_code", importState: "complete" },
+      skills: {
+        mainSkillName: "Poisonous Concoction of Bouncing",
+        gemRoleMethod: "name_suffix_heuristic",
+        supportGemNames: [],
+        groups: [{
+          index: 1,
+          isMainSkillGroup: true,
+          mainSkillName: "Poisonous Concoction of Bouncing",
+          supportGemNames: [],
+          gems: [{ name: "Poisonous Concoction of Bouncing", role: "other", enabled: true }],
+        }],
+      },
+      itemGoals: [],
+    };
+    const plan = pack.progressionPlans[0];
+
+    expect(plan).toMatchObject({
+      id: "baby-exile-pconc-assassin-3.29",
+      match: { className: "Shadow", ascendancy: "Assassin", requiredSkillNames: ["Poisonous Concoction of Bouncing"] },
+      checkpoints: [],
+      atlasStrategies: [{ id: "jun-mercenaries-sustain-opener" }, { id: "essence-sustain-opener" }, { id: "jun-mercenaries-shrines-midgame" }],
+      readinessProfiles: [{ id: "pconc-to-lightning-strike-transition" }],
+      mechanicsProfile: { id: "baby-exile-pconc-assassin-model" },
+    });
+    expect(progressionPlansForBuild(build, pack).map((matched) => matched.id)).toEqual(["baby-exile-pconc-assassin-3.29"]);
+    expect(progressionPlansForBuild({ ...build, ascendancy: "Trickster" }, pack)).toEqual([]);
+    expect(progressionPlansForBuild({
+      ...build,
+      skills: {
+        ...build.skills!,
+        mainSkillName: "Lightning Strike",
+        groups: [{
+          ...build.skills!.groups[0]!,
+          mainSkillName: "Lightning Strike",
+          gems: [{ name: "Lightning Strike", role: "other", enabled: true }],
+        }],
+      },
+    }, pack)).toEqual([]);
+    const targetBuild: BuildManifest = {
+      ...build,
+      id: "assassin-lightning-strike-target",
+      name: "Lightning Strike target",
+      role: "NEXT",
+      skills: {
+        ...build.skills!,
+        mainSkillName: "Lightning Strike",
+        groups: [{
+          ...build.skills!.groups[0]!,
+          mainSkillName: "Lightning Strike",
+          gems: [{ name: "Vaal Lightning Strike", role: "other", enabled: true }],
+        }],
+      },
+    };
+    expect(progressionPlansForBuildPair(targetBuild, build, pack).map((matched) => matched.id)).toEqual(["baby-exile-pconc-assassin-3.29"]);
+    expect(progressionPlansForBuildPair({ ...targetBuild, ascendancy: "Trickster" }, build, pack)).toEqual([]);
+  });
+
   it("rejects readiness profiles with unsupported activities, thresholds, or unknown source IDs", () => {
     const plan = {
       id: "minion-plan",
@@ -650,6 +720,14 @@ describe("PoE 1 route knowledge packs", () => {
     invalidSource.readinessProfiles[0].checks[0].minimum = 90;
     invalidSource.readinessProfiles[0].checks[0].sourceIds = ["missing"];
     expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidSource] }))).toThrow(/not declared in sources/);
+    const missingGemName = structuredClone(plan);
+    missingGemName.readinessProfiles[0].activity = "red_maps";
+    Object.assign(missingGemName.readinessProfiles[0].checks[0], { type: "gem_level_at_least" });
+    expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [missingGemName] }))).toThrow(/gemName is required/);
+    const invalidGemLevel = structuredClone(plan);
+    invalidGemLevel.readinessProfiles[0].activity = "red_maps";
+    Object.assign(invalidGemLevel.readinessProfiles[0].checks[0], { type: "gem_level_at_least", gemName: "Vaal Lightning Strike", minimum: 41 });
+    expect(() => parsePoe1RouteKnowledgePack(serialize({ ...VALID_PACK, progressionPlans: [invalidGemLevel] }))).toThrow(/minimum is outside its supported range/);
   });
 
   it("prefers the most specific matching plan and exposes equally specific alternatives for explicit choice", () => {
@@ -697,6 +775,10 @@ describe("PoE 1 route knowledge packs", () => {
     }));
 
     expect(progressionPlansForBuild(rfBuild, alternativePack).map((plan) => plan.id)).toEqual([
+      "class-and-ascendancy",
+      "class-and-skill",
+    ]);
+    expect(progressionPlanCandidatesForBuildPair(rfBuild, undefined, alternativePack).map((plan) => plan.id)).toEqual([
       "class-and-ascendancy",
       "class-and-skill",
     ]);
