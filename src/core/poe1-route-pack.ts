@@ -1,6 +1,6 @@
 import { poe1Provider } from "./game-provider";
 import { parseAtlasTreeShareUrl } from "./atlas-tree-import";
-import { POB_CALCULATED_METRICS, POB_METRIC_DEFINITIONS, type PobCalculatedMetric } from "./pob-calculation";
+import { POB_CALCULATED_METRICS, POB_CAPACITY_METRIC_PAIRS, POB_METRIC_DEFINITIONS, type PobCalculatedMetric } from "./pob-calculation";
 import type { BuildManifest, ItemGoal, ProgressionStage } from "./types";
 
 export interface Poe1RoutePackSource {
@@ -251,6 +251,7 @@ export type Poe1ReadinessCheck = {
   | { readonly type: "gem_level_at_least"; readonly gemName: string; readonly minimum: number }
   | { readonly type: "gem_quality_at_least"; readonly gemName: string; readonly minimum: number }
   | { readonly type: "pob_metric_at_least"; readonly metric: PobCalculatedMetric; readonly minimum: number }
+  | ({ readonly type: "pob_metric_at_capacity" } & (typeof POB_CAPACITY_METRIC_PAIRS)[number])
   | {
       readonly type: "pob_damage_entry_at_least";
       readonly entryName: string;
@@ -822,6 +823,7 @@ function parseReadinessProfiles(
         "gem_level_at_least",
         "gem_quality_at_least",
         "pob_metric_at_least",
+        "pob_metric_at_capacity",
         "pob_damage_entry_at_least",
         "player_check",
       ].includes(check.type)) {
@@ -839,7 +841,7 @@ function parseReadinessProfiles(
         && (typeof check.guidanceRole !== "string" || !POE1_READINESS_GUIDANCE_ROLES.includes(check.guidanceRole as Poe1ReadinessGuidanceRole))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].guidanceRole is not supported.`);
       }
-      const minimum = type === "player_check" ? undefined : check.minimum;
+      const minimum = type === "player_check" || type === "pob_metric_at_capacity" ? undefined : check.minimum;
       const metric = type === "pob_metric_at_least" ? check.metric : undefined;
       if (type === "pob_metric_at_least" && (typeof metric !== "string" || !POB_CALCULATED_METRICS.includes(metric as PobCalculatedMetric))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].metric is not a supported PoB metric.`);
@@ -847,6 +849,15 @@ function parseReadinessProfiles(
       const metricDefinition = type === "pob_metric_at_least"
         ? POB_METRIC_DEFINITIONS.find((definition) => definition.key === metric)
         : undefined;
+      const capacityMetricPair = type === "pob_metric_at_capacity"
+        ? POB_CAPACITY_METRIC_PAIRS.find((pair) => pair.metric === check.metric && pair.maximumMetric === check.maximumMetric)
+        : undefined;
+      if (type === "pob_metric_at_capacity" && !capacityMetricPair) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}] must use a supported PoB capacity metric pair.`);
+      }
+      if (type === "pob_metric_at_capacity" && check.minimum !== undefined) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}] must omit minimum because capacity checks compare the metric with maximumMetric.`);
+      }
       const entryName = type === "pob_damage_entry_at_least" ? check.entryName : undefined;
       const gemName = type === "gem_level_at_least" || type === "gem_quality_at_least" ? check.gemName : undefined;
       if ((type === "gem_level_at_least" || type === "gem_quality_at_least")
@@ -889,7 +900,7 @@ function parseReadinessProfiles(
       if (minimum !== undefined && (!validMinimum || Number(minimum) < minimumAllowed || Number(minimum) > Number(maximum))) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is outside its supported range.`);
       }
-      if (type !== "player_check" && minimum === undefined) {
+      if (type !== "player_check" && type !== "pob_metric_at_capacity" && minimum === undefined) {
         throw new Error(`${label}[${index}].checks[${checkIndex}].minimum is required.`);
       }
       const routeReferences = parseReadinessRouteReferences(check.routeReferences, `${label}[${index}].checks[${checkIndex}].routeReferences`);
@@ -909,6 +920,7 @@ function parseReadinessProfiles(
         ...(routeReferences.length ? { routeReferences } : {}),
       };
       if (type === "player_check") return { ...common, type };
+      if (type === "pob_metric_at_capacity") return { ...common, type, ...capacityMetricPair! };
       if (type === "gem_level_at_least" || type === "gem_quality_at_least") {
         return { ...common, type, gemName: boundedText(gemName, `${label}[${index}].checks[${checkIndex}].gemName`, 160), minimum: Number(minimum) };
       }

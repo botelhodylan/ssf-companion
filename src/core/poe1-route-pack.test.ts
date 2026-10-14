@@ -146,6 +146,9 @@ describe("PoE 1 route knowledge packs", () => {
       claimType: "guide_reference",
       checks: [
         { id: "chieftain-life-reference", type: "pob_metric_at_least", metric: "life", minimum: 7000 },
+        { id: "chieftain-life-regen-reference", type: "pob_metric_at_least", metric: "lifeRegen", minimum: 1000 },
+        { id: "chieftain-attack-block-cap", type: "pob_metric_at_capacity", metric: "blockChance", maximumMetric: "blockChanceMax" },
+        { id: "chieftain-spell-block-cap", type: "pob_metric_at_capacity", metric: "spellBlockChance", maximumMetric: "spellBlockChanceMax" },
         { id: "chieftain-other-defense-layers", type: "player_check", sourceIds: ["pohx-rf-faq"] },
         { id: "chieftain-map-mod-review", type: "player_check", sourceIds: ["pohx-rf-faq"], mechanicsStatementId: "rf-map-mod-recovery-risks" },
       ],
@@ -568,6 +571,12 @@ describe("PoE 1 route knowledge packs", () => {
       metric: "netLifeRegen",
       minimum: 125.5,
     }]);
+    const grossLifeRegenThreshold = parsePoe1RouteKnowledgePack(serialize(metricPack("lifeRegen", 1000)));
+    expect(grossLifeRegenThreshold.progressionPlans[0].readinessProfiles?.[0].checks).toMatchObject([{
+      type: "pob_metric_at_least",
+      metric: "lifeRegen",
+      minimum: 1000,
+    }]);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("mainSkillActionRate", 4.25)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistance", 150)))).not.toThrow();
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistanceTotal", 120)))).not.toThrow();
@@ -578,6 +587,46 @@ describe("PoE 1 route knowledge packs", () => {
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("fireResistanceTotal", 1001)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("blockChance", 101)))).toThrow(/minimum is outside its supported range/);
     expect(() => parsePoe1RouteKnowledgePack(serialize(metricPack("life", 5200.5)))).toThrow(/minimum is outside its supported range/);
+  });
+
+  it("accepts only the explicit PoB block chance and maximum pairs", () => {
+    const capacityPack = (metric: string, maximumMetric: string, includeMinimum = false) => ({
+      ...VALID_PACK,
+      progressionPlans: [{
+        id: "winter-orb-plan",
+        name: "Winter Orb plan",
+        match: { className: "Witch", mainSkillName: "Winter Orb" },
+        checkpoints: [{ id: "level-90", level: 90, title: "Checkpoint", objective: "Fixture.", steps: ["Review."], sourceIds: ["wiki"] }],
+        readinessProfiles: [{
+          id: "t16-profile",
+          title: "T16 profile",
+          activity: "t16_farming",
+          claimType: "guide_requirements",
+          summary: "Synthetic profile fixture.",
+          sourceIds: ["wiki"],
+          checks: [{ id: "capacity", type: "pob_metric_at_capacity", metric, maximumMetric, ...(includeMinimum ? { minimum: 75 } : {}), label: "PoB capacity", sourceIds: ["wiki"] }],
+        }],
+      }],
+    });
+
+    expect(parsePoe1RouteKnowledgePack(serialize(capacityPack("blockChance", "blockChanceMax")))
+      .progressionPlans[0].readinessProfiles?.[0].checks).toMatchObject([{
+        type: "pob_metric_at_capacity",
+        metric: "blockChance",
+        maximumMetric: "blockChanceMax",
+      }]);
+    expect(parsePoe1RouteKnowledgePack(serialize(capacityPack("spellBlockChance", "spellBlockChanceMax")))
+      .progressionPlans[0].readinessProfiles?.[0].checks).toMatchObject([{
+        type: "pob_metric_at_capacity",
+        metric: "spellBlockChance",
+        maximumMetric: "spellBlockChanceMax",
+      }]);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(capacityPack("blockChance", "spellBlockChanceMax"))))
+      .toThrow(/supported PoB capacity metric pair/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(capacityPack("life", "blockChanceMax"))))
+      .toThrow(/supported PoB capacity metric pair/);
+    expect(() => parsePoe1RouteKnowledgePack(serialize(capacityPack("blockChance", "blockChanceMax", true))))
+      .toThrow(/must omit minimum/);
   });
 
   it("accepts named PoB damage-entry thresholds only with an exact entry and supported basis", () => {

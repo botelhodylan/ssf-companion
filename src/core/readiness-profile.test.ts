@@ -80,6 +80,9 @@ const T16_DEFENSE_REFERENCE_PROFILE: Poe1ReadinessProfile = {
   sourceIds: ["guide"],
   checks: [
     { id: "life", type: "pob_metric_at_least", metric: "life", minimum: 7000, label: "7,000+ Life guide reference", sourceIds: ["guide"] },
+    { id: "life-regen", type: "pob_metric_at_least", metric: "lifeRegen", minimum: 1000, label: "1,000+ Life Regeneration guide reference", sourceIds: ["guide"] },
+    { id: "attack-block", type: "pob_metric_at_capacity", metric: "blockChance", maximumMetric: "blockChanceMax", label: "Attack block chance at the PoB-reported cap", sourceIds: ["guide"] },
+    { id: "spell-block", type: "pob_metric_at_capacity", metric: "spellBlockChance", maximumMetric: "spellBlockChanceMax", label: "Spell block chance at the PoB-reported cap", sourceIds: ["guide"] },
   ],
 };
 
@@ -283,30 +286,94 @@ describe("evaluateReadinessProfiles", () => {
     expect(sameSetup.checks[0].targetComparison).toBeUndefined();
   });
 
-  it("keeps a guide reference separate and compares its one supported value without turning it into overall readiness", () => {
+  it("keeps the T16 guide references separate and compares only supported PoB values", () => {
     const snapshot = {
       schemaVersion: 1 as const,
       engine: "Path of Building Community" as const,
       engineVersion: "2.67.2",
       calculatedAt: "2026-10-13T12:00:00.000Z",
       scope: "imported_pob_configuration" as const,
-      metrics: { life: 6800 },
+      metrics: { life: 6800, lifeRegen: 850, netLifeRegen: -120, blockChance: 72, blockChanceMax: 75, spellBlockChance: 75, spellBlockChanceMax: 75 },
     };
     const [below] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], build({ calculationSnapshot: snapshot }));
     const [matches] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], build({
-      calculationSnapshot: { ...snapshot, metrics: { life: 7100 } },
+      calculationSnapshot: { ...snapshot, metrics: { life: 7100, lifeRegen: 1100, blockChance: 75, blockChanceMax: 75, spellBlockChance: 75, spellBlockChanceMax: 75 } },
     }));
     const [notAssessed] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], build());
 
     expect(below).toMatchObject({
       claimType: "guide_reference",
       activity: "t16_farming",
-      checks: [{ status: "below", observedText: "Saved ACTIVE PoB v2.67.2: Life 6,800 · guide threshold 7,000" }],
+      checks: [
+        { status: "below", observedText: "Saved ACTIVE PoB v2.67.2: Life 6,800 · guide threshold 7,000" },
+        { status: "below", observedText: "Saved ACTIVE PoB v2.67.2: Life regeneration 850/s · guide threshold 1,000/s" },
+        { status: "below", observedText: "Saved ACTIVE PoB v2.67.2: Attack block chance 72% / 75% maximum · guide reference asks for the reported maximum" },
+        { status: "matches", observedText: "Saved ACTIVE PoB v2.67.2: Spell block chance 75% / 75% maximum · guide reference asks for the reported maximum" },
+      ],
     });
     expect(matches.checks[0]).toMatchObject({ status: "matches" });
+    expect(matches.checks.slice(1)).toMatchObject([
+      { status: "matches" },
+      { status: "matches" },
+      { status: "matches" },
+    ]);
     expect(notAssessed.checks[0]).toMatchObject({
       status: "not_assessed",
       observedText: "No saved ACTIVE PoB calculation snapshot is available; this metric was not assessed.",
+    });
+  });
+
+  it("does not count a zero block maximum as a capped guide defense and keeps missing fields unassessed", () => {
+    const snapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { blockChance: 0, blockChanceMax: 0 },
+    };
+    const [zeroCap] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], build({ calculationSnapshot: snapshot }));
+    const [missingCap] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], build({
+      calculationSnapshot: { ...snapshot, metrics: { blockChance: 50 } },
+    }));
+
+    expect(zeroCap.checks[2]).toMatchObject({
+      status: "below",
+      observedText: "Saved ACTIVE PoB v2.67.2: Attack block chance 0% / 0% maximum · no positive block maximum is reported for this guide reference.",
+    });
+    expect(missingCap.checks[2]).toMatchObject({
+      status: "not_assessed",
+      observedText: "Saved ACTIVE PoB v2.67.2 snapshot does not report both block chance and its maximum; this comparison was not assessed.",
+    });
+  });
+
+  it("compares a target PoB's block cap without changing the ACTIVE result", () => {
+    const activeSnapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { blockChance: 70, blockChanceMax: 75 },
+    };
+    const active = build({ calculationSnapshot: activeSnapshot });
+    const target = build({
+      id: "next-build",
+      name: "Next build",
+      role: "NEXT",
+      calculationSnapshot: { ...activeSnapshot, metrics: { blockChance: 75, blockChanceMax: 75 } },
+    });
+    const [assessment] = evaluateReadinessProfiles([T16_DEFENSE_REFERENCE_PROFILE], active, target);
+
+    expect(assessment.checks[2]).toMatchObject({
+      status: "below",
+      observedText: "Saved ACTIVE PoB v2.67.2: Attack block chance 70% / 75% maximum · guide reference asks for the reported maximum",
+      targetComparison: {
+        role: "NEXT",
+        buildName: "Next build",
+        status: "matches",
+        observedText: "Saved NEXT target PoB v2.67.2: Attack block chance 75% / 75% maximum · guide reference asks for the reported maximum",
+      },
     });
   });
 

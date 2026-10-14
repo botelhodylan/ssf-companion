@@ -107,7 +107,9 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   await expect(readiness).toContainText("These references do not establish T16 comfort or overall readiness.");
   await expect(readiness).toContainText("7,000+ Life guide reference");
   await expect(readiness).toContainText("No saved ACTIVE PoB calculation snapshot is available; this metric was not assessed.");
-  await expect(readiness).toContainText("1k+ Life Regeneration");
+  await expect(readiness).toContainText("1,000+ Life Regeneration guide reference");
+  await expect(readiness).toContainText("No saved ACTIVE PoB calculation snapshot is available; this block-cap comparison was not assessed.");
+  await expect(readiness).toContainText("Review block recovery and the remaining Chieftain defense layers");
   await expect(readiness).toContainText("No Regeneration");
   const mapModifierCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Review rolled map modifiers against the RF cautions" });
   await expect(mapModifierCheck.locator(".route-readiness-mechanics")).toContainText("Recovery-reducing map modifiers change the risk");

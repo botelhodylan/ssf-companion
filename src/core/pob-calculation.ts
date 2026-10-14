@@ -3,12 +3,19 @@ export const POB_CALCULATED_METRICS = [
   "hitDps", "combinedDps", "damageOverTimeDps", "life", "energyShield", "mana", "effectiveHitPool",
   "physicalMaximumHit", "fireMaximumHit", "coldMaximumHit", "lightningMaximumHit", "chaosMaximumHit",
   "mainSkillHitChance", "mainSkillCritChance", "mainSkillActionRate",
-  "netLifeRegen", "netEnergyShieldRegen", "netManaRegen", "lifeLeechRate", "energyShieldLeechRate", "manaLeechRate", "energyShieldRecharge",
-  "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
+  "lifeRegen", "netLifeRegen", "netEnergyShieldRegen", "netManaRegen", "lifeLeechRate", "energyShieldLeechRate", "manaLeechRate", "energyShieldRecharge",
+  "armour", "evasion", "blockChance", "blockChanceMax", "spellBlockChance", "spellBlockChanceMax", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
   "coldResistance", "lightningResistance", "chaosResistance",
 ] as const;
 
 export type PobCalculatedMetric = (typeof POB_CALCULATED_METRICS)[number];
+
+export const POB_CAPACITY_METRIC_PAIRS = [
+  { metric: "blockChance", maximumMetric: "blockChanceMax" },
+  { metric: "spellBlockChance", maximumMetric: "spellBlockChanceMax" },
+] as const;
+
+export type PobCapacityMetricPair = (typeof POB_CAPACITY_METRIC_PAIRS)[number];
 
 export interface PobDamageBreakdownEntry {
   /** Display name copied from the pinned PoB output. */
@@ -76,6 +83,7 @@ export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
   { key: "lightningMaximumHit", label: "Lightning maximum hit", group: "Defenses" },
   { key: "chaosMaximumHit", label: "Chaos maximum hit", group: "Defenses" },
   { key: "energyShieldRecharge", label: "Energy-shield recharge", group: "Recovery", unit: "per_second" },
+  { key: "lifeRegen", label: "Life regeneration", group: "Recovery", unit: "per_second" },
   { key: "energyShieldLeechRate", label: "Energy-shield leech rate", group: "Recovery", unit: "per_second" },
   { key: "lifeLeechRate", label: "Life leech rate", group: "Recovery", unit: "per_second" },
   { key: "manaLeechRate", label: "Mana leech rate", group: "Recovery", unit: "per_second" },
@@ -86,7 +94,9 @@ export const POB_METRIC_DEFINITIONS: readonly PobMetricDefinition[] = [
   { key: "armour", label: "Armour", group: "Defenses" },
   { key: "evasion", label: "Evasion", group: "Defenses" },
   { key: "blockChance", label: "Block chance", group: "Defenses", unit: "percent" },
+  { key: "blockChanceMax", label: "Maximum block chance", group: "Defenses", unit: "percent" },
   { key: "spellBlockChance", label: "Spell block chance", group: "Defenses", unit: "percent" },
+  { key: "spellBlockChanceMax", label: "Maximum spell block chance", group: "Defenses", unit: "percent" },
   { key: "spellSuppressionChance", label: "Spell suppression chance", group: "Defenses", unit: "percent" },
   { key: "fireResistance", label: "Fire resistance", group: "Resistances", unit: "percent" },
   { key: "fireResistanceTotal", label: "Uncapped fire resistance", group: "Resistances", unit: "percent" },

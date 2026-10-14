@@ -16,8 +16,8 @@ const METRIC_KEYS = new Set([
   "hitDps", "combinedDps", "damageOverTimeDps", "mainSkillHitChance", "mainSkillCritChance", "mainSkillActionRate",
   "life", "energyShield", "mana", "effectiveHitPool",
   "physicalMaximumHit", "fireMaximumHit", "coldMaximumHit", "lightningMaximumHit", "chaosMaximumHit",
-  "netLifeRegen", "netEnergyShieldRegen", "netManaRegen", "lifeLeechRate", "energyShieldLeechRate", "manaLeechRate", "energyShieldRecharge",
-  "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
+  "lifeRegen", "netLifeRegen", "netEnergyShieldRegen", "netManaRegen", "lifeLeechRate", "energyShieldLeechRate", "manaLeechRate", "energyShieldRecharge",
+  "armour", "evasion", "blockChance", "blockChanceMax", "spellBlockChance", "spellBlockChanceMax", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
   "coldResistance", "lightningResistance", "chaosResistance",
 ]);
 

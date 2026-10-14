@@ -128,6 +128,44 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
     };
   }
 
+  if (check.type === "pob_metric_at_capacity") {
+    const snapshot = build.calculationSnapshot;
+    if (!snapshot) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `No saved ${savedPob} calculation snapshot is available; this block-cap comparison was not assessed.`,
+      };
+    }
+    const definition = POB_METRIC_DEFINITIONS.find((candidate) => candidate.key === check.metric);
+    const maximumDefinition = POB_METRIC_DEFINITIONS.find((candidate) => candidate.key === check.maximumMetric);
+    const value = snapshot.metrics[check.metric];
+    const maximum = snapshot.metrics[check.maximumMetric];
+    if (!definition || !maximumDefinition
+      || typeof value !== "number" || !Number.isFinite(value)
+      || typeof maximum !== "number" || !Number.isFinite(maximum)) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `Saved ${savedPob} v${snapshot.engineVersion} snapshot does not report both block chance and its maximum; this comparison was not assessed.`,
+      };
+    }
+    const label = check.metric === "blockChance" ? "Attack block chance" : "Spell block chance";
+    const relation = `${formatPobMetric(value, definition)} / ${formatPobMetric(maximum, maximumDefinition)} maximum`;
+    if (maximum <= 0) {
+      return {
+        ...check,
+        status: "below",
+        observedText: `Saved ${savedPob} v${snapshot.engineVersion}: ${label} ${relation} · no positive block maximum is reported for this guide reference.`,
+      };
+    }
+    return {
+      ...check,
+      status: value >= maximum ? "matches" : "below",
+      observedText: `Saved ${savedPob} v${snapshot.engineVersion}: ${label} ${relation} · guide reference asks for the reported maximum`,
+    };
+  }
+
   if (check.type === "gem_level_at_least" || check.type === "gem_quality_at_least") {
     const gemName = normalizeGemName(check.gemName);
     const matches = activeSkillGroups(build)
