@@ -38,6 +38,8 @@ The optional `coverage` array declares what the plan supplies. A claim has `id`,
 
 Plans without `coverage` remain importable for compatibility. Their coverage is unknown; do not treat their checkpoint list as a complete route.
 
+The bundled SRS Guardian 3.29 plan demonstrates sparse `source_reference` leveling coverage: it surfaces the guide's named build variants at levels 4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, and 99. Each checkpoint opens the same cited guide for its variant and remains a reference, not a reconstructed leveling sequence. The pack explicitly leaves levels 1–3, 100, and the intervals between listed snapshots unreconstructed.
+
 ### Activity readiness profiles
 
 The optional `readinessProfiles` array belongs to an exact-build progression plan. A profile has a unique `id`, `title`, `activity`, `claimType`, `summary`, `sourceIds`, and one or more `checks`. `activity` is one of `campaign_transition`, `yellow_maps`, `red_maps`, `t16_farming`, `pinnacle_boss`, `uber_boss`, `valdo_maps`, `nightmare_maps`, `itemization_target`, `farm_strategy`, or `other`. `itemization_target` labels an optional or guide-referenced item goal separately from an activity gate. `claimType` separates a `creator_checkpoint` (an outcome or setup the guide reports), `guide_requirements` (conditions the author recommends for that setup), and `guide_reference` (values or cautions the author gives as useful context without presenting them as a complete readiness rule).
