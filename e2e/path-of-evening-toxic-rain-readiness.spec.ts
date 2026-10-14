@@ -41,12 +41,14 @@ test("loads the Toxic Rain mapping reference with inline build explanation and e
 
   const areaCheck = readiness.locator(".route-readiness-check").filter({ hasText: "within 37–43% increased Area of Effect" });
   await expect(areaCheck).toContainText("Check in game");
+  await expect(areaCheck).toContainText("confirm this source-specific target in Path of Building or in game");
   await expect(areaCheck.locator(".route-readiness-mechanics")).toContainText("five Toxic Rain pods overlap single targets");
   await expect(areaCheck.locator(".route-readiness-mechanics")).toContainText("damage by 20–60%");
   await areaCheck.getByRole("button", { name: "View route details" }).click();
   const actionDetails = page.getByRole("complementary", { name: "Selected route step details" });
   await expect(actionDetails).toContainText("Bramble Valley (T13)");
-  await expect(actionDetails).toContainText("PoB snapshot does not calculate total skill Area of Effect");
+  await expect(actionDetails).toContainText("optional local PoB calculation");
+  await expect(actionDetails).toContainText("increased/reduced modifier sum separately from more/less multipliers");
   await expect(actionDetails.getByRole("button", { name: "Open source" })).toBeVisible();
 
   const mapCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Review the rolled map for reduced flask charges" });

@@ -24,7 +24,7 @@ test("decodes compressed PoB code with an output-size limit", () => {
 });
 
 test("keeps only finite, supported metrics from the versioned engine output", () => {
-  const parsed = parseHeadlessOutput(`PoB startup log\nSSF_JSON:{"treeDataVersion":"3_29","metrics":{"life":4210,"hitDps":1500000,"fireResistance":75,"fireResistanceTotal":120,"mainSkillHitChance":95.5,"mainSkillCritChance":50,"mainSkillActionRate":4.25,"lifeRegen":1250,"netLifeRegen":-120,"netEnergyShieldRegen":30,"netManaRegen":40,"lifeLeechRate":500,"energyShieldLeechRate":350,"manaLeechRate":80,"energyShieldRecharge":250,"blockChance":75,"blockChanceMax":75,"spellBlockChance":72,"spellBlockChanceMax":75,"futureInternalStat":900,"mana":"unknown"}}\n`);
+  const parsed = parseHeadlessOutput(`PoB startup log\nSSF_JSON:{"treeDataVersion":"3_29","metrics":{"life":4210,"hitDps":1500000,"fireResistance":75,"fireResistanceTotal":120,"mainSkillAreaOfEffectIncRed":37,"mainSkillHitChance":95.5,"mainSkillCritChance":50,"mainSkillActionRate":4.25,"lifeRegen":1250,"netLifeRegen":-120,"netEnergyShieldRegen":30,"netManaRegen":40,"lifeLeechRate":500,"energyShieldLeechRate":350,"manaLeechRate":80,"energyShieldRecharge":250,"blockChance":75,"blockChanceMax":75,"spellBlockChance":72,"spellBlockChanceMax":75,"futureInternalStat":900,"mana":"unknown"}}\n`);
   assert.deepEqual(parsed, {
     treeDataVersion: "3_29",
     metrics: {
@@ -32,6 +32,7 @@ test("keeps only finite, supported metrics from the versioned engine output", ()
       hitDps: 1500000,
       fireResistance: 75,
       fireResistanceTotal: 120,
+      mainSkillAreaOfEffectIncRed: 37,
       mainSkillHitChance: 95.5,
       mainSkillCritChance: 50,
       mainSkillActionRate: 4.25,
@@ -49,6 +50,8 @@ test("keeps only finite, supported metrics from the versioned engine output", ()
       spellBlockChanceMax: 75,
     },
   });
+  const invalidAreaOfEffect = parseHeadlessOutput(`SSF_JSON:{"metrics":{"mainSkillAreaOfEffectIncRed":"unknown"}}\n`);
+  assert.deepEqual(invalidAreaOfEffect.metrics, {});
   assert.equal(parseHeadlessOutput("no result"), undefined);
 });
 

@@ -94,7 +94,15 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
   if (check.type === "player_check") {
     return { ...check, status: "player_check" };
   }
-  if (!build) return { ...check, status: "not_assessed" };
+  if (!build) {
+    return check.type === "pob_metric_in_range" && check.missingDataBehavior === "player_check"
+      ? {
+          ...check,
+          status: "player_check",
+          observedText: "No saved ACTIVE PoB calculation snapshot is available; confirm this source-specific target in Path of Building or in game.",
+        }
+      : { ...check, status: "not_assessed" };
+  }
   const subject = buildSubject(build);
   const savedPob = savedPobSubject(build);
 
@@ -157,6 +165,37 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       ...check,
       status: value >= check.minimum ? "matches" : "below",
       observedText: `Saved ${savedPob} v${snapshot.engineVersion}: ${definition.label} ${formatPobMetric(value, definition)} · guide threshold ${formatPobMetric(check.minimum, definition)}`,
+    };
+  }
+
+  if (check.type === "pob_metric_in_range") {
+    const snapshot = build.calculationSnapshot;
+    const missingStatus = check.missingDataBehavior === "player_check" ? "player_check" : "not_assessed";
+    if (!snapshot) {
+      return {
+        ...check,
+        status: missingStatus,
+        observedText: check.missingDataBehavior === "player_check"
+          ? `No saved ${savedPob} calculation snapshot is available; confirm this source-specific target in Path of Building or in game.`
+          : `No saved ${savedPob} calculation snapshot is available; this range was not assessed.`,
+      };
+    }
+    const definition = POB_METRIC_DEFINITIONS.find((candidate) => candidate.key === check.metric);
+    const value = snapshot.metrics[check.metric];
+    if (!definition || typeof value !== "number" || !Number.isFinite(value)) {
+      return {
+        ...check,
+        status: missingStatus,
+        observedText: check.missingDataBehavior === "player_check"
+          ? `Saved ${savedPob} v${snapshot.engineVersion} snapshot does not report this metric; confirm the source-specific target in Path of Building or in game.`
+          : `Saved ${savedPob} v${snapshot.engineVersion} snapshot does not report this metric; the range was not assessed.`,
+      };
+    }
+    const matches = value >= check.minimum && value <= check.maximum;
+    return {
+      ...check,
+      status: matches ? "matches" : "below",
+      observedText: `Saved ${savedPob} v${snapshot.engineVersion}: ${definition.label} ${formatPobMetric(value, definition)} · guide range ${formatPobMetric(check.minimum, definition)}–${formatPobMetric(check.maximum, definition)}`,
     };
   }
 
