@@ -185,6 +185,15 @@ When the relation is absent, omit the `Why this matters` block. Do not present a
 - **Acceptance:** A matching goal provides context without changing its rank; goal-linked comparisons are not duplicated in the separate section; target-only and changed comparisons remain ordered by route step; ACTIVE-only, unresolved, or target-less rows do not appear; evidence is truncated only for display and the inspector retains full details; the observation does not affect route focus.
 - **Implementation status:** Implemented with unit, Storybook, and Electron workflow coverage. No player study has validated whether this summary improves comparison discovery.
 
+### Current implementation slice — turn the SRS spectre gate into an SSF setup route
+
+- **Gap observed:** The SRS four-Voidstone profile repeated the guide's phrase “decent spectres,” but did not name the guide's core spectres, explain their roles, or open an acquisition/setup route.
+- **User need:** See which guide lineup to review, why those spectres support this build, and where the guide says to find them without treating imported PoB data as live spectre state.
+- **Scope:** Keep one player-confirmed four-Voidstone check. Link its exact source-authored spectre explanation inline and add a same-plan setup action for Carnage Chieftain (Act 2), Host Chieftain (Act 6), and Forest Warrior (Ritual), plus the guide's optional Ritual replacements.
+- **Interpretation:** The route describes the guide's named choices and roles. The current active corpses remain unknown to the app; no Ritual yield, exact Act-zone location, or time estimate is inferred. Aspirational replacements remain optional.
+- **Acceptance:** The same-plan action appears from the check, preserves `Check in game`, cites the guide, shows the guide-authored effects directly beneath the check, and remains readable at 900px without changing other activity checks.
+- **Implementation status:** Implemented in the SRS route pack and four-Voidstone activity workflow. Automated tests cover the source link and responsive check/action flow; no player study has validated comprehension.
+
 ### Current implementation slice — guide-authored build mechanics
 
 - **User need:** Players need the reason a guide's setup works, not just a list of required items or a level gate.

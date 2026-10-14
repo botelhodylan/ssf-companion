@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Expand the SRS Guardian four-Voidstone spectre check into a source-linked setup route for the guide's Carnage Chieftain, Host Chieftain, and Forest Warrior lineup, with their stated charge/Onslaught roles and Ritual upgrade options. Keep the active spectre selection player-confirmed because PoB import does not verify live spectres.
 - Surface changed and target-only equipment records from a separate target PoB in the route diagnosis, placing observations under a matching item-goal row or in a separate review-only section when no open goal matches. Show up to two exact imported modifier-line observations and link to the full comparison without changing rank or route focus.
 - Calculate Baby Exile’s 3.29 Assassin claw’s displayed weapon elemental DPS from complete saved PoB Weapon 1 properties, compare it with 400 as the lower point of the creator’s rough 400–500+ range, and show the inputs and formula inline. Keep missing or ambiguous data as a manual check; the result is not skill DPS or a universal transition threshold, and no farm/craft odds are implied.
 - Connect the Baby Exile Lightning Strike transition's creator-reported claw and Vaal/tincture explanations inline under their exact checks. Keep the claw range source-bound, leave Pierce and strike-target effects un-inferred, and preserve all existing review statuses.
