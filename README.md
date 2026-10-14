@@ -37,6 +37,7 @@ The [0.2.9 unsigned Windows preview](https://github.com/botelhodylan/ssf-compani
 - Preview and save a new, style-matched `.filter` copy by promoting only Keep/Consider targets with complete exact-base `Show` rules. The adapter copies that rule's conditions and presentation, prepends it, and keeps the selected source text unchanged below it. Ambiguous, broad, incomplete, and `Continue` rules are skipped; the result still needs FilterBlade simulator and in-game review.
 - Run without an account connection. GGG OAuth registration requests go through its developer team and are low priority; this project has not received an approved public client, so account sync remains unavailable.
 - Import a player-authored JSON stash snapshot into the selected league. Exact listed counts inform route gaps, crafting material availability, and item relevance; partial snapshots never treat unlisted items as zero. See the [stash snapshot format](docs/stash-snapshot-import.md) and [template](data/poe1-stash-snapshot-template.json).
+- Load the partial [Tatiantel2 Storm Burst Totem Hierophant 3.29 route](data/packs/tati-storm-burst-hierophant-3.29.json). It provides approximate campaign checkpoints, cited mechanics notes, and T16/Pinnacle setup reviews; complete leveling and SSF acquisition routes, exact upgrade plans, Uber thresholds, and overall readiness remain uncovered. See the [guide source review](docs/research/ssf-guide-catalog-3.29.md).
 
 ## Run from source
 

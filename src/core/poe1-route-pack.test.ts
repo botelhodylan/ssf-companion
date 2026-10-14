@@ -716,6 +716,71 @@ describe("PoE 1 route knowledge packs", () => {
     expect(profile?.summary).toContain("not inferred from the imported ACTIVE character");
   });
 
+  it("loads Tatiantel2's 3.29 Storm Burst SSF transitions, mechanics, and activity-specific actions", () => {
+    const source = readFileSync(new URL("../../data/packs/tati-storm-burst-hierophant-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const plan = pack.progressionPlans[0];
+
+    expect(plan).toMatchObject({
+      id: "tati-storm-burst-of-repulsion-hierophant",
+      match: {
+        className: "Templar",
+        ascendancy: "Hierophant",
+        mainSkillName: "Storm Burst of Repulsion",
+      },
+      checkpoints: [
+        { id: "switch-to-storm-burst-totems", level: 32 },
+        { id: "mind-over-matter-after-second-lab", level: 57 },
+        { id: "storm-burst-of-repulsion-after-campaign", level: 68 },
+      ],
+      readinessProfiles: [
+        {
+          id: "tati-storm-burst-juiced-t16",
+          activity: "t16_farming",
+          checks: [
+            {
+              id: "juiced-t16-spell-suppression",
+              type: "pob_metric_at_least",
+              metric: "spellSuppressionChance",
+              minimum: 100,
+              mechanicsStatement: { id: "mana-and-suppression-variant" },
+            },
+            {
+              id: "blue-t16-map-damage-rolls",
+              type: "player_check",
+              mechanicsStatement: { id: "mana-and-suppression-variant" },
+            },
+          ],
+        },
+        {
+          id: "tati-storm-burst-pinnacle-setup",
+          activity: "pinnacle_boss",
+          checks: [{
+            id: "prepare-normal-storm-burst",
+            type: "player_check",
+            mechanicsStatement: { id: "repulsion-mapping-and-boss-setup" },
+            routeReferences: [{
+              type: "readiness_action",
+              progressionPlanId: "tati-storm-burst-of-repulsion-hierophant",
+              id: "normal-storm-burst-pinnacle-setup",
+            }],
+          }],
+        },
+      ],
+      mechanicsProfile: {
+        offense: [{ id: "duration-adds-storm-burst-hits" }],
+        defense: [{ id: "mana-and-suppression-variant" }],
+        execution: [{ id: "repulsion-mapping-and-boss-setup" }],
+      },
+      readinessActions: [
+        { id: "review-medium-ssf-loadout-for-juiced-t16", type: "setup" },
+        { id: "normal-storm-burst-pinnacle-setup", type: "setup" },
+      ],
+    });
+    expect(plan?.coverage.find((claim) => claim.id === "atlas-route-reference")?.support).toBe("source_reference");
+    expect(plan?.readinessProfiles?.[0]?.checks[0]?.sourceIds).toEqual(["tati-storm-burst-3.29-pob"]);
+  });
+
   it("records the SRS guide's sparse level variants through its linked level-100 PoB tree", () => {
     const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(source);

@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Add a partial, source-linked 3.29 Storm Burst of Repulsion Totem Hierophant route with campaign transition checkpoints, guide-authored mechanics notes, and activity-specific T16/Pinnacle review actions. Keep full leveling, Atlas and gear routes, exact suppression upgrades, Uber thresholds, and overall readiness explicitly uncovered.
 - Extend the 3.29 gem reference with a conditional Lilly Roth Act 6 vendor-stock check that can attach to any target-only gem. Buy only if the exact gem appears in stock; drop-only, vendor-recipe-only, Vaal, Transfigured, Ruthless, and gem-level/quality routes remain separate. Keep the exact Spark/Siosa route as the earlier option.
 - Split missing target-gem acquisition and progression evidence into named per-gem gaps. Label each by its imported PoB position (main skill, main-skill support, another configured group, or unavailable role), include observed higher level/quality facts, and sort equal-status gem gaps by that structural order without implying build impact.
 - Expand Thy's SRS Guardian 3.29 Atlas route with the creator's early 53-point map-sustain/Ritual tree, 100-point Ritual/Abyss expansion toward Darkness Enthroned, existing post-2-Voidstone strongbox six-link tree, and 103-point Maven boss-rush tree toward four Voidstones. Link the manual Maven/invitation progress check to that route and keep drop rates, map counts, and in-game progress unclaimed.
