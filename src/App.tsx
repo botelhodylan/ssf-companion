@@ -333,7 +333,7 @@ function EquipmentItemFacts({ facts }: { readonly facts: EquipmentItemDetailFact
           ) : null}
           {facts.itemFlags?.length ? <p>Item flags: {facts.itemFlags.join(", ")}</p> : null}
           {facts.detailTextComplete === false ? <p>Some item text exceeded import limits and was clipped. The displayed facts are incomplete.</p> : null}
-          <small>Lines stay source facts; a patch-confirmed comparison may show exact modifier candidates. This view does not calculate tiers or item value.</small>
+          <small>Lines stay source facts; a patch-confirmed comparison may show source-provided tiers and roll ranges when the local reference includes them. This view does not calculate item value or craft odds.</small>
         </details>
       ) : null}
     </div>
@@ -2934,7 +2934,7 @@ export default function App() {
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">OPTIONAL LOCAL DATA</span>
                   <strong>Resolve imported item modifiers</strong>
-                  <p>Import a focused, patch-pinned JSON reference (up to 1 MB). It stays on this device and is never fetched from a service. Confirm that both selected PoB builds match its patch before resolving lines; exact candidates do not rate the build or prescribe a craft.</p>
+                  <p>Import a focused, patch-pinned JSON reference (up to 1 MB). It stays on this device and is never fetched from a service. Confirm that both selected PoB builds match its patch before resolving lines; source-provided tiers and normal base-pool weights are evidence, not build-value or craft-odds calculations.</p>
                 </div>
                 <div className="route-tree-data-controls">
                   <button className="button button-outline" type="button" onClick={() => modifierReferenceFileInputRef.current?.click()}>Import modifier reference</button>
@@ -2954,7 +2954,7 @@ export default function App() {
                   )}
                 </div>
                 <input data-testid="modifier-reference-input" ref={modifierReferenceFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserModifierReferenceChosen(event)} />
-                <p className="route-tree-data-note">Source records marked proposed, ambiguous, or not cleared for local use remain visibly unverified. Imported PoB text and this reference are stored locally; Path of Exile files are not read.</p>
+                <p className="route-tree-data-note">Source records marked proposed, ambiguous, or not cleared for local use remain visibly unverified. Base spawn weights do not evaluate generation multipliers, existing-item tags, or craft methods. Imported PoB text and this reference are stored locally; Path of Exile files are not read.</p>
               </section>
 
               <section className="route-tree-data route-pack-data" aria-label="Path of Exile 1 route guide data">

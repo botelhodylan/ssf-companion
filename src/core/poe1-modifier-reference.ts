@@ -2,9 +2,11 @@ import type { EquippedItemFact } from "./types";
 
 const MAX_SOURCES = 128;
 const MAX_MODIFIERS = 20_000;
+const MAX_BASE_ITEMS = 20_000;
 const MAX_TRANSLATIONS_PER_MODIFIER = 16;
 const MAX_TEXT_LENGTH = 500;
 const MAX_LIST_ENTRIES = 64;
+const MAX_WEIGHT_ENTRIES = 256;
 const MAX_VALUE_PLACEHOLDERS = 8;
 
 export type ModifierReuseStatus = "review_only" | "approved_local_use" | "approved_redistribution" | "unknown";
@@ -24,6 +26,18 @@ export interface Poe1ModifierValueRange {
   readonly maximum: number;
 }
 
+export interface Poe1ModifierSpawnWeight {
+  readonly tag: string;
+  readonly weight: number;
+}
+
+export interface Poe1ModifierBaseItem {
+  readonly baseType: string;
+  readonly itemClass: string;
+  readonly tags: readonly string[];
+  readonly sourceIds: readonly string[];
+}
+
 export interface Poe1ModifierTranslation {
   /** Literal source wording with numeric values represented by `{value}`. */
   readonly template: string;
@@ -34,12 +48,17 @@ export interface Poe1ModifierTranslation {
 export interface Poe1ModifierReferenceEntry {
   readonly id: string;
   readonly name: string;
+  /** A source-provided tier label; never inferred from value or modifier ID. */
+  readonly tierLabel?: string;
   readonly itemClasses?: readonly string[];
   readonly baseTypes?: readonly string[];
   readonly uniqueNames?: readonly string[];
   readonly minimumItemLevel?: number;
   readonly maximumItemLevel?: number;
   readonly generationType?: "prefix" | "suffix" | "implicit" | "crafted" | "unknown";
+  readonly groups?: readonly string[];
+  readonly spawnWeights?: readonly Poe1ModifierSpawnWeight[];
+  readonly generationWeights?: readonly Poe1ModifierSpawnWeight[];
   readonly translations: readonly Poe1ModifierTranslation[];
   readonly sourceIds: readonly string[];
   readonly reviewStatus: ModifierReviewStatus;
@@ -53,6 +72,7 @@ export interface Poe1ModifierReferenceDataset {
   readonly patchVersion: string;
   readonly sources: readonly Poe1ModifierReferenceSource[];
   readonly modifiers: readonly Poe1ModifierReferenceEntry[];
+  readonly baseItems?: readonly Poe1ModifierBaseItem[];
 }
 
 export interface Poe1ModifierItemContext {
@@ -67,6 +87,18 @@ export interface Poe1ModifierCandidateMatch {
   readonly modifierId: string;
   readonly name: string;
   readonly values: readonly number[];
+  readonly valueRanges?: readonly Poe1ModifierValueRange[];
+  readonly tierLabel?: string;
+  readonly groups?: readonly string[];
+  readonly minimumItemLevel?: number;
+  readonly maximumItemLevel?: number;
+  readonly baseSpawnPool: {
+    readonly status: "normal_pool" | "excluded_from_normal_pool" | "unknown";
+    readonly weight?: number;
+    readonly tag?: string;
+    readonly sourceIds?: readonly string[];
+    readonly reason?: "base_not_in_snapshot" | "ambiguous_base" | "spawn_weights_unavailable" | "base_tags_do_not_resolve_pool" | "generation_weights_require_item_state";
+  };
   readonly sourceIds: readonly string[];
   readonly reviewStatus: ModifierReviewStatus;
   readonly missingContext: readonly ("itemClass" | "baseType" | "uniqueName" | "itemLevel")[];
@@ -206,6 +238,39 @@ function parseTranslation(value: unknown, label: string): Poe1ModifierTranslatio
   return { template, ...(valueRanges ? { valueRanges } : {}) };
 }
 
+function parseWeightList(value: unknown, label: string): readonly Poe1ModifierSpawnWeight[] {
+  if (!Array.isArray(value) || value.length > MAX_WEIGHT_ENTRIES) {
+    throw new Error(`${label} must be a list with at most ${MAX_WEIGHT_ENTRIES} entries.`);
+  }
+  const weights = value.map((rawWeight, index) => {
+    const weight = record(rawWeight, `${label}[${index}]`);
+    const tag = boundedText(weight.tag, `${label}[${index}].tag`, 200);
+    const amount = boundedInteger(weight.weight, `${label}[${index}].weight`, 0, 1_000_000_000);
+    return { tag, weight: amount };
+  });
+  if (new Set(weights.map((weight) => normalizeText(weight.tag))).size !== weights.length) {
+    throw new Error(`${label} must not contain duplicate tags.`);
+  }
+  return weights;
+}
+
+function parseBaseItem(value: unknown, index: number, knownSourceIds: ReadonlySet<string>): Poe1ModifierBaseItem {
+  const label = `baseItems[${index}]`;
+  const base = record(value, label);
+  const tags = stringList(base.tags, `${label}.tags`);
+  if (!tags.length) throw new Error(`${label}.tags must contain at least one tag.`);
+  const sourceIds = stringList(base.sourceIds, `${label}.sourceIds`);
+  if (!sourceIds.length || sourceIds.some((sourceId) => !knownSourceIds.has(sourceId))) {
+    throw new Error(`${label}.sourceIds must reference one or more declared sources.`);
+  }
+  return {
+    baseType: boundedText(base.baseType, `${label}.baseType`, 200),
+    itemClass: boundedText(base.itemClass, `${label}.itemClass`, 200),
+    tags,
+    sourceIds,
+  };
+}
+
 function parseModifier(value: unknown, index: number, knownSourceIds: ReadonlySet<string>): Poe1ModifierReferenceEntry {
   const label = `modifiers[${index}]`;
   const modifier = record(value, label);
@@ -234,15 +299,23 @@ function parseModifier(value: unknown, index: number, knownSourceIds: ReadonlySe
   if (minimumItemLevel !== undefined && maximumItemLevel !== undefined && minimumItemLevel > maximumItemLevel) {
     throw new Error(`${label}.minimumItemLevel cannot exceed maximumItemLevel.`);
   }
+  const tierLabel = modifier.tierLabel === undefined ? undefined : boundedText(modifier.tierLabel, `${label}.tierLabel`, 40);
+  const groups = modifier.groups === undefined ? undefined : stringList(modifier.groups, `${label}.groups`);
+  const spawnWeights = modifier.spawnWeights === undefined ? undefined : parseWeightList(modifier.spawnWeights, `${label}.spawnWeights`);
+  const generationWeights = modifier.generationWeights === undefined ? undefined : parseWeightList(modifier.generationWeights, `${label}.generationWeights`);
   return {
     id,
     name,
+    ...(tierLabel === undefined ? {} : { tierLabel }),
     ...(modifier.itemClasses === undefined ? {} : { itemClasses: stringList(modifier.itemClasses, `${label}.itemClasses`) }),
     ...(modifier.baseTypes === undefined ? {} : { baseTypes: stringList(modifier.baseTypes, `${label}.baseTypes`) }),
     ...(modifier.uniqueNames === undefined ? {} : { uniqueNames: stringList(modifier.uniqueNames, `${label}.uniqueNames`) }),
     ...(minimumItemLevel === undefined ? {} : { minimumItemLevel }),
     ...(maximumItemLevel === undefined ? {} : { maximumItemLevel }),
     ...(generationType === undefined ? {} : { generationType: generationType as Poe1ModifierReferenceEntry["generationType"] }),
+    ...(groups === undefined ? {} : { groups }),
+    ...(spawnWeights === undefined ? {} : { spawnWeights }),
+    ...(generationWeights === undefined ? {} : { generationWeights }),
     translations: translationsInput.map((translation, translationIndex) => parseTranslation(translation, `${label}.translations[${translationIndex}]`)),
     sourceIds,
     reviewStatus,
@@ -269,7 +342,24 @@ export function parsePoe1ModifierReferenceDataset(value: unknown): Poe1ModifierR
   if (new Set(modifiers.map((modifier) => modifier.id)).size !== modifiers.length) {
     throw new Error("modifier reference dataset.modifiers contains duplicate IDs.");
   }
-  return { schemaVersion: 1, game: "poe1", id, patchVersion, sources, modifiers };
+  let baseItems: Poe1ModifierBaseItem[] | undefined;
+  if (dataset.baseItems !== undefined) {
+    if (!Array.isArray(dataset.baseItems) || dataset.baseItems.length > MAX_BASE_ITEMS) {
+      throw new Error(`modifier reference dataset.baseItems must be a list with at most ${MAX_BASE_ITEMS} entries.`);
+    }
+    baseItems = dataset.baseItems.map((base, index) => parseBaseItem(base, index, sourceIds));
+    const baseKeys = baseItems.map((base) => `${normalizeText(base.itemClass)}\u0000${normalizeText(base.baseType)}`);
+    if (new Set(baseKeys).size !== baseKeys.length) throw new Error("modifier reference dataset.baseItems contains duplicate item class and base type pairs.");
+  }
+  return {
+    schemaVersion: 1,
+    game: "poe1",
+    id,
+    patchVersion,
+    sources,
+    modifiers,
+    ...(baseItems === undefined ? {} : { baseItems }),
+  };
 }
 
 const NUMERIC_TOKEN = "([+\\-]?\\s*(?:(?:\\d{1,3}(?:,\\d{3})+)|\\d+)(?:\\.\\d+)?)";
@@ -295,6 +385,41 @@ function includesText(values: readonly string[] | undefined, input: string | und
 
 function sourceAllowsLocalUse(source: Poe1ModifierReferenceSource | undefined): boolean {
   return source?.reuseStatus === "approved_local_use" || source?.reuseStatus === "approved_redistribution";
+}
+
+function baseSpawnPool(
+  modifier: Poe1ModifierReferenceEntry,
+  context: Poe1ModifierItemContext,
+  dataset: Poe1ModifierReferenceDataset,
+): Poe1ModifierCandidateMatch["baseSpawnPool"] {
+  if (!modifier.spawnWeights?.length) return { status: "unknown", reason: "spawn_weights_unavailable" };
+  const baseType = context.baseType?.trim();
+  if (!baseType) return { status: "unknown", reason: "base_not_in_snapshot" };
+  const matchingBases = (dataset.baseItems ?? []).filter((base) =>
+    normalizeText(base.baseType) === normalizeText(baseType)
+      && (context.itemClass === undefined || normalizeText(base.itemClass) === normalizeText(context.itemClass)),
+  );
+  if (matchingBases.length === 0) return { status: "unknown", reason: "base_not_in_snapshot" };
+  if (matchingBases.length > 1) return { status: "unknown", reason: "ambiguous_base" };
+
+  const tags = new Set(matchingBases[0]!.tags.map(normalizeText));
+  const matchedWeight = modifier.spawnWeights.find((weight) => tags.has(normalizeText(weight.tag)));
+  if (!matchedWeight) return { status: "unknown", reason: "base_tags_do_not_resolve_pool" };
+  if (matchedWeight.weight > 0 && modifier.generationWeights?.length) {
+    return {
+      status: "unknown",
+      weight: matchedWeight.weight,
+      tag: matchedWeight.tag,
+      sourceIds: matchingBases[0]!.sourceIds,
+      reason: "generation_weights_require_item_state",
+    };
+  }
+  return {
+    status: matchedWeight.weight > 0 ? "normal_pool" : "excluded_from_normal_pool",
+    weight: matchedWeight.weight,
+    tag: matchedWeight.tag,
+    sourceIds: matchingBases[0]!.sourceIds,
+  };
 }
 
 /**
@@ -360,6 +485,12 @@ export function resolvePoe1ModifierLine(
           modifierId: modifier.id,
           name: modifier.name,
           values,
+          ...(translation.valueRanges ? { valueRanges: translation.valueRanges } : {}),
+          ...(modifier.tierLabel ? { tierLabel: modifier.tierLabel } : {}),
+          ...(modifier.groups ? { groups: modifier.groups } : {}),
+          ...(modifier.minimumItemLevel !== undefined ? { minimumItemLevel: modifier.minimumItemLevel } : {}),
+          ...(modifier.maximumItemLevel !== undefined ? { maximumItemLevel: modifier.maximumItemLevel } : {}),
+          baseSpawnPool: baseSpawnPool(modifier, context, dataset),
           sourceIds: modifier.sourceIds,
           reviewStatus: modifier.reviewStatus,
           missingContext,

@@ -1348,7 +1348,7 @@ describe("buildProgressionRoute", () => {
     });
     expect(comparisons.find((step) => step.target === "Belt")?.action).toContain("do not contain enough complete item facts to compare");
     expect(comparisons.some((step) => step.target === "Ring 1")).toBe(false);
-    expect(comparisons.find((step) => step.target === "Helmet")?.action).toContain("no affix-tier or build-value calculation proves the target is better");
+    expect(comparisons.find((step) => step.target === "Helmet")?.action).toContain("source-provided tiers do not prove the target is better");
     expect(comparisons.find((step) => step.target === "Helmet")?.requiredData).toEqual(expect.arrayContaining([
       expect.objectContaining({ key: "confirmed_current_character_equipment", category: "personal" }),
       expect.objectContaining({ key: "poe1_item_modifier_and_build_value_rules", category: "curated" }),
@@ -1409,7 +1409,7 @@ describe("buildProgressionRoute", () => {
         },
       },
     });
-    expect(comparison?.action).toContain("no affix-tier or build-value calculation proves either item is better");
+    expect(comparison?.action).toContain("no build-value calculation proves either item is better");
     expect(comparison?.requiredData).toContainEqual(expect.objectContaining({
       category: "curated",
       key: "poe1_item_modifier_and_build_value_rules",
@@ -1495,12 +1495,12 @@ describe("buildProgressionRoute", () => {
         modifierReferenceResolution: {
           datasetId: "fixture-modifiers-329",
           patchVersion: "3.29",
-          active: [{ status: "matched", candidates: [{ modifierId: "ring_life_local1", values: [74], sourceIds: ["fixture-source"] }] }],
-          target: [{ status: "matched", candidates: [{ modifierId: "ring_life_local1", values: [92], sourceIds: ["fixture-source"] }] }],
+          active: [{ status: "matched", candidates: [{ modifierId: "ring_life_local1", values: [74], baseSpawnPool: { status: "unknown", reason: "spawn_weights_unavailable" }, sourceIds: ["fixture-source"] }] }],
+          target: [{ status: "matched", candidates: [{ modifierId: "ring_life_local1", values: [92], baseSpawnPool: { status: "unknown", reason: "spawn_weights_unavailable" }, sourceIds: ["fixture-source"] }] }],
         },
       },
     });
-    expect(confirmed?.action).toContain("no affix-tier or build-value calculation proves either item is better");
+    expect(confirmed?.action).toContain("no build-value calculation proves either item is better");
     expect(confirmed?.evidence).toContainEqual(expect.objectContaining({ source: "modifier_reference", version: "fixture-modifiers-329@3.29" }));
   });
 
