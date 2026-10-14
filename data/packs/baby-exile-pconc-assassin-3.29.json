@@ -34,6 +34,18 @@
       "title": "Baby Exile's midgame Atlas variation 1 · Jun, mercenaries, Shrines (75/158)",
       "url": "https://poeplanner.com/atlas-tree/BQAcAABLAIfUXz54gEz1AEiLLsHujOyn4iFgKOe-NLVmfKvJ_Uy6fVqN6tlb_Yzk97ddfZEndd7-nthnYCfJTdq12CmNSVJw456rAPliJLPH567hEBkKfbWtlevh9eJh8eIOxsROG6LQyxfFIRdQxB9Uh67vE30Yi8GvC3Hl7MOXj-UDMIgHM8bJ_vqHiaPZXKlDtWNmHwnJ6WfQKBQAH4sIAAAAAAAAAwMAAAAAAAAAAAA=",
       "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "poewiki-essence-of-wrath",
+      "title": "PoE Wiki · Essence of Wrath",
+      "url": "https://www.poewiki.net/wiki/Essence_of_Wrath",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "poewiki-lightning-strike",
+      "title": "PoE Wiki · Lightning Strike",
+      "url": "https://www.poewiki.net/wiki/Lightning_Strike",
+      "checkedOn": "2026-10-14"
     }
   ],
   "acquisitionRoutes": [],
@@ -70,9 +82,9 @@
           "id": "claw-acquisition-and-crafting",
           "domain": "gear",
           "scope": { "stages": ["early_mapping", "atlas"] },
-          "support": "source_reference",
-          "summary": "The author gives a rough elemental-DPS claw gate but no SSF claw farm, craft recipe, or odds are encoded in this partial slice.",
-          "sourceIds": ["baby-exile-assassin-transition-thread"]
+          "support": "in_app_steps",
+          "summary": "A linked action combines the creator's separate Essence Atlas opener with a Wrath-essence claw roll and manual review against the creator's rough transition range. It does not estimate farm/craft odds or calculate claw DPS from the saved build.",
+          "sourceIds": ["baby-exile-assassin-transition-thread", "baby-exile-assassin-sheet", "poewiki-essence-of-wrath", "poewiki-lightning-strike"]
         },
         {
           "id": "atlas-openers",
@@ -182,6 +194,34 @@
           "sourceIds": ["baby-exile-assassin-sheet", "baby-exile-assassin-midgame-tree"]
         }
       ],
+      "readinessActions": [
+        {
+          "id": "essence-lightning-strike-claw",
+          "type": "farm_and_craft",
+          "title": "Farm Essences and roll a Lightning Strike claw",
+          "stage": "early_mapping",
+          "objective": "Use the creator's early Essence route to look for a lightning-damage claw, then review it against the guide's rough transition gate.",
+          "appliesWhen": "Use while considering the PConC-to-Lightning Strike transition if the current claw has not been confirmed around the creator's 400–500+ elemental-DPS range.",
+          "farmFocus": ["Essence", "Claw base"],
+          "prerequisites": [
+            "The sheet's 43-point Essence and sustain tree is a separate alternative to its 25-point Jun opener. Review the linked tree and confirm its patch and point allocation before using it.",
+            "The guide does not specify a claw base, item level, Essence tier, or how many Essences to reserve. Choose an appropriate claw base and only spend Essences you are willing to reroll."
+          ],
+          "steps": [
+            "Review the route's separate 43-point Essence and sustain Atlas option. The sheet's note says ‘Essence > rush keystone > map wheels’; its ‘UV’ shorthand and intended keystone are not decoded in this pack.",
+            "Farm Essences while sustaining maps with that selected Atlas focus. The sources give no Essence yield, map count, or time estimate.",
+            "Use a tier-compatible Essence of Wrath on a claw base. Lower tiers require a normal item, while higher tiers can also reforge a rare item. The cited reference lists a guaranteed added-Lightning-Damage weapon prefix; Lightning Strike is a weapon attack whose damage benefits from added damage.",
+            "Inspect the full item after each roll. A guaranteed lightning prefix does not make the entire claw an upgrade. Compare its attack damage in Path of Building or with the in-game item details; SSF Companion does not yet calculate the guide's claw DPS gate from the saved build.",
+            "Review the tincture, Vaal Lightning Strike, Pierce, and additional-strike checks separately. This action addresses only the claw gate; it does not decide when to switch skills."
+          ],
+          "stopCondition": "Reassess after a self-found claw has been manually checked against the creator's rough range and the other transition gates have been reviewed. If the claw is not there yet, continue PConC and revisit the farm when it suits the character.",
+          "cautions": [
+            "The 400–500+ elemental-DPS range is creator guidance for this specific Assassin transition, not a universal Lightning Strike threshold.",
+            "No Essence drop rate, craft success chance, expected attempt count, material budget, or efficiency comparison is encoded."
+          ],
+          "sourceIds": ["baby-exile-assassin-sheet", "baby-exile-assassin-transition-thread", "poewiki-essence-of-wrath", "poewiki-lightning-strike"]
+        }
+      ],
       "readinessProfiles": [
         {
           "id": "pconc-to-lightning-strike-transition",
@@ -220,7 +260,10 @@
               "rationale": "This is the creator's rough transition range. The app does not calculate this from the saved PoB yet.",
               "mechanicsStatementId": "lightning-strike-transition-investment",
               "guidanceRole": "target_gate",
-              "sourceIds": ["baby-exile-assassin-transition-thread"]
+              "sourceIds": ["baby-exile-assassin-transition-thread"],
+              "routeReferences": [
+                { "type": "readiness_action", "progressionPlanId": "baby-exile-pconc-assassin-3.29", "id": "essence-lightning-strike-claw" }
+              ]
             },
             {
               "id": "prismatic-tincture",

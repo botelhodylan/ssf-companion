@@ -4,6 +4,7 @@ This project follows a simple release history. Changes are grouped by version; G
 
 ## Unreleased
 
+- Link Baby Exile’s manual 3.29 Assassin claw transition check to an optional SSF Essence farm-and-Wrath roll route using the creator’s 43-point Essence Atlas opener. Keep the creator’s rough DPS range manual and do not imply farm or craft odds.
 - Connect the Baby Exile Lightning Strike transition's creator-reported claw and Vaal/tincture explanations inline under their exact checks. Keep the claw range source-bound, leave Pierce and strike-target effects un-inferred, and preserve all existing review statuses.
 - Extend the pinned local PoB adapter with the selected main skill's increased/reduced Area of Effect modifier sum, distinct from its more/less multiplier. Add inclusive source-backed metric ranges with an optional player-review fallback, and connect the Toxic Rain guide's 37–43% target to its inline explanation and SSF action. The result describes a saved PoB setup; the manual check remains available when the runtime or metric is missing.
 - Add a partial, source-linked 3.29 Toxic Rain Pathfinder profile for T16 mapping and Uber-investment review. Link the guide's 37–43% Area of Effect target to an inline pod-overlap explanation and Bramble Valley craft-location route; compare saved-PoB life, regeneration, and suppression only as late-game references. Keep map rolls manual, omit divergent search regexes, and leave build variants, unique acquisition, farm sustain, and Uber gates uncovered.
