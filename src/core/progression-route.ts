@@ -156,12 +156,21 @@ export interface ProgressionCheckpointDetail extends Omit<Poe1ProgressionCheckpo
   readonly sourceIds?: readonly string[];
   readonly planName: string;
   readonly isNextCheckpoint: boolean;
-  readonly origin: "route_pack" | "pob_spec_annotation";
+  readonly origin: "route_pack" | "pob_spec_annotation" | "pob_spec_title";
 }
 
 export interface PassiveSpecLevelAssignment {
   readonly specId: number;
   readonly level: number;
+}
+
+/** Returns a level only when an imported PoB passive spec title explicitly starts with a level label. */
+export function explicitLevelFromPassiveSpecTitle(title: string | undefined): number | undefined {
+  if (!title) return undefined;
+  const match = /^\s*(?:level|lvl\.?)\s*[:#-]?\s*(\d{1,3})(?=$|[\s:–—-])/i.exec(title);
+  if (!match) return undefined;
+  const level = Number(match[1]);
+  return Number.isInteger(level) && level >= 1 && level <= 100 ? level : undefined;
 }
 
 export interface RouteEvidence {
@@ -1582,15 +1591,19 @@ function buildProgressionCheckpointSteps(input: {
   const normalize = poe1Provider.normalizeItemIdentity;
   const currentLevel = progression.characterLevel;
   const specsById = new Map((build.passiveSpecs ?? []).map((spec) => [spec.id, spec]));
-  const levelsBySpecId = new Map<number, number>();
+  const levelsBySpecId = new Map<number, { level: number; origin: "pob_spec_annotation" | "pob_spec_title" }>();
+  for (const spec of specsById.values()) {
+    const level = explicitLevelFromPassiveSpecTitle(spec.name);
+    if (level !== undefined) levelsBySpecId.set(spec.id, { level, origin: "pob_spec_title" });
+  }
   for (const assignment of passiveSpecLevels) {
     if (!Number.isInteger(assignment.specId) || !Number.isInteger(assignment.level) || assignment.level < 1 || assignment.level > 100) continue;
-    if (specsById.has(assignment.specId)) levelsBySpecId.set(assignment.specId, assignment.level);
+    if (specsById.has(assignment.specId)) levelsBySpecId.set(assignment.specId, { level: assignment.level, origin: "pob_spec_annotation" });
   }
   const assignedSpecs = [...levelsBySpecId]
-    .flatMap(([specId, level]) => {
+    .flatMap(([specId, assignment]) => {
       const spec = specsById.get(specId);
-      return spec ? [{ spec, level }] : [];
+      return spec ? [{ spec, ...assignment }] : [];
     })
     .filter(({ spec }) => !plans.some((plan) => plan.checkpoints.some((checkpoint) =>
       checkpoint.passiveSpecName && normalize(checkpoint.passiveSpecName) === normalize(spec.name ?? ""),
@@ -1599,33 +1612,35 @@ function buildProgressionCheckpointSteps(input: {
   const nextAssignedSpec = currentLevel === undefined
     ? undefined
     : assignedSpecs.find(({ level }) => level > currentLevel)?.spec.id;
-  const assignedSpecSteps = assignedSpecs.map(({ spec, level }) => {
+  const assignedSpecSteps = assignedSpecs.map(({ spec, level, origin }) => {
     const isNextCheckpoint = spec.id === nextAssignedSpec;
     const specName = spec.name?.trim() || `Spec ${spec.id}`;
     const requiredData: RouteDataRequirement[] = currentLevel === undefined ? [{
       category: "personal",
       key: "current_character_level",
-      description: "Set a current-character level to identify which assigned PoB tree comes next.",
+      description: "Set a current-character level to identify which imported PoB tree checkpoint comes next.",
     }] : [];
     const checkpoint: ProgressionCheckpointDetail = {
       id: `pob-spec-${spec.id}`,
       level,
       title: `PoB tree · ${specName}`,
-      objective: `Review the imported “${specName}” passive spec assigned to level ${level}. This level was entered by you and was not inferred from node IDs or PoB spec order.`,
+      objective: origin === "pob_spec_title"
+        ? `Review the imported “${specName}” passive spec, whose title explicitly labels it level ${level}. This imported title label is not your current level or a verified game fact.`
+        : `Review the imported “${specName}” passive spec assigned to level ${level}. This level was entered by you and was not inferred from node IDs or PoB spec order.`,
       steps: [
         `Open the “${specName}” passive spec in the imported PoB.`,
         "Compare it with the current character tree and confirm available quest points and refund costs before reallocating.",
       ],
       ...(spec.name?.trim() ? { passiveSpecName: spec.name.trim() } : {}),
-      planName: `${build.name} · player-assigned PoB trees`,
+      planName: `${build.name} · PoB tree checkpoints`,
       isNextCheckpoint,
-      origin: "pob_spec_annotation",
+      origin,
     };
     const action = isNextCheckpoint
       ? `NEXT CHECKPOINT · level ${level}. Open the imported “${specName}” spec and review its nodes. Current character level: ${currentLevel}.`
       : currentLevel === undefined
-        ? `This imported PoB spec is assigned to level ${level}. Set the current character level to identify which tree is next.`
-        : `This imported PoB spec is assigned to level ${level}. Current character level: ${currentLevel}; review it as an earlier or later guide checkpoint.`;
+        ? `This imported PoB spec ${origin === "pob_spec_title" ? `is labeled level ${level}` : `has a local level assignment of ${level}`}. Set the current character level to identify which tree is next.`
+        : `This imported PoB spec ${origin === "pob_spec_title" ? `is labeled level ${level}` : `has a local level assignment of ${level}`}. Current character level: ${currentLevel}; review it as an earlier or later guide checkpoint.`;
     return {
       id: `progression-checkpoint:${build.id}:pob-spec:${spec.id}`,
       kind: "progression_checkpoint" as const,
@@ -1636,13 +1651,15 @@ function buildProgressionCheckpointSteps(input: {
       dataVersion,
       evidence: [
         routeEvidence,
-        buildEvidence(`This local checkpoint links imported PoB passive spec ${spec.id} (${specName}) to the player-assigned level ${level}. The assignment is not inferred from the tree.`),
-        {
+        buildEvidence(origin === "pob_spec_title"
+          ? `This review checkpoint uses the explicit level ${level} at the start of imported PoB passive spec title “${specName}”. It is an imported title label, not the player's current level or a verified game fact.`
+          : `This local checkpoint links imported PoB passive spec ${spec.id} (${specName}) to the player-assigned level ${level}. The assignment is not inferred from node IDs or PoB spec order.`),
+        ...(origin === "pob_spec_annotation" ? [{
           source: "player_annotation" as const,
           version: "local-passive-spec-levels-v1",
           reference: `${build.id}/passive-spec/${spec.id}`,
           detail: `You assigned “${specName}” to level ${level}. Verify the label against your build guide before following it.`,
-        },
+        }] : []),
         progressionEvidence,
       ],
       requiredData,

@@ -16,6 +16,12 @@
       "title": "SRS Guardian Atlas Tree 2 · Buffs & Blasting Strongboxes (117 points)",
       "url": "https://poeplanner.com/a/6ZtF",
       "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "thy-srs-guardian-pob",
+      "title": "Thy SRS Guardian 3.29 Path of Building variants",
+      "url": "https://maxroll.gg/poe/pob/kmngcd0x",
+      "checkedOn": "2026-10-14"
     }
   ],
   "acquisitionRoutes": [],
@@ -34,233 +40,254 @@
         {
           "id": "level-4",
           "level": 4,
+          "passiveSpecName": "Level 4 - after mud flats and hailrake",
           "title": "After Mud Flats and Hailrake",
           "objective": "Use the guide's Level 4 snapshot, labeled after Mud Flats and Hailrake, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 4 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quests."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-10",
           "level": 10,
+          "passiveSpecName": "Level 10 - after killing Brutus",
           "title": "After Brutus",
           "objective": "Use the guide's Level 10 snapshot, labeled after Brutus, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 10 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quests."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-14",
           "level": 14,
+          "passiveSpecName": "Level 14 - after killing Merveil",
           "title": "After Merveil",
           "objective": "Use the guide's Level 14 snapshot, labeled after Merveil, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 14 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quests."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-18",
           "level": 18,
+          "passiveSpecName": "Level 18 - after killing Piety",
           "title": "After Piety",
           "objective": "Use the guide's Level 18 snapshot, labeled after Piety, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 18 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quests."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-22",
           "level": 22,
+          "passiveSpecName": "Level 22 - after killing Vaal Oversoul",
           "title": "After Vaal Oversoul",
           "objective": "Use the guide's Level 22 snapshot, labeled after Vaal Oversoul, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 22 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quests."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-26",
           "level": 26,
+          "passiveSpecName": "Level 26 - after the crematorium",
           "title": "After the Crematorium",
           "objective": "Use the guide's Level 26 snapshot, labeled after the Crematorium, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 26 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quests."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-30",
           "level": 30,
+          "passiveSpecName": "Level 30 - Library side quest completed",
           "title": "Library side quest complete",
           "objective": "Use the guide's Level 30 snapshot, labeled after completing the Library side quest, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 30 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quest completion."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-33",
           "level": 33,
+          "passiveSpecName": "Level 33 - First Ascendancy",
           "title": "First Ascendancy",
           "objective": "Use the guide's Level 33 snapshot, labeled First Ascendancy, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 33 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm Ascendancy progress in game; the import does not verify it."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-40",
           "level": 40,
+          "passiveSpecName": "Level 40 - After killing Malachai",
           "title": "After Malachai",
           "objective": "Use the guide's Level 40 snapshot, labeled after Malachai, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 40 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quests."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-46",
           "level": 46,
+          "passiveSpecName": "Level 46 - After killing Kitava",
           "title": "After Kitava",
           "objective": "Use the guide's Level 46 snapshot, labeled after Kitava, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 46 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm campaign progress in game; the import does not verify quests."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-50",
           "level": 50,
+          "passiveSpecName": "Level 50 - An extra golem",
           "title": "Extra golem",
           "objective": "Use the guide's Level 50 snapshot, labeled for an extra golem, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 50 build variant and notes.",
             "Compare it with the saved ACTIVE PoB; confirm any in-game gem or quest state separately."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-55",
           "level": 55,
+          "passiveSpecName": "Level 55 - Second Ascendancy",
           "title": "Second Ascendancy",
           "objective": "Use the guide's Level 55 snapshot, labeled Second Ascendancy, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 55 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm Ascendancy progress in game; the import does not verify it."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-60",
           "level": 60,
+          "passiveSpecName": "Level 60 - Chaos Res & Minion Damage",
           "title": "Chaos Resistance and Minion Damage",
           "objective": "Use the guide's Level 60 snapshot, labeled Chaos Res & Minion Damage, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 60 build variant and notes.",
             "Compare it with the saved ACTIVE PoB; the label is a guide reference, not an app-assessed stat target."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-65",
           "level": 65,
+          "passiveSpecName": "Level 65 - Trigger Wand (get craft from Refinery)",
           "title": "Trigger Wand from Refinery",
           "objective": "Use the guide's Level 65 snapshot, labeled Trigger Wand (get craft from Refinery), as a review point; this pack does not reproduce or validate the craft recipe.",
           "steps": [
             "Open the linked guide and review its Level 65 build variant and notes before pursuing the trigger wand.",
             "Confirm the craft inputs and Refinery quest state from the guide and in game; neither is verified by the imported PoB."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-70",
           "level": 70,
+          "passiveSpecName": "Level 70 - Third Ascendancy & Kitava Dead",
           "title": "Third Ascendancy and Kitava defeated",
           "objective": "Use the guide's Level 70 snapshot, labeled Third Ascendancy & Kitava Dead, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 70 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm both in-game milestones separately; the import cannot verify them."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-75",
           "level": 75,
+          "passiveSpecName": "Level 75 - Passive Tree Swap & More Life",
           "title": "Passive tree swap and more life",
           "objective": "Use the guide's Level 75 snapshot, labeled Passive Tree Swap & More Life, as a review point; this pack does not reconstruct or optimize the passive transition.",
           "steps": [
             "Open the linked guide and review its Level 75 build variant and notes before changing the passive tree.",
             "Compare the named guide setup with the saved ACTIVE PoB; the app does not infer respec timing from tree differences."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-80",
           "level": 80,
+          "passiveSpecName": "Level 80 - Third Spectre",
           "title": "Third spectre",
           "objective": "Use the guide's Level 80 snapshot, labeled for a third spectre, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 80 build variant and notes.",
             "Compare it with the saved ACTIVE PoB; confirm spectre availability and selection in game."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-86",
           "level": 86,
+          "passiveSpecName": "Level 86 - Max Res & Corrupted Blood Immunity",
           "title": "Maximum resistances and Corrupted Blood immunity",
           "objective": "Use the guide's Level 86 snapshot, labeled Max Res & Corrupted Blood Immunity, as a review point; this pack does not assess those defenses in the current character.",
           "steps": [
             "Open the linked guide and review its Level 86 build variant and notes.",
             "Compare saved PoB facts where available and verify any in-game immunity or gear state separately."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-88",
           "level": 88,
+          "passiveSpecName": "Level 88 - Fourth Ascendancy",
           "title": "Fourth Ascendancy",
           "objective": "Use the guide's Level 88 snapshot, labeled Fourth Ascendancy, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 88 build variant and notes.",
             "Compare it with the saved ACTIVE PoB and confirm Ascendancy progress in game; the import does not verify it."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-90-two-voidstones",
           "level": 90,
+          "passiveSpecName": "Level 90 - 5-link & 2 voidstones",
           "title": "Five-link · 2-Voidstone guide checkpoint",
           "objective": "The guide places this creator run at level 90 with a five-link and reports no required unique for its 2-Voidstone setup.",
           "steps": [
             "Compare the ACTIVE PoB level and main-skill link with the guide's reported checkpoint.",
             "Confirm actual Voidstone progress in game; the saved PoB cannot show boss completion."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-95",
           "level": 95,
+          "passiveSpecName": "Level 95 - More sockets, life & anoint",
           "title": "More sockets, life, and anoint",
           "objective": "Use the guide's Level 95 snapshot, labeled More sockets, life & anoint, as a review point; this pack does not reconstruct its full leveling instructions.",
           "steps": [
             "Open the linked guide and review its Level 95 build variant and notes.",
             "Compare it with the saved ACTIVE PoB; verify any in-game item, socket, or anoint state separately."
           ],
-          "sourceIds": ["thy-srs-guardian"]
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         },
         {
           "id": "level-99",
@@ -273,15 +300,28 @@
           ],
           "sourceIds": ["thy-srs-guardian"]
         }
+,
+        {
+          "id": "level-100-uber-pinnacle-setup",
+          "level": 100,
+          "passiveSpecName": "Level 100 - MoM / Uber Pinnacle Setup",
+          "title": "MoM / Uber Pinnacle setup",
+          "objective": "Review the creator's level-100 Uber Pinnacle passive-tree variant from the linked Maxroll PoB. The spec title identifies a setup, not a completed boss or in-game character state.",
+          "steps": [
+            "Import the linked Maxroll PoB and open its Level 100 - MoM / Uber Pinnacle Setup passive spec.",
+            "Compare its tree with the selected ACTIVE PoB and confirm gear, defenses, and boss readiness separately; this sparse spec does not define a route to level 100 or an Uber kill."
+          ],
+          "sourceIds": ["thy-srs-guardian-pob"]
+        }
       ],
       "coverage": [
         {
-          "id": "leveling-variants-4-99",
+          "id": "leveling-variants-4-100",
           "domain": "leveling",
-          "scope": { "fromLevel": 4, "toLevel": 99 },
+          "scope": { "fromLevel": 4, "toLevel": 100 },
           "support": "source_reference",
-          "summary": "The guide lists build snapshots at levels 4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, and 99. These are sparse external references, not a continuous in-app leveling route; levels 1–3 and 100 and the intervals between listed snapshots are not reconstructed here.",
-          "sourceIds": ["thy-srs-guardian"]
+          "summary": "The Mobalytics guide lists build snapshots from levels 4 through 95 plus a level-99 character snapshot. Its linked Maxroll PoB also contains a level-100 MoM / Uber Pinnacle passive spec. These are sparse external references, not a continuous in-app route; levels 1–3 and the gaps between listed snapshots are not reconstructed here.",
+          "sourceIds": ["thy-srs-guardian", "thy-srs-guardian-pob"]
         }
       ],
       "atlasStrategies": [

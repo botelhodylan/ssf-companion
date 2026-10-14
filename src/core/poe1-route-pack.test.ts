@@ -638,25 +638,57 @@ describe("PoE 1 route knowledge packs", () => {
     expect(profile?.summary).toContain("not inferred from the imported ACTIVE character");
   });
 
-  it("records the SRS guide's sparse level variants and connects its level-90 gate to the route", () => {
+  it("records the SRS guide's sparse level variants through its linked level-100 PoB tree", () => {
     const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
     const pack = parsePoe1RouteKnowledgePack(source);
     const plan = pack.progressionPlans[0];
     const level90 = plan?.checkpoints.find((checkpoint) => checkpoint.level === 90);
-    const coverage = plan?.coverage.find((claim) => claim.id === "leveling-variants-4-99");
+    const coverage = plan?.coverage.find((claim) => claim.id === "leveling-variants-4-100");
     const twoStoneProfile = plan?.readinessProfiles?.find((profile) => profile.id === "two-voidstone-checkpoint");
 
     expect(plan?.checkpoints.map((checkpoint) => checkpoint.level)).toEqual([
-      4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, 99,
+      4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, 99, 100,
     ]);
     expect(level90?.id).toBe("level-90-two-voidstones");
+    expect(level90?.passiveSpecName).toBe("Level 90 - 5-link & 2 voidstones");
+    expect(plan?.checkpoints.filter((checkpoint) => checkpoint.level <= 95).map((checkpoint) => checkpoint.passiveSpecName)).toEqual([
+      "Level 4 - after mud flats and hailrake",
+      "Level 10 - after killing Brutus",
+      "Level 14 - after killing Merveil",
+      "Level 18 - after killing Piety",
+      "Level 22 - after killing Vaal Oversoul",
+      "Level 26 - after the crematorium",
+      "Level 30 - Library side quest completed",
+      "Level 33 - First Ascendancy",
+      "Level 40 - After killing Malachai",
+      "Level 46 - After killing Kitava",
+      "Level 50 - An extra golem",
+      "Level 55 - Second Ascendancy",
+      "Level 60 - Chaos Res & Minion Damage",
+      "Level 65 - Trigger Wand (get craft from Refinery)",
+      "Level 70 - Third Ascendancy & Kitava Dead",
+      "Level 75 - Passive Tree Swap & More Life",
+      "Level 80 - Third Spectre",
+      "Level 86 - Max Res & Corrupted Blood Immunity",
+      "Level 88 - Fourth Ascendancy",
+      "Level 90 - 5-link & 2 voidstones",
+      "Level 95 - More sockets, life & anoint",
+    ]);
+    expect(plan?.checkpoints.find((checkpoint) => checkpoint.level === 100)).toMatchObject({
+      id: "level-100-uber-pinnacle-setup",
+      passiveSpecName: "Level 100 - MoM / Uber Pinnacle Setup",
+      sourceIds: ["thy-srs-guardian-pob"],
+    });
+    expect(pack.sources.find((source) => source.id === "thy-srs-guardian-pob")?.url)
+      .toBe("https://maxroll.gg/poe/pob/kmngcd0x");
     expect(coverage).toMatchObject({
       domain: "leveling",
-      scope: { fromLevel: 4, toLevel: 99 },
+      scope: { fromLevel: 4, toLevel: 100 },
       support: "source_reference",
     });
-    expect(coverage?.summary).toContain("not a continuous in-app leveling route");
-    expect(coverage?.summary).toContain("levels 1–3 and 100");
+    expect(coverage?.summary).toContain("not a continuous in-app route");
+    expect(coverage?.summary).toContain("level-100 MoM / Uber Pinnacle passive spec");
+    expect(coverage?.summary).toContain("gaps between listed snapshots");
     expect(twoStoneProfile?.checks.find((check) => check.id === "level-90")?.routeReferences).toContainEqual({
       type: "progression_checkpoint",
       progressionPlanId: "thy-srs-guardian-3.29",

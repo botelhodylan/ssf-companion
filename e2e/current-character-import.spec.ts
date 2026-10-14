@@ -26,7 +26,7 @@ The Taming
 Prismatic Ring</Item>
     <ItemSet id="1" title="Mapping gear"><Slot name="Ring 1" itemId="1"/><Slot name="Ring 2" itemId="2"/></ItemSet>
   </Items>
-  <Tree activeSpec="1"><Spec id="1" title="Atlas" treeVersion="3_26" nodes="100,101,102"/></Tree>
+  <Tree activeSpec="1"><Spec id="1" title="Atlas" treeVersion="3_26" nodes="100,101,102"/><Spec id="2" title="Level 90 - Atlas" treeVersion="3_26" nodes="100,101"/></Tree>
 </PathOfBuilding>`;
 
 const syntheticProgressionPack = {
@@ -63,7 +63,7 @@ const syntheticProgressionPack = {
         title: "Atlas milestone",
         objective: "Synthetic next checkpoint objective.",
         steps: ["Review the imported Atlas PoB spec.", "Inspect the synthetic Atlas tree share."],
-        passiveSpecName: "Atlas",
+        passiveSpecName: "Level 90 - Atlas",
         atlasTreeName: "Synthetic Atlas setup",
         atlasNodeNames: ["Synthetic Atlas node"],
         atlasShareUrl: "https://www.pathofexile.com/atlas-skill-tree/AAAABgAAAfdPAAA=",
@@ -160,7 +160,8 @@ test("imports a PoB into a league character and opens its progression route", as
   const targetPobXml = syntheticPobXml
     .replace("Synthetic Winter Orb Witch", "Synthetic Winter Orb Transition")
     .replace("+74 to maximum Life\n+36% to Lightning Resistance", "+92 to maximum Life\n+41% to Fire Resistance")
-    .replace("nodes=\"100,101,102\"", `nodes=\"${Array.from({ length: 14 }, (_, index) => 100 + index).join(",")}\"`);
+    .replace("nodes=\"100,101,102\"", `nodes=\"${Array.from({ length: 14 }, (_, index) => 100 + index).join(",")}\"`)
+    .replace("nodes=\"100,101\"", `nodes=\"${Array.from({ length: 14 }, (_, index) => 100 + index).join(",")}\"`);
   await page.locator("#build-import").fill(targetPobXml);
   await page.getByRole("button", { name: "Review import" }).click();
   const targetReview = page.getByRole("dialog", { name: "Review imported build" });
@@ -338,17 +339,19 @@ test("imports a PoB into a league character and opens its progression route", as
   });
   await expect(page.getByRole("region", { name: "Local passive tree data" }).getByRole("status"))
     .toContainText("tree 3_26");
-  const targetPassiveStep = page.getByRole("button", { name: /PoB tree spec: Atlas/ });
+  const targetPassiveStep = page.getByRole("button", { name: /PoB tree spec: Level 90 - Atlas/ });
   await targetPassiveStep.click();
   const specLevelInput = inspector.getByLabel("Use this tree at level");
   await specLevelInput.fill("85");
-  const assignedCheckpoint = page.getByRole("button", { name: /Next checkpoint: PoB tree · Atlas/ });
+  const assignedCheckpoint = page.getByRole("button", { name: /Next checkpoint: PoB tree · Level 90 - Atlas/ });
   await expect(assignedCheckpoint).toBeVisible();
   await assignedCheckpoint.click();
   await expect(inspector).toContainText("You assigned this level to an imported PoB tree");
   await targetPassiveStep.click();
   await inspector.getByLabel("Use this tree at level").fill("");
-  await expect(assignedCheckpoint).toHaveCount(0);
+  await expect(assignedCheckpoint).toBeVisible();
+  await assignedCheckpoint.click();
+  await expect(inspector).toContainText("This checkpoint uses the level explicitly stated in the imported PoB spec title");
   await page.getByTestId("route-pack-input").setInputFiles({
     name: "synthetic-winter-orb-route.json",
     mimeType: "application/json",
@@ -361,12 +364,13 @@ test("imports a PoB into a league character and opens its progression route", as
   await nextCheckpoint.click();
   await expect(inspector).toContainText("Level 90 · Synthetic Winter Orb progression");
   await expect(inspector).toContainText("Synthetic next checkpoint objective.");
-  await expect(inspector).toContainText("Passive tree spec: Atlas");
+  await expect(inspector).toContainText("Passive tree spec: Level 90 - Atlas");
   await expect(inspector).toContainText("Atlas setup: Synthetic Atlas setup");
   await expect(inspector).toContainText("Synthetic Atlas node");
   await expect(inspector).toContainText("Review the imported Atlas PoB spec.");
   await expect(inspector.getByRole("button", { name: "Open source" })).toHaveCount(1);
   await expect(inspector.getByRole("button", { name: "Open Atlas tree share" })).toHaveCount(1);
+  await expect(assignedCheckpoint).toHaveCount(0);
   await targetPassiveStep.click();
   await expect(inspector).toContainText("up to ten nodes from this traversal");
   await inspector.getByText("View 2 traversal checkpoints · 11 nodes").click();

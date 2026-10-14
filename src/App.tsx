@@ -28,7 +28,7 @@ import {
   type BuildGoalPriority,
 } from "./core/build-goal-preferences";
 import { normalizeBuildInput } from "./core/build-import";
-import { buildProgressionRoute, POE1_ROUTE_RULES_VERSION } from "./core/progression-route";
+import { buildProgressionRoute, explicitLevelFromPassiveSpecTitle, POE1_ROUTE_RULES_VERSION } from "./core/progression-route";
 import { parsePoe1ModifierReferenceDataset, type Poe1ModifierReferenceDataset } from "./core/poe1-modifier-reference";
 import { diagnoseProgressionRoute } from "./core/route-diagnosis";
 import {
@@ -2490,7 +2490,7 @@ export default function App() {
                               min={1}
                               max={100}
                               step={1}
-                              value={savedPassiveSpecLevels.find((assignment) => assignment.buildId === selectedBuild?.id && assignment.specId === selectedRouteStep.passiveTree?.specId)?.level ?? ""}
+                              value={savedPassiveSpecLevels.find((assignment) => assignment.buildId === selectedBuild?.id && assignment.specId === selectedRouteStep.passiveTree?.specId)?.level ?? explicitLevelFromPassiveSpecTitle(selectedRouteStep.passiveTree.specName) ?? ""}
                               onChange={(event) => {
                                 if (!selectedBuild) return;
                                 const rawLevel = event.currentTarget.value;
@@ -2504,7 +2504,7 @@ export default function App() {
                               }}
                             />
                           </div>
-                          <p className="passive-spec-level-note">Assign levels from your guide to turn its saved trees into route checkpoints. The app does not infer these levels from node IDs or PoB spec order.</p>
+                          <p className="passive-spec-level-note">A title starting with “Level N” or “Lvl N” becomes a review checkpoint automatically. Edit the level here if your guide confirms another value; other titles can still be assigned manually. This label never sets your current character level, and node IDs or PoB spec order are not used.</p>
                           <div className={`passive-allocation-order passive-allocation-${selectedRouteStep.passiveTree.allocationOrderStatus}`}>
                             <div>
                               <strong>Suggested allocation order</strong>
@@ -2716,7 +2716,7 @@ export default function App() {
                         {selectedRouteStep.progressionCheckpoint.atlasShareUrl && <button className="text-link route-evidence-link" type="button" onClick={() => void openTrustedLink(selectedRouteStep.progressionCheckpoint!.atlasShareUrl!)}>Open Atlas tree share <ExternalLink size={12} /></button>}
                         <strong>Checkpoint steps</strong>
                         <ol>{selectedRouteStep.progressionCheckpoint.steps.map((item, index) => <li key={`${item}-${index}`}>{item}</li>)}</ol>
-                        <p className="route-step-data-note">{selectedRouteStep.progressionCheckpoint.origin === "route_pack" ? "The level and actions come from the imported route pack; compare the objectives with your character before relying on them." : "You assigned this level to an imported PoB tree. Verify it against your guide, then compare with your character before allocating or refunding nodes."}</p>
+                        <p className="route-step-data-note">{selectedRouteStep.progressionCheckpoint.origin === "route_pack" ? "The level and actions come from the imported route pack; compare the objectives with your character before relying on them." : selectedRouteStep.progressionCheckpoint.origin === "pob_spec_title" ? "This checkpoint uses the level explicitly stated in the imported PoB spec title. Review the creator's source; it is not your current level or a verified in-game state." : "You assigned this level to an imported PoB tree. Verify it against your guide, then compare with your character before allocating or refunding nodes."}</p>
                       </div>
                     )}
                     {selectedRouteStep.knowledgePlan && (
