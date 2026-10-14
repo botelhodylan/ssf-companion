@@ -934,9 +934,17 @@ function buildEquipmentComparisonSteps(input: {
           dataset: modifierReferenceDataset,
         })
         : undefined;
+      const hasReviewableExaltedEstimate = exaltedTargetModifierEstimate?.status === "estimated";
+      const linkedGearGoals = hasReviewableExaltedEstimate && targetItem
+        ? build.itemGoals.filter((goal) => isGearGoal(goal)
+          && matchingEquippedItemsForGoal(goal, [targetItem]).length > 0)
+        : [];
+      const comparisonGoal = linkedGearGoals.length === 1 ? linkedGearGoals[0] : undefined;
       const activeLabel = activeFact?.label ?? "No parsed item in ACTIVE PoB";
       const targetLabel = targetFact?.label ?? "No parsed item in target PoB";
-      const action = relation === "changed" && sameVisibleItemIdentity
+      const action = hasReviewableExaltedEstimate
+        ? `Review the source-backed one-Exalted estimate for the saved ACTIVE ${activeLabel} in ${slotName}. It applies to that imported item state and exact target-only modifiers; compare the current in-game item before crafting. It does not estimate a finished item or judge build value.`
+        : relation === "changed" && sameVisibleItemIdentity
         ? `Both saved PoBs record ${activeLabel} in ${slotName}, but their imported item details differ. Review the paired values and source-backed modifier evidence below; a one-orb estimate appears when the exact state and complete local pool are available. This does not establish which item is better. Confirm current gear before acting.`
         : relation === "changed"
         ? `The ACTIVE PoB records ${activeLabel} in ${slotName}; the target PoB records ${targetLabel}. Review imported property and modifier lines below; a one-orb estimate appears when exact local data supports it. The estimate does not prove the target is better. Confirm current gear before deciding to farm or craft.`
@@ -949,8 +957,8 @@ function buildEquipmentComparisonSteps(input: {
       steps.push({
         id: `equipment-comparison:${currentBuild.id}:${build.id}:${slotKey}:${index + 1}`,
         kind: "equipment_comparison",
-        status: "needs_personal_and_curated_data",
-        title: `Review gear difference: ${slotName}`,
+        status: hasReviewableExaltedEstimate ? "ready" : "needs_personal_and_curated_data",
+        title: hasReviewableExaltedEstimate ? `Review Exalted estimate: ${slotName}` : `Review gear difference: ${slotName}`,
         action,
         confidence: "low",
         dataVersion,
@@ -976,7 +984,7 @@ function buildEquipmentComparisonSteps(input: {
           },
           progressionEvidence,
         ],
-        requiredData: [
+        requiredData: hasReviewableExaltedEstimate ? [] : [
           {
             category: "personal",
             key: "confirmed_current_character_equipment",
@@ -989,6 +997,7 @@ function buildEquipmentComparisonSteps(input: {
           },
         ],
         target: slotName,
+        ...(comparisonGoal ? { goalId: comparisonGoal.id } : {}),
         equipmentComparison: {
           slotName,
           relation,

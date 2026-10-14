@@ -154,6 +154,48 @@ const rankedGaps: RouteDiagnosis["rankedGaps"] = [
   },
 ];
 
+const modifierEstimateStep = {
+  ...sampleStep,
+  id: "equipment-comparison:active:target:ring:1",
+  kind: "equipment_comparison" as const,
+  status: "ready" as const,
+  goalId: "target-ring",
+  target: "Ring 1",
+  title: "Review Exalted estimate: Ring 1",
+  action: "Review the one-add estimate from the saved ACTIVE PoB item, then compare the current in-game item before crafting.",
+  requiredData: [],
+  evidence: [{
+    source: "modifier_reference" as const,
+    version: "reviewed-ring-snapshot@3.29",
+    reference: "reviewed-ring-snapshot",
+    detail: "Local, player-imported modifier data supports one standard Exalted Orb add.",
+  }],
+};
+
+const modifierEstimateDiagnosis: RouteDiagnosis = {
+  status: "actionable",
+  focusStep: modifierEstimateStep,
+  rankedGaps: [{
+    id: "target-ring",
+    kind: "item_goal",
+    goalId: "target-ring",
+    title: "Two-Stone Ring",
+    priority: 3,
+    status: "needs_data",
+    step: modifierEstimateStep,
+    routeOptions: [modifierEstimateStep],
+    missingRequirements: [{
+      category: "personal",
+      key: "current-ring",
+      description: "Compare the saved ACTIVE item with the current in-game ring before crafting.",
+    }],
+    reason: "One supported estimate is available to review; confirm the current item before acting.",
+  }],
+  rankedActivityGaps: [],
+  missingRequirements: [],
+  reason: "Reviewed local modifier data supports a one-Exalted estimate for the saved ACTIVE item. Confirm the current in-game item before crafting; this does not rank build value.",
+};
+
 const activityLifeRouteStep = {
   ...sampleStepWithGuideEvidence,
   id: "activity-life-route",
@@ -223,6 +265,10 @@ export const RankedBuildGaps: Story = {
   args: {
     diagnosis: { ...actionable, rankedGaps },
   },
+};
+
+export const ModifierEstimateOnRankedGap: Story = {
+  args: { diagnosis: modifierEstimateDiagnosis },
 };
 
 export const RankedActivityGaps: Story = {

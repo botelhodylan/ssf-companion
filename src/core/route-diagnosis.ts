@@ -80,6 +80,14 @@ export function diagnoseProgressionRoute(
     return (step.kind === "crafting_plan" || step.kind === "farming_atlas" || step.kind === "readiness_action")
       && step.knowledgePlan !== undefined;
   };
+  const isCalculatedModifierCraftOption = (step: ProgressionRouteStep) =>
+    step.kind === "equipment_comparison"
+    && step.goalId !== undefined
+    && step.status === "ready"
+    && step.equipmentComparison?.modifierReferenceResolution?.exaltedTargetModifierEstimate?.status === "estimated"
+    && step.evidence.some((evidence) => evidence.source === "modifier_reference");
+  const isSupportedAction = (step: ProgressionRouteStep) =>
+    isCitedAction(step) || isCalculatedModifierCraftOption(step);
   const compareByGoalPriority = (left: ProgressionRouteStep, right: ProgressionRouteStep) =>
     (priorityByGoalId.get(right.goalId ?? "") ?? 0) - (priorityByGoalId.get(left.goalId ?? "") ?? 0)
     || left.order - right.order
@@ -89,7 +97,7 @@ export function diagnoseProgressionRoute(
   // check. Keep them out of generic route focus when no check is selected;
   // the readiness panel still exposes the exact linked action.
   const isDirectReadinessAction = (step: ProgressionRouteStep) => step.routeKnowledgeRef?.type === "readiness_action";
-  const citedActions = route.steps.filter((step) => !isDirectReadinessAction(step) && isCitedAction(step));
+  const supportedActions = route.steps.filter((step) => !isDirectReadinessAction(step) && isSupportedAction(step));
   const selectedActivityProfile = route.readinessProfiles.find((profile) => profile.id === selectedActivityProfileId);
   const isCitedActivityAction = (step: ProgressionRouteStep) =>
     isCitedAction(step)
@@ -163,7 +171,7 @@ export function diagnoseProgressionRoute(
     );
     if (!openSteps.length) return [];
 
-    const routeOptions = openSteps.filter(isCitedAction).sort((left, right) =>
+    const routeOptions = openSteps.filter(isSupportedAction).sort((left, right) =>
       left.order - right.order || left.id.localeCompare(right.id),
     );
     const hasRequiredData = openSteps.some((step) => step.requiredData.length > 0 || step.status.startsWith("needs_"));
@@ -172,25 +180,28 @@ export function diagnoseProgressionRoute(
       : routeOptions.length
         ? "actionable"
         : "uncovered";
+    const calculatedModifierOption = routeOptions.find(isCalculatedModifierCraftOption);
     const step = status === "actionable"
       ? routeOptions[0]!
-      : [...openSteps].sort((left, right) =>
-        Number(right.requiredData.length > 0 || right.status.startsWith("needs_"))
-          - Number(left.requiredData.length > 0 || left.status.startsWith("needs_"))
-        || Number(right.kind === "gear_gap") - Number(left.kind === "gear_gap")
-        || left.order - right.order
-        || left.id.localeCompare(right.id),
-      )[0]!;
+      : calculatedModifierOption
+        ?? [...openSteps].sort((left, right) =>
+          Number(right.requiredData.length > 0 || right.status.startsWith("needs_"))
+            - Number(left.requiredData.length > 0 || left.status.startsWith("needs_"))
+          || Number(right.kind === "gear_gap") - Number(left.kind === "gear_gap")
+          || left.order - right.order
+          || left.id.localeCompare(right.id),
+        )[0]!;
     const goal = goalById.get(goalId);
-    const title = step.target
-      ?? goal?.match.itemNames?.[0]
+    const goalTitle = goal?.match.itemNames?.[0]
       ?? goal?.match.baseTypes?.[0]
-      ?? goal?.match.anyTags?.join(" or ")
-      ?? step.title;
+      ?? goal?.match.anyTags?.join(" or ");
+    const title = step.kind === "equipment_comparison"
+      ? goalTitle ?? step.title
+      : step.target ?? goalTitle ?? step.title;
     const gearGap = gearGapByGoalId.get(goalId);
     const gearGapNeedsInput = gearGap && (gearGap.status.startsWith("needs_") || gearGap.requiredData.length > 0);
     const reason = status === "actionable"
-      ? `${routeOptions.length} cited route ${routeOptions.length === 1 ? "step is" : "steps are"} available for this goal; same-goal steps are grouped, not efficiency-ranked.`
+      ? `${routeOptions.length} supported ${routeOptions.length === 1 ? "action is" : "actions are"} available for this goal; same-goal options are grouped, not efficiency-ranked.`
       : status === "needs_data"
         ? routeOptions.length > 0
           ? "Review the missing input below before treating this target as a confirmed gap."
@@ -207,7 +218,10 @@ export function diagnoseProgressionRoute(
       step,
       routeOptions,
       missingRequirements: [...new Map(
-        [...step.requiredData, ...(gearGapNeedsInput ? gearGap!.requiredData : [])]
+        [
+          ...openSteps.flatMap((openStep) => openStep.requiredData),
+          ...(gearGapNeedsInput ? gearGap!.requiredData : []),
+        ]
           .map((requirement) => [`${requirement.category}:${requirement.key}`, requirement] as const),
       ).values()],
       reason,
@@ -348,13 +362,13 @@ export function diagnoseProgressionRoute(
     }
   }
 
-  const nextGuideCheckpoint = citedActions
+  const nextGuideCheckpoint = supportedActions
     .filter(isNextGuideCheckpoint)
     .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id))[0];
-  const goalAction = citedActions
+  const goalAction = supportedActions
     .filter((step) => !isNextGuideCheckpoint(step) && step.goalId)
     .sort(compareByGoalPriority)[0];
-  const unscopedAction = citedActions
+  const unscopedAction = supportedActions
     .filter((step) => !isNextGuideCheckpoint(step) && !step.goalId)
     .sort((left, right) => left.order - right.order || left.id.localeCompare(right.id))[0];
   const focusAction = nextGuideCheckpoint ?? goalAction ?? unscopedAction;
@@ -363,6 +377,16 @@ export function diagnoseProgressionRoute(
     let reason: string;
     if (isNextGuideCheckpoint(focusAction)) {
       reason = "Ranked first because it is the next level checkpoint in the matching guide, ahead of item goals.";
+    } else if (isCalculatedModifierCraftOption(focusAction)) {
+      const goal = goalById.get(focusAction.goalId ?? "");
+      const goalLabel = goal?.match.itemNames?.[0]
+        ?? goal?.match.baseTypes?.[0]
+        ?? goal?.match.anyTags?.[0]
+        ?? focusAction.target
+        ?? focusAction.title;
+      reason = goal
+        ? `Ranked from priority ${goal.priority} build goal “${goalLabel}”; reviewed local modifier data supports a one-Exalted estimate for the saved ACTIVE item. Confirm the current in-game item before crafting; this does not rank build value.`
+        : `Reviewed local modifier data supports a one-Exalted estimate for the saved ACTIVE item. Confirm the current in-game item before crafting; this does not rank build value.`;
     } else if (focusAction.goalId) {
       const goal = goalById.get(focusAction.goalId);
       const goalLabel = focusAction.target

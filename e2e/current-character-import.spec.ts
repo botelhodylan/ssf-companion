@@ -310,7 +310,12 @@ test("imports a PoB into a league character and opens its progression route", as
   const baseTagSourceLinks = modifierLineComparison.getByRole("list", { name: "Base-tag sources and reuse status" }).getByRole("button", { name: "Synthetic modifier source" });
   await expect(modifierSourceLinks).toHaveCount(4);
   await expect(baseTagSourceLinks).toHaveCount(4);
-  await expect(gearDifferenceStep).toBeVisible();
+  const estimateStep = page.getByRole("button", { name: /Review Exalted estimate: Ring 1/ });
+  await expect(estimateStep).toBeVisible();
+  const ringGoalGap = page.locator(".route-diagnosis-gap").filter({ hasText: "Two-Stone Ring" });
+  await expect(ringGoalGap).toContainText("Review Exalted estimate: Ring 1");
+  await expect(ringGoalGap).toContainText("One supported option remains available to review");
+  await expect(page.getByRole("region", { name: "Next route step" })).toContainText("Local modifier snapshot synthetic-reference-329 · PoE 3.29");
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   expect(await modifierLineComparison.evaluate((element) => element.scrollWidth)).toBeLessThanOrEqual(

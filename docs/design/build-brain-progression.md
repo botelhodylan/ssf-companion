@@ -353,6 +353,14 @@ Official GGG patch notes are the authority for patch changes and league availabi
 - **Positive behavior to preserve:** The current interface distinguishes ACTIVE and target results, source and patch scope, `Not assessed`, `Check in game`, and missing route coverage. The new link must not collapse those statuses.
 - **Design decision:** Put a compact, cited guide explanation immediately under only the check that explicitly references it. This provides context at the decision point without adding navigation or duplicating the entire mechanics panel.
 
+### Evaluation finding — supported item estimates are detached from ranked gaps
+
+- **Scope:** Selected NEXT/INTERESTED build comparisons against a saved ACTIVE PoB, the ranked open build-gap list, and an imported patch-pinned modifier snapshot. This was a focused code and workflow walkthrough, not a player study.
+- **Finding (P2, recognition rather than recall):** A complete source-reviewed pool can calculate a one-Exalted target-mod chance in the equipment comparison, but the corresponding target item goal does not link that estimate into its ranked options. Players must scan the route and remember which slot has the estimate.
+- **What works:** Exact imported lines stay distinct from live character state; incomplete or unreviewed data withholds estimates; the result is limited to one add and does not claim that the target item or build is better.
+- **Recommendation:** Attach a valid one-add estimate to its unique exact target-item goal as a review option. Keep the existing goal priority and route ordering, and describe multiple options as unranked by efficiency. Require no new game fact: the option remains scoped to the saved ACTIVE item, with an in-game comparison called out before crafting.
+- **Limit:** This exposes a supported operation inside the diagnosis; it does not identify the item's build impact, estimate a complete item, or establish that the saved ACTIVE item matches current equipment. The result remains synthetic-data verified until a permitted real snapshot is reviewed.
+
 ### Resilience and accessibility checks for this slice
 
 - Reject a relationship to an unknown mechanics statement during route-pack parsing; do not silently render a wrong explanation.
