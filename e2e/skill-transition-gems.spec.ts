@@ -31,6 +31,17 @@ test("compares main-skill and support-gem stats between saved ACTIVE and target 
   if (await dismissNotice.isVisible()) await dismissNotice.click();
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  const diagnosis = page.locator(".route-diagnosis-summary");
+  const gemGaps = diagnosis.locator(".route-diagnosis-gap-list").last().locator("li");
+  await expect(gemGaps).toHaveCount(3);
+  await expect(gemGaps.nth(0)).toContainText("Spark");
+  await expect(gemGaps.nth(0)).toContainText("Main skill");
+  await expect(gemGaps.nth(0)).toContainText("Gem progression data");
+  await expect(gemGaps.nth(1)).toContainText("Added Lightning Damage Support");
+  await expect(gemGaps.nth(1)).toContainText("Main-skill support");
+  await expect(gemGaps.nth(1)).not.toContainText("Flame Dash");
+  await expect(gemGaps.nth(2)).toContainText("Flame Dash");
+  await expect(gemGaps.nth(2)).toContainText("Other configured gem");
   const inspector = page.getByRole("complementary", { name: "Selected route step details" });
   await expect(inspector).toContainText("Saved PoB main skill groups");
   await expect(inspector).toContainText("Saved gem level and quality differences");
@@ -79,7 +90,9 @@ test("shows a conditional source-linked acquisition route for a target-only gem"
   await page.getByRole("button", { name: "Load Spark gem route reference" }).click();
   const diagnosis = page.locator(".route-diagnosis-summary");
   await expect(diagnosis.getByRole("heading", { name: "Ranked open build gaps" })).toBeVisible();
-  await expect(diagnosis).toContainText("Target gem");
+  const sparkGap = diagnosis.locator(".route-diagnosis-gap-list").last().locator("li").filter({ hasText: "Spark" });
+  await expect(sparkGap).toContainText("Main skill");
+  await expect(sparkGap).toContainText("Target gem route");
   await expect(diagnosis).toContainText("Spark");
   await expect(diagnosis).toContainText("does not confirm current gem ownership");
   await diagnosis.screenshot({ path: testInfo.outputPath("ranked-skill-gap-desktop.png") });

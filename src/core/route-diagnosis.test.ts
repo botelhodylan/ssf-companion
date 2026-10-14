@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { diagnoseProgressionRoute } from "./route-diagnosis";
-import { POE1_ROUTE_RULES_VERSION, type ProgressionRoute, type ProgressionRouteStep } from "./progression-route";
+import { POE1_ROUTE_RULES_VERSION, type ProgressionRoute, type ProgressionRouteStep, type SkillTransitionComparison } from "./progression-route";
 import type { ReadinessProfileAssessment } from "./readiness-profile";
 import type { ItemGoal } from "./types";
 
@@ -72,6 +72,25 @@ function gemRouteStep(gemName: string, id: string, order: number): ProgressionRo
     },
     evidence: [{ source: "route_knowledge_pack", version: "gem-routes@3.29", title: `${gemName} route`, detail: "Exact cited gem route." }],
   });
+}
+
+function skillTransition(overrides: Partial<SkillTransitionComparison> = {}): SkillTransitionComparison {
+  return {
+    mainSkillChanged: false,
+    activeMainSkill: "Spark",
+    targetMainSkill: "Spark",
+    activeSupportGems: ["Added Lightning Damage Support"],
+    targetSupportGems: ["Added Lightning Damage Support"],
+    addedSupportGems: [],
+    removedSupportGems: [],
+    gemStatDifferences: [],
+    otherSkillGroupsChanged: false,
+    activeOtherSkillGroups: [],
+    targetOtherSkillGroups: [],
+    addedOtherGemNames: [],
+    removedOtherGemNames: [],
+    ...overrides,
+  };
 }
 
 function activityCheckpoint(
@@ -449,10 +468,20 @@ describe("build-aware route diagnosis", () => {
 
   it("ranks target-only gem routes alongside item goals and groups same-gem routes", () => {
     const itemGoal = goal("unique", 1);
+    const transition = makeStep({
+      id: "skill-transition",
+      kind: "skill_transition",
+      skillTransition: skillTransition({
+        mainSkillChanged: true,
+        activeMainSkill: "Winter Orb",
+        targetMainSkill: "Spark",
+      }),
+    });
     const result = diagnoseProgressionRoute(makeRoute([
       citedStep({ id: "unique-farm", order: 1, goalId: itemGoal.id, target: "Unique" }),
       gemRouteStep("Spark", "spark-siosa", 2),
       gemRouteStep("Spark", "spark-quest", 3),
+      transition,
     ]), [itemGoal]);
 
     expect(result.rankedGaps.map(({ kind, title, status }) => [kind, title, status])).toEqual([
@@ -460,7 +489,53 @@ describe("build-aware route diagnosis", () => {
       ["target_skill", "Spark", "actionable"],
     ]);
     expect(result.rankedGaps[1]?.routeOptions.map(({ id }) => id)).toEqual(["spark-siosa", "spark-quest"]);
+    expect(result.rankedGaps[1]?.targetSkillRole).toBe("main_skill");
     expect(result.rankedGaps[1]?.reason).toContain("does not confirm current gem ownership");
+  });
+
+  it("splits gem progression gaps by exact target gem and orders them by PoB group role", () => {
+    const transition = makeStep({
+      id: "skill-transition",
+      kind: "skill_transition",
+      title: "Compare saved skill setups",
+      status: "needs_curated_data",
+      requiredData: [{
+        category: "curated",
+        key: "poe1_gem_unlock_and_progression",
+        description: "Reviewed gem progression is not loaded.",
+      }],
+      skillTransition: skillTransition({
+        gemStatDifferences: [
+          { name: "Spark", level: { active: 19, target: 20 } },
+          { name: "Added Lightning Damage Support", quality: { active: 0, target: 20 } },
+        ],
+        otherSkillGroupsChanged: true,
+        targetOtherSkillGroups: [{
+          index: 1,
+          label: "Movement",
+          skillGems: [{ name: "Flame Dash", enabled: true }],
+          supportGems: [],
+          unclassifiedGems: [],
+        }],
+        addedOtherGemNames: ["Flame Dash"],
+      }),
+    });
+
+    const result = diagnoseProgressionRoute(makeRoute([transition]));
+
+    expect(result.rankedGaps.map(({ title, kind, targetSkillRole }) => [title, kind, targetSkillRole])).toEqual([
+      ["Spark", "skill_progression", "main_skill"],
+      ["Added Lightning Damage Support", "skill_progression", "main_support"],
+      ["Flame Dash", "skill_progression", "other_skill"],
+    ]);
+    expect(result.rankedGaps[0]?.reason).toContain("level 19 → 20");
+    expect(result.rankedGaps[1]?.reason).toContain("quality 0% → 20%");
+    expect(result.rankedGaps[2]?.reason).toContain("No exact cited SSF acquisition route is loaded");
+    expect(result.rankedGaps[1]?.missingRequirements[0]?.description).toContain("Added Lightning Damage Support");
+    expect(result.rankedGaps[1]?.missingRequirements[0]?.description).not.toContain("Flame Dash");
+    expect(result.rankedGaps[2]?.missingRequirements[0]?.description).toContain("Flame Dash");
+    expect(result.rankedGaps.every((gap) => gap.status === "needs_data")).toBe(true);
+    expect(result.rankedGaps.every((gap) => gap.routeOptions.length === 0)).toBe(true);
   });
 
   it("ranks missing target gem progression evidence as a data gap", () => {

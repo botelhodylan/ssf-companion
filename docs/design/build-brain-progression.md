@@ -78,6 +78,15 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 
 ## Wren — user journey, information structure, and language
 
+### Current journey — identify an exact target-gem need
+
+1. Import or select the saved ACTIVE and target PoBs and open the progression route.
+2. Read the ranked build-gap row for the exact gem, its position in the target PoB, and any observed level/quality difference.
+3. If an exact cited acquisition route exists, review it conditionally and confirm current ownership, mode applicability, and unlocks in game. Otherwise, read the gem-specific evidence needed before an SSF step can be supported.
+4. Open the saved-skill comparison for details; keep its facts observational and do not interpret the role order as a switch recommendation or impact ranking.
+
+**Information architecture:** Use the existing ranked build-gap summary for recognition, and keep full ACTIVE/target group details in the existing transition inspector. Do not add navigation. A generic legacy gap remains visible only when its source record lacks exact transition facts. Guide-authored mechanics explanations retain their separate placement directly beneath the specific check they explain.
+
 ### Current journey and structure — from selected goal to sourced action
 
 1. Select the applicable progression-plan variant for the imported build; never combine claims from unselected alternatives.
@@ -258,11 +267,19 @@ When the relation is absent, omit the `Why this matters` block. Do not present a
 
 - **Gap observed:** Exact source-backed target-only gem routes were materialized in the route, but they had no row in the ranked build-gap summary. If item goals were also present, the unscoped gem route could be omitted from the summary entirely. Unsupported gem acquisition or level/quality progression appeared only in the skill-transition inspector.
 - **User need:** In the same current-versus-target route summary, see which target-only gems have an exact SSF route to review and which target gem differences still lack progression data.
-- **Scope:** Add one ranked row per exact target-only gem, group its cited acquisition routes, and include a separate `needs_data` row when a skill-transition step requires reviewed gem unlock/level/quality data. Keep item goals, target gem rows, and data gaps in one build-gap list.
-- **Ranking:** Use the existing status-first ordering and explicit item-goal priority only for item goals. Target-gem rows have no invented player priority; stable route order and gap identity resolve ties. Activity-check ranking and target-PoB activity results keep their existing separate contract.
+- **Scope:** Add one ranked row per exact target-only gem, group its cited acquisition routes, and split missing acquisition/progression evidence into a named `needs_data` row per exact gem. Include the saved ACTIVE→target level/quality delta when present. Keep item goals, target gem rows, and data gaps in one build-gap list.
+- **Ranking:** Use the existing status-first ordering and explicit item-goal priority only for item goals. Within equally available gem gaps, order selected main skill, its supports, other configured groups, then unavailable PoB role. This is structural recognition, not a mechanics or build-impact judgment. Activity-check ranking and target-PoB activity results keep their existing separate contract.
 - **Interpretation:** A target-only saved gem does not mean the live character lacks it. A cited route remains conditional on ownership, patch/mode applicability, quest state, and any in-game requirements. A `skill_transition` remains an observation, not an instruction to switch setups.
-- **Acceptance:** Same-gem routes appear once with their options; target-only routes remain visibly conditional; unmatched gems and higher target gem level/quality appear as data gaps; no skill gap receives an item-priority score; item-goal ranking is unchanged.
-- **Implementation status:** Implemented in deterministic diagnosis, the ranked summary, Storybook, unit tests, and the full Electron workflow; the workflow captures desktop and 900px diagnosis screenshots for review.
+- **Acceptance:** Same-gem routes appear once with their options; target-only routes remain visibly conditional; each exact unmatched gem or higher target level/quality appears as a separate data gap with the gem's PoB role when available; the missing-evidence text names only that gem; no skill gap receives an item-priority score; item-goal ranking is unchanged.
+- **Implementation status:** Implemented in deterministic diagnosis, the ranked summary, Storybook, unit tests, and the full Electron workflow; desktop and 900px screenshots verify order, labels, and per-gem missing evidence. The E2E flow keeps mechanics explanations inline beneath their explicitly linked checks. No SSF player study has validated whether structural role order matches player prioritization.
+
+### Evaluation finding — a generic gem-data row hides the affected target
+
+- **P2, H6 recognition / task success:** One “Target gem progression” row makes the player open the transition inspector to discover which named gem needs an acquisition route or reviewed level/quality data.
+- **Evidence:** The imported ACTIVE/target PoB comparison already records exact gem names, the selected main-skill/support group, other configured groups, and matched level/quality deltas; diagnosis previously collapsed the curated-data requirement into one generic row.
+- **What works:** The status already withholds unsupported progression advice; saved target gems are kept distinct from live ownership; exact cited acquisition routes remain conditional and source-linked.
+- **Decision:** Name each data gap by exact gem and show only that gem's missing evidence. Use the imported target PoB group to label main skill, main-skill support, other configured gem, or unavailable role. Sort equal-status gem rows by this structural position after action availability and item-goal priority. Do not infer mechanics or damage importance.
+- **Evidence limit:** Automated fixtures demonstrate discoverability and deterministic order; no player session has validated that this cue matches how SSF players prioritize gem changes.
 
 ### Current implementation slice — Baby Exile Assassin transition route
 
