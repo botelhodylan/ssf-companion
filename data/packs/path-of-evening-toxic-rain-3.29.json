@@ -1,0 +1,261 @@
+{
+  "schemaVersion": 1,
+  "game": "poe1",
+  "id": "path-of-evening-toxic-rain-3.29-partial",
+  "name": "Path of Evening Toxic Rain Pathfinder 3.29 (partial)",
+  "contentVersion": "3.29",
+  "sources": [
+    {
+      "id": "path-of-evening-toxic-rain-mobalytics",
+      "title": "Toxic Rain Pathfinder — Path of Evening (3.29)",
+      "url": "https://mobalytics.gg/poe/builds/toxic-rain-pathfinder",
+      "checkedOn": "2026-10-14"
+    },
+    {
+      "id": "path-of-evening-toxic-rain-poevault",
+      "title": "PathofEvening's Toxic Rain Pathfinder Build Guide (3.29)",
+      "url": "https://www.poe-vault.com/guides/toxic-rain-pathfinder-build-guide",
+      "checkedOn": "2026-10-14"
+    }
+  ],
+  "acquisitionRoutes": [],
+  "craftPlans": [],
+  "mechanicPlans": [],
+  "progressionPlans": [
+    {
+      "id": "path-of-evening-toxic-rain-pathfinder-3.29",
+      "name": "Path of Evening Toxic Rain Pathfinder · 3.29 route (partial)",
+      "match": {
+        "className": "Ranger",
+        "ascendancy": "Pathfinder",
+        "mainSkillName": "Toxic Rain"
+      },
+      "checkpoints": [],
+      "coverage": [
+        {
+          "id": "campaign-and-map-variants-reference",
+          "domain": "leveling",
+          "scope": { "stages": ["campaign", "early_mapping"] },
+          "support": "source_reference",
+          "summary": "The creator's guide labels Act 1, Act 3, Act 5, Act 7, Act 10, Early Maps, and later variants. Their full passive, gem, and gear transitions are not transcribed here, so this is not a continuous campaign or level 1–100 route.",
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+        },
+        {
+          "id": "mapping-aoe-and-map-roll-review",
+          "domain": "skill_setup",
+          "scope": { "stages": ["atlas"] },
+          "support": "in_app_steps",
+          "summary": "The guide's 37–43% increased Area of Effect target and two shared map-modifier risk categories have in-app review checks. PoB calculation snapshots do not currently expose total skill Area of Effect, and the app does not parse rolled maps.",
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+        },
+        {
+          "id": "aoe-craft-route",
+          "domain": "crafting",
+          "scope": { "stages": ["atlas"] },
+          "support": "in_app_steps",
+          "summary": "One route records the guide's Bow Mastery contribution, its 17–23% gear/jewel options, and its Bramble Valley (T13) craft location. It does not model map access or sustain, item eligibility, craft odds, or the rest of the build's gear progression.",
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics"]
+        },
+        {
+          "id": "ssf-farming-and-atlas-reference",
+          "domain": "farming",
+          "scope": { "stages": ["early_mapping", "atlas", "endgame"] },
+          "support": "source_reference",
+          "summary": "The guide names Heist, shallow Delve, Delirium Mirrors, and Maven Invitations as activities that suit the build's movement speed. This pack contains no Atlas tree, yield sample, sustain model, or farm-efficiency comparison.",
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+        },
+        {
+          "id": "unique-and-general-gear-routes",
+          "domain": "gear",
+          "scope": { "stages": ["early_mapping", "atlas", "endgame"] },
+          "support": "source_reference",
+          "summary": "The source has multiple gear variants, including unique items and an ultra-endgame setup. Their SSF acquisition routes and build-specific replacement options are not encoded, so no unique is presented as an SSF guarantee or requirement.",
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+        },
+        {
+          "id": "boss-readiness-coverage",
+          "domain": "boss_readiness",
+          "scope": { "stages": ["atlas", "endgame"] },
+          "support": "source_reference",
+          "summary": "The guide lists Pinnacle bosses among its supported content and says Uber bosses require investment. No per-boss damage, defense, execution, access, or SSF farm threshold is encoded; the guide's endgame PoB values are references, not universal gates.",
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+        }
+      ],
+      "atlasStrategies": [],
+      "readinessActions": [
+        {
+          "id": "toxic-rain-area-of-effect-route",
+          "type": "farm_and_craft",
+          "title": "Build the guide's Toxic Rain Area of Effect target",
+          "stage": "atlas",
+          "objective": "Review the source's 37–43% total increased Area of Effect target and its named ways to reach it after entering maps.",
+          "appliesWhen": "The player-selected Toxic Rain setup has not yet been reviewed against the guide's mapping target.",
+          "farmFocus": ["Bramble Valley (T13) Area of Effect craft location"],
+          "prerequisites": [
+            "The guide says this target is not important during the campaign and becomes a high priority upon reaching maps.",
+            "The guide lists 20% increased Area of Effect from its Bow Mastery and another 17–23% from crafted glove/helmet prefixes or corrupted jewel implicits."
+          ],
+          "steps": [
+            "Review the selected passive tree for the guide's 20% Bow Mastery contribution; SSF Companion does not inspect or validate this allocation.",
+            "If the total is outside 37–43%, review eligible glove and helmet prefixes or a corrupted jewel implicit as the guide's remaining sources. The creator lists Bramble Valley (T13) as the Area of Effect craft location.",
+            "Recheck the total in the selected PoB setup before relying on the target. The current PoB snapshot does not calculate total skill Area of Effect, so confirm it in Path of Building or in game."
+          ],
+          "stopCondition": "Stop when the player has reviewed the selected mapping setup and it falls within the guide's 37–43% target, or choose a different reviewed Toxic Rain variant.",
+          "cautions": [
+            "The map's access and sustain path, craft eligibility, and any craft outcome are not modeled.",
+            "This is one source-backed damage-scaling route, not a complete SSF itemization or activity-readiness plan."
+          ],
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics"]
+        },
+        {
+          "id": "toxic-rain-map-modifier-review",
+          "type": "setup",
+          "title": "Review Toxic Rain map modifiers before entry",
+          "stage": "atlas",
+          "objective": "Manually review the map for the shared flask-charge and life/energy-shield recovery risks named in the guide references.",
+          "appliesWhen": "Before running a map with the selected Toxic Rain Pathfinder setup.",
+          "prerequisites": ["Use the rolled map's actual modifier text; the app does not parse maps or certify safety."],
+          "steps": [
+            "Check the map for reduced Flask Charges and reduced Life/Energy Shield Recovery Rate; both guide pages advise avoiding those modifier categories.",
+            "Review any other modifiers against the exact character and selected guide variant before deciding to run the map."
+          ],
+          "stopCondition": "If the rolled map has a modifier the selected guide advises avoiding, reroll it or choose a different map, then inspect the new roll.",
+          "cautions": [
+            "The guide pages differ in their exact modifier values and search strings. This pack records only the shared categories and does not provide a regex or interpret map text.",
+            "A manual map review is not a character-specific safety verdict."
+          ],
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+        }
+      ],
+      "readinessProfiles": [
+        {
+          "id": "toxic-rain-t16-mapping-reference",
+          "title": "T16 mapping setup references",
+          "activity": "t16_farming",
+          "claimType": "guide_reference",
+          "summary": "Path of Evening describes smooth T16 mapping, but does not define a universal or minimum readiness threshold. The 37–43% Area of Effect target is a build-specific damage reference; the listed life, recovery, and suppression values describe a later guide setup and are not T16 gates. Map rolls need manual review.",
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"],
+          "checks": [
+            {
+              "id": "toxic-rain-area-of-effect-target",
+              "type": "player_check",
+              "label": "Confirm the selected mapping setup is within 37–43% increased Area of Effect",
+              "rationale": "The saved PoB snapshot does not include total skill Area of Effect, so this source-specific target needs review in Path of Building or in game.",
+              "mechanicsStatementId": "toxic-rain-pod-overlap",
+              "guidanceRole": "build_requirement",
+              "sourceIds": ["path-of-evening-toxic-rain-mobalytics"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "path-of-evening-toxic-rain-pathfinder-3.29",
+                  "id": "toxic-rain-area-of-effect-route"
+                }
+              ]
+            },
+            {
+              "id": "toxic-rain-map-roll-review",
+              "type": "player_check",
+              "label": "Review the rolled map for reduced flask charges or Life/ES recovery",
+              "rationale": "Both reviewed guide pages advise avoiding these modifier categories; this check does not parse or rate the actual map roll.",
+              "mechanicsStatementId": "flask-and-recovery-map-dependencies",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "path-of-evening-toxic-rain-pathfinder-3.29",
+                  "id": "toxic-rain-map-modifier-review"
+                }
+              ]
+            },
+            {
+              "id": "toxic-rain-life-reference",
+              "type": "pob_metric_at_least",
+              "metric": "life",
+              "minimum": 5000,
+              "label": "5,000+ Life (guide's late-game reference)",
+              "rationale": "The guide lists 5,000+ Life among its endgame defensive layers. It does not identify this value as a minimum T16 entry requirement.",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+            },
+            {
+              "id": "toxic-rain-life-recovery-reference",
+              "type": "pob_metric_at_least",
+              "metric": "lifeRegen",
+              "minimum": 3000,
+              "label": "3,000+ Life Regeneration/s (guide's late-game reference)",
+              "rationale": "The guide lists 3,000+ life regeneration per second for its later setup, attributing it to Pathfinder bonuses and The Tides of Time. This is not an early-map or universal T16 gate.",
+              "mechanicsStatementId": "tides-of-time-recovery-loop",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+            },
+            {
+              "id": "toxic-rain-suppression-reference",
+              "type": "pob_metric_at_least",
+              "metric": "spellSuppressionChance",
+              "minimum": 100,
+              "label": "100% Spell Suppression (guide's late-game reference)",
+              "rationale": "The guide includes 100% suppression in its later defensive setup and describes how passives, gear, Magebane, and Ancestral Vision contribute. It does not call this a universal T16 entry requirement.",
+              "guidanceRole": "comfort_support",
+              "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+            }
+          ]
+        },
+        {
+          "id": "toxic-rain-uber-investment-reference",
+          "title": "Uber boss investment review",
+          "activity": "uber_boss",
+          "claimType": "guide_reference",
+          "summary": "The guide says Uber bosses require investment but does not define the required investment, encounter-specific setup, or an SSF route. This reference leaves Uber readiness unassessed.",
+          "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"],
+          "checks": [
+            {
+              "id": "toxic-rain-uber-setup-review",
+              "type": "player_check",
+              "label": "Review the exact Uber target and high-investment Toxic Rain variant",
+              "rationale": "The source flags Uber bosses as requiring investment but supplies no per-boss gate in this pack. The app does not infer one from the guide's T16 or Pinnacle claims.",
+              "guidanceRole": "reference",
+              "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+            }
+          ]
+        }
+      ],
+      "mechanicsProfile": {
+        "id": "path-of-evening-toxic-rain-mechanics",
+        "title": "How the Toxic Rain Pathfinder guide works",
+        "summary": "These explanations summarize Path of Evening's 3.29 guide. They are not inferred from the saved ACTIVE PoB and do not establish current character or map state.",
+        "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"],
+        "offense": [
+          {
+            "id": "toxic-rain-pod-overlap",
+            "title": "Area of Effect controls Toxic Rain pod overlap",
+            "explanation": "The guide says its five Toxic Rain pods overlap single targets when total increased Area of Effect is 37–43%. Too little or too much can reduce overlap and, in the guide's estimate, damage by 20–60%. It attributes about 20% to a Bow Mastery and another 17–23% to crafted gear or a corrupted jewel implicit. This is a source-specific setup target, not a universal Toxic Rain rule.",
+            "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+          }
+        ],
+        "defense": [
+          {
+            "id": "tides-of-time-recovery-loop",
+            "title": "High recovery depends on the later flask setup",
+            "explanation": "The guide attributes its 3,000+ life regeneration reference to Pathfinder bonuses combined with The Tides of Time. Its later defense list also includes Petrified Blood, spell suppression, physical damage taken as lightning, and Progenesis uptime. These depend on the selected gear and flask setup; they are not guaranteed by choosing Pathfinder or by passing one PoB check.",
+            "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+          },
+          {
+            "id": "flask-and-recovery-map-dependencies",
+            "title": "Map modifiers can disrupt recovery and flask supply",
+            "explanation": "Both guide pages advise avoiding reduced Flask Charges and reduced Life/Energy Shield Recovery Rate. The build's stated recovery and flask defenses make those categories relevant, but the app cannot inspect a rolled map or decide whether a modifier combination is safe for this character.",
+            "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+          }
+        ],
+        "execution": [
+          {
+            "id": "toxic-rain-and-caustic-arrow-map-loop",
+            "title": "Toxic Rain carries single-target while Caustic Arrow clears",
+            "explanation": "The guide uses Toxic Rain as its main damage skill and pairs it with Caustic Arrow automated through Manaforged Arrows for additional map clear. It describes a mostly one-button endgame playstyle, while noting frequent Life Flask use. The check does not measure actual flask uptime or player execution.",
+            "sourceIds": ["path-of-evening-toxic-rain-mobalytics", "path-of-evening-toxic-rain-poevault"]
+          }
+        ]
+      }
+    }
+  ]
+}

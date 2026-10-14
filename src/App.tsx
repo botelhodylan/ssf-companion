@@ -77,6 +77,7 @@ import pohxRfChiefRoutePackData from "../data/packs/pohx-rf-chief-3.29.json";
 import thySrsGuardianRoutePackData from "../data/packs/thy-srs-guardian-3.29.json";
 import pathOfChoresLuminaryRoutePackData from "../data/packs/path-of-chores-luminary-3.29.json";
 import babyExileAssassinRoutePackData from "../data/packs/baby-exile-pconc-assassin-3.29.json";
+import pathOfEveningToxicRainRoutePackData from "../data/packs/path-of-evening-toxic-rain-3.29.json";
 import poe1GemRoutesData from "../data/packs/poe1-gem-routes-3.29.json";
 import { Modal } from "./components/Modal";
 import { PriorityTable, type PriorityRow } from "./components/PriorityTable";
@@ -140,6 +141,7 @@ const BUILT_IN_POHX_RF_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(p
 const BUILT_IN_THY_SRS_GUARDIAN_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(thySrsGuardianRoutePackData));
 const BUILT_IN_PATH_OF_CHORES_LUMINARY_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pathOfChoresLuminaryRoutePackData));
 const BUILT_IN_BABY_EXILE_ASSASSIN_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(babyExileAssassinRoutePackData));
+const BUILT_IN_PATH_OF_EVENING_TOXIC_RAIN_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(pathOfEveningToxicRainRoutePackData));
 const BUILT_IN_POE1_GEM_ROUTE_PACK = parsePoe1RouteKnowledgePack(JSON.stringify(poe1GemRoutesData));
 
 const STORAGE = {
@@ -564,15 +566,18 @@ export default function App() {
   const canLoadThySrsGuardianRoute = Boolean(selectedBuild && progressionPlansForBuildPair(selectedBuild, currentRouteBuild, BUILT_IN_THY_SRS_GUARDIAN_ROUTE_PACK).length);
   const canLoadPathOfChoresLuminaryRoute = Boolean(selectedBuild && progressionPlansForBuildPair(selectedBuild, currentRouteBuild, BUILT_IN_PATH_OF_CHORES_LUMINARY_ROUTE_PACK).length);
   const canLoadBabyExileAssassinRoute = Boolean(selectedBuild && progressionPlansForBuildPair(selectedBuild, currentRouteBuild, BUILT_IN_BABY_EXILE_ASSASSIN_ROUTE_PACK).length);
-  const matchingBuiltInGuideLabel = canLoadBabyExileAssassinRoute
-    ? "Baby Exile PConC Assassin"
-    : canLoadPathOfChoresLuminaryRoute
-      ? "Path of Chores Luminary"
-      : canLoadPohxRfRoute
-        ? "Pohx Righteous Fire"
-        : canLoadThySrsGuardianRoute
-          ? "Thy's SRS Guardian"
-          : undefined;
+  const canLoadPathOfEveningToxicRainRoute = Boolean(selectedBuild && progressionPlansForBuildPair(selectedBuild, currentRouteBuild, BUILT_IN_PATH_OF_EVENING_TOXIC_RAIN_ROUTE_PACK).length);
+  const matchingBuiltInGuideLabel = canLoadPathOfEveningToxicRainRoute
+    ? "Path of Evening Toxic Rain"
+    : canLoadBabyExileAssassinRoute
+      ? "Baby Exile PConC Assassin"
+      : canLoadPathOfChoresLuminaryRoute
+        ? "Path of Chores Luminary"
+        : canLoadPohxRfRoute
+          ? "Pohx Righteous Fire"
+          : canLoadThySrsGuardianRoute
+            ? "Thy's SRS Guardian"
+            : undefined;
   const currentStage = selectedCharacter?.progressionStage ?? progressionOverride;
   const routeStage = selectedCharacter?.progressionStage
     ?? (sampleMode ? selectedBuild?.progressionStage : progressionStageConfirmed ? progressionOverride : undefined);
@@ -1292,13 +1297,23 @@ export default function App() {
     notify("Baby Exile's 3.29 Assassin transition and Atlas guide data loaded (partial).");
   }
 
+  function loadBuiltInPathOfEveningToxicRainRoutePack() {
+    if (!canLoadPathOfEveningToxicRainRoute) {
+      notify("Import a Ranger · Pathfinder build with Toxic Rain as its main skill to use this route.");
+      return;
+    }
+    setRouteKnowledgePack(BUILT_IN_PATH_OF_EVENING_TOXIC_RAIN_ROUTE_PACK);
+    notify("Path of Evening's 3.29 Toxic Rain mapping references loaded (partial).");
+  }
+
   function loadBuiltInPoe1GemRoutePack() {
     setRouteKnowledgePack(BUILT_IN_POE1_GEM_ROUTE_PACK);
     notify("Loaded the partial PoE 1 gem acquisition reference.");
   }
 
   function loadMatchingBuiltInGuidePack() {
-    if (canLoadBabyExileAssassinRoute) loadBuiltInBabyExileAssassinRoutePack();
+    if (canLoadPathOfEveningToxicRainRoute) loadBuiltInPathOfEveningToxicRainRoutePack();
+    else if (canLoadBabyExileAssassinRoute) loadBuiltInBabyExileAssassinRoutePack();
     else if (canLoadPathOfChoresLuminaryRoute) loadBuiltInPathOfChoresLuminaryRoutePack();
     else if (canLoadPohxRfRoute) loadBuiltInPohxRfRoutePack();
     else if (canLoadThySrsGuardianRoute) loadBuiltInThySrsGuardianRoutePack();
@@ -2961,13 +2976,14 @@ export default function App() {
                 <div className="route-tree-data-copy">
                   <span className="section-kicker">REVIEWED GUIDE DATA</span>
                   <strong>Build-matched PoE 1 guide profiles</strong>
-                  <p>Load bundled, source-linked 3.29 route data for matching Pohx RF Chieftain, Thy SRS Guardian, Path of Chores Luminary, or Baby Exile PConC Assassin builds, or import another reviewed guide. The separate gem reference includes an exact Spark vendor route and a conditional Lilly Roth stock check; neither route implies the character lacks that gem, and the stock check applies only when the exact gem is listed.</p>
+                  <p>Load bundled, source-linked 3.29 route data for matching Pohx RF Chieftain, Thy SRS Guardian, Path of Chores Luminary, Baby Exile PConC Assassin, or Path of Evening Toxic Rain Pathfinder builds, or import another reviewed guide. The separate gem reference includes an exact Spark vendor route and a conditional Lilly Roth stock check; neither route implies the character lacks that gem, and the stock check applies only when the exact gem is listed.</p>
                 </div>
                 <div className="route-tree-data-controls">
                   <button className="button button-outline" type="button" onClick={loadBuiltInPohxRfRoutePack} disabled={!canLoadPohxRfRoute}>Load Pohx Righteous Fire 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInThySrsGuardianRoutePack} disabled={!canLoadThySrsGuardianRoute}>Load Thy SRS Guardian 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInPathOfChoresLuminaryRoutePack} disabled={!canLoadPathOfChoresLuminaryRoute}>Load Path of Chores Luminary 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInBabyExileAssassinRoutePack} disabled={!canLoadBabyExileAssassinRoute}>Load Baby Exile PConC Assassin 3.29 guide data</button>
+                  <button className="button button-outline" type="button" onClick={loadBuiltInPathOfEveningToxicRainRoutePack} disabled={!canLoadPathOfEveningToxicRainRoute}>Load Path of Evening Toxic Rain 3.29 guide data</button>
                   <button className="button button-outline" type="button" onClick={loadBuiltInPoe1GemRoutePack}>Load gem acquisition reference</button>
                   <button className="button button-outline" type="button" onClick={() => routeKnowledgePackFileInputRef.current?.click()}>Import route data</button>
                   {routeKnowledgePack && (
@@ -2978,7 +2994,7 @@ export default function App() {
                   )}
                 </div>
                 <input data-testid="route-pack-input" ref={routeKnowledgePackFileInputRef} className="sr-only" type="file" accept=".json,application/json" onChange={(event) => void browserRouteKnowledgePackChosen(event)} />
-                <p className="route-tree-data-note">Pohx RF provides partial campaign and early-Atlas guidance. Thy's SRS profile compares selected guide conditions with imported PoB fields, and marks Voidstone progress and spectre setup for in-game review. Path of Chores adds a Luminary level-41 Nycta's Lantern checkpoint and sourced routes for Nycta's Lantern and Enmity's Embrace. Baby Exile adds a partial Assassin PConC-to-Lightning Strike transition checklist and 3.29 Atlas options. These partial packs do not cover every build or activity; build paths match their recorded selectors and link to their sources. The separate Spark reference is a single exact-gem acquisition example.</p>
+                <p className="route-tree-data-note">Pohx RF provides partial campaign and early-Atlas guidance. Thy's SRS profile compares selected guide conditions with imported PoB fields, and marks Voidstone progress and spectre setup for in-game review. Path of Chores adds a Luminary level-41 Nycta's Lantern checkpoint and sourced routes for Nycta's Lantern and Enmity's Embrace. Baby Exile adds a partial Assassin PConC-to-Lightning Strike transition checklist and 3.29 Atlas options. Path of Evening adds Toxic Rain Area of Effect and map-modifier reviews with a linked craft-location route; its endgame stats are references, not T16 gates, and Uber requirements remain uncovered. These partial packs do not cover every build or activity; build paths match their recorded selectors and link to their sources. The separate Spark reference is a single exact-gem acquisition example.</p>
               </section>
             </section>
           </>
