@@ -240,6 +240,8 @@ export type Poe1ReadinessCheck = {
   | { readonly type: "character_level_at_least"; readonly minimum: number }
   | { readonly type: "main_skill_support_count_at_least"; readonly minimum: number }
   | { readonly type: "main_skill_support_quality_at_least"; readonly minimum: number }
+  | { readonly type: "gem_level_at_least"; readonly gemName: string; readonly minimum: number }
+  | { readonly type: "gem_quality_at_least"; readonly gemName: string; readonly minimum: number }
   | { readonly type: "pob_metric_at_least"; readonly metric: PobCalculatedMetric; readonly minimum: number }
   | {
       readonly type: "pob_damage_entry_at_least";
@@ -629,8 +631,8 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     if (!match.className && !match.ascendancy && !match.mainSkillName && !requiredSkillNames.length) {
       throw new Error(`progressionPlans[${index}].match needs a className, ascendancy, mainSkillName, or requiredSkillNames selector.`);
     }
-    if (!Array.isArray(input.checkpoints) || input.checkpoints.length === 0 || input.checkpoints.length > 100) {
-      throw new Error(`progressionPlans[${index}].checkpoints must contain between 1 and 100 entries.`);
+    if (!Array.isArray(input.checkpoints) || input.checkpoints.length > 100) {
+      throw new Error(`progressionPlans[${index}].checkpoints must contain at most 100 entries.`);
     }
     const checkpointIds = new Set<string>();
     let previousLevel = 0;
@@ -675,6 +677,9 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     const atlasStrategies = parseAtlasStrategyPlans(input.atlasStrategies, knownSources, `progressionPlans[${index}].atlasStrategies`);
     const readinessProfiles = parseReadinessProfiles(input.readinessProfiles, knownSources, `progressionPlans[${index}].readinessProfiles`);
     const mechanicsProfile = parseBuildMechanicsProfile(input.mechanicsProfile, knownSources, `progressionPlans[${index}].mechanicsProfile`);
+    if (!checkpoints.length && !coverage.length && !atlasStrategies.length && !readinessProfiles.length && !mechanicsProfile) {
+      throw new Error(`progressionPlans[${index}] needs at least one checkpoint, coverage claim, Atlas strategy, readiness profile, or mechanics profile.`);
+    }
     return {
       id,
       name: boundedText(input.name, `progressionPlans[${index}].name`, 160),
@@ -776,6 +781,8 @@ function parseReadinessProfiles(
         "character_level_at_least",
         "main_skill_support_count_at_least",
         "main_skill_support_quality_at_least",
+        "gem_level_at_least",
+        "gem_quality_at_least",
         "pob_metric_at_least",
         "pob_damage_entry_at_least",
         "player_check",
@@ -796,6 +803,11 @@ function parseReadinessProfiles(
         ? POB_METRIC_DEFINITIONS.find((definition) => definition.key === metric)
         : undefined;
       const entryName = type === "pob_damage_entry_at_least" ? check.entryName : undefined;
+      const gemName = type === "gem_level_at_least" || type === "gem_quality_at_least" ? check.gemName : undefined;
+      if ((type === "gem_level_at_least" || type === "gem_quality_at_least")
+        && (typeof gemName !== "string" || !gemName.trim())) {
+        throw new Error(`${label}[${index}].checks[${checkIndex}].gemName is required.`);
+      }
       const skillPart = type === "pob_damage_entry_at_least" ? check.skillPart : undefined;
       const basis = type === "pob_damage_entry_at_least" ? check.basis : undefined;
       if (type === "pob_damage_entry_at_least") {
@@ -809,14 +821,16 @@ function parseReadinessProfiles(
           throw new Error(`${label}[${index}].checks[${checkIndex}].basis must be per_instance or count_adjusted.`);
         }
       }
-      const minimumAllowed = type === "main_skill_support_quality_at_least" ? 0
+      const minimumAllowed = type === "main_skill_support_quality_at_least" || type === "gem_quality_at_least" ? 0
         : type === "pob_metric_at_least" ? metricDefinition?.group === "Resistances" ? -1000 : 0
           : type === "pob_damage_entry_at_least" ? 0
           : 1;
       const maximum = type === "character_level_at_least" ? 100
         : type === "main_skill_support_count_at_least" ? 10
           : type === "main_skill_support_quality_at_least" ? 100
-            : type === "pob_metric_at_least" ? metricDefinition?.unit === "percent"
+            : type === "gem_level_at_least" ? 40
+              : type === "gem_quality_at_least" ? 100
+                : type === "pob_metric_at_least" ? metricDefinition?.unit === "percent"
               ? metricDefinition.group === "Resistances" ? 1000 : 100
               : 1_000_000_000_000
             : type === "pob_damage_entry_at_least" ? 1_000_000_000_000
@@ -845,6 +859,9 @@ function parseReadinessProfiles(
         ...(routeReferences.length ? { routeReferences } : {}),
       };
       if (type === "player_check") return { ...common, type };
+      if (type === "gem_level_at_least" || type === "gem_quality_at_least") {
+        return { ...common, type, gemName: boundedText(gemName, `${label}[${index}].checks[${checkIndex}].gemName`, 160), minimum: Number(minimum) };
+      }
       if (type === "pob_metric_at_least") return { ...common, type, metric: metric as PobCalculatedMetric, minimum: Number(minimum) };
       if (type === "pob_damage_entry_at_least") {
         return {
@@ -1335,4 +1352,37 @@ export function selectedProgressionPlansForBuild(
   if (matches.length <= 1) return matches;
   const selected = matches.find((plan) => plan.id === selectedPlanId);
   return selected ? [selected] : [];
+}
+
+/**
+ * Resolve guide context for a selected build pair. If the selected target has
+ * no exact guide match, allow the ACTIVE guide plan to carry forward only when
+ * both saved setups have the same class and ascendancy; this supports sourced
+ * transitions without applying one archetype's route to another.
+ */
+export function progressionPlansForBuildPair(
+  build: BuildManifest,
+  currentBuild: BuildManifest | undefined,
+  pack: Poe1RouteKnowledgePack | null | undefined,
+  selectedPlanId?: string,
+): readonly Poe1ProgressionPlan[] {
+  const candidates = progressionPlanCandidatesForBuildPair(build, currentBuild, pack);
+  if (candidates.length <= 1) return candidates;
+  const selected = candidates.find((plan) => plan.id === selectedPlanId);
+  return selected ? [selected] : [];
+}
+
+/** Resolve applicable guide candidates without making a choice between variants. */
+export function progressionPlanCandidatesForBuildPair(
+  build: BuildManifest,
+  currentBuild: BuildManifest | undefined,
+  pack: Poe1RouteKnowledgePack | null | undefined,
+): readonly Poe1ProgressionPlan[] {
+  const targetPlans = progressionPlansForBuild(build, pack);
+  if (targetPlans.length) return targetPlans;
+  if (build.role === "ACTIVE" || currentBuild?.role !== "ACTIVE" || currentBuild.id === build.id) return [];
+  const normalize = poe1Provider.normalizeItemIdentity;
+  if (!build.className || !currentBuild.className || normalize(build.className) !== normalize(currentBuild.className)) return [];
+  if (!build.ascendancy || !currentBuild.ascendancy || normalize(build.ascendancy) !== normalize(currentBuild.ascendancy)) return [];
+  return progressionPlansForBuild(currentBuild, pack);
 }

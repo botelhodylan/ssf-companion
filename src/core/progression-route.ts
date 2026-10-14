@@ -1,7 +1,7 @@
 import { poe1Provider } from "./game-provider";
 import { countStashMatches, type StashCoverage } from "./stash-snapshot";
 import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeDataset } from "./passive-tree-data";
-import { acquisitionRoutesForGemName, acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, selectedProgressionPlansForBuild, type Poe1AcquisitionRoute, type Poe1BuildMechanicsProfile, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan, type Poe1RouteKnowledgeReference } from "./poe1-route-pack";
+import { acquisitionRoutesForGemName, acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, progressionPlansForBuildPair, type Poe1AcquisitionRoute, type Poe1BuildMechanicsProfile, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan, type Poe1RouteKnowledgeReference } from "./poe1-route-pack";
 import { resolvePoe1ItemModifiers, type Poe1ModifierLineResolution, type Poe1ModifierReferenceDataset, type Poe1ModifierReferenceSource } from "./poe1-modifier-reference";
 import type { BuildGemFact, BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
@@ -384,7 +384,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     });
   };
 
-  const matchedProgressionPlans = selectedProgressionPlansForBuild(build, routeKnowledgePack, selectedProgressionPlanId);
+  const matchedProgressionPlans = progressionPlansForBuildPair(build, currentBuild, routeKnowledgePack, selectedProgressionPlanId);
   const progressionCheckpointSteps = buildProgressionCheckpointSteps({
     build,
     progression,

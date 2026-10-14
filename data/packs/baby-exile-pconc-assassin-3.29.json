@@ -1,0 +1,287 @@
+{
+  "schemaVersion": 1,
+  "game": "poe1",
+  "id": "baby-exile-pconc-assassin-3.29-partial",
+  "name": "Baby Exile's PConC Assassin · 3.29 transition and Atlas data (partial)",
+  "contentVersion": "3.29",
+  "sources": [
+    {
+      "id": "baby-exile-assassin-sheet",
+      "title": "Baby Exile's 3.29 SSF PoBs and trees",
+      "url": "https://docs.google.com/spreadsheets/d/1d5uM5h2ChsNoNYIxI7FywhClBUS21la_BUO0YeNZW2Y/edit?usp=sharing",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "baby-exile-assassin-transition-thread",
+      "title": "Baby Exile's 3.29 PConC and Lightning Strike Assassin · transition and build discussion",
+      "url": "https://www.reddit.com/r/PathOfExileSSF/comments/1v22uf1/my_starter_plan_guide_for_329_pcls_assa/",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "baby-exile-assassin-opener-1-tree",
+      "title": "Baby Exile's early Atlas opener 1 · Jun, mercenaries, sustain (25/138)",
+      "url": "https://poeplanner.com/atlas-tree/BQAcAAAZAIfUIWC1Znyrjer9jCd1ntgnyU3acOOeq2Ik567hEH21rZXr4fXixsRUh8OX-oepQwnJFAAfiwgAAAAAAAADAwAAAAAAAAAAAA==",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "baby-exile-assassin-opener-2-tree",
+      "title": "Baby Exile's early Atlas opener 2 · Essence, UV, sustain (43/158)",
+      "url": "https://poeplanner.com/atlas-tree/BQAbAAArAIfUXz54gEz1JJeLLnrOhCqn4iFgMPoo57Vmyf19Wo3q2Vu3XYvhfZHe_imNWYbLJLPHotDLF8Qfru8TfRiLwa8LcY_lAzDJ_omjqUO1Y6Bx2cbpZ9AoFAAfiwgAAAAAAAADAwAAAAAAAAAAAA==",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "baby-exile-assassin-midgame-tree",
+      "title": "Baby Exile's midgame Atlas variation 1 · Jun, mercenaries, Shrines (75/158)",
+      "url": "https://poeplanner.com/atlas-tree/BQAcAABLAIfUXz54gEz1AEiLLsHujOyn4iFgKOe-NLVmfKvJ_Uy6fVqN6tlb_Yzk97ddfZEndd7-nthnYCfJTdq12CmNSVJw456rAPliJLPH567hEBkKfbWtlevh9eJh8eIOxsROG6LQyxfFIRdQxB9Uh67vE30Yi8GvC3Hl7MOXj-UDMIgHM8bJ_vqHiaPZXKlDtWNmHwnJ6WfQKBQAH4sIAAAAAAAAAwMAAAAAAAAAAAA=",
+      "checkedOn": "2026-10-13"
+    }
+  ],
+  "acquisitionRoutes": [],
+  "craftPlans": [],
+  "mechanicPlans": [],
+  "progressionPlans": [
+    {
+      "id": "baby-exile-pconc-assassin-3.29",
+      "name": "Baby Exile Assassin · 3.29 PConC to Lightning Strike (partial)",
+      "match": {
+        "className": "Shadow",
+        "ascendancy": "Assassin",
+        "requiredSkillNames": ["Poisonous Concoction of Bouncing"]
+      },
+      "checkpoints": [],
+      "coverage": [
+        {
+          "id": "leveling-reference",
+          "domain": "leveling",
+          "scope": { "stages": ["campaign", "early_mapping"] },
+          "support": "source_reference",
+          "summary": "The author links a 3.29 Zero to Hero PoB and describes leveling loadouts, but their full campaign sequence is not yet structured as in-app checkpoints.",
+          "sourceIds": ["baby-exile-assassin-sheet", "baby-exile-assassin-transition-thread"]
+        },
+        {
+          "id": "transition-gear-and-skills",
+          "domain": "skill_setup",
+          "scope": { "stages": ["early_mapping", "atlas"] },
+          "support": "in_app_steps",
+          "summary": "The profile shows the author's exact named Vaal Lightning Strike level/quality checks and the manually confirmed transition gates. It does not infer claw DPS, tincture, Pierce, or strike-target facts from PoB.",
+          "sourceIds": ["baby-exile-assassin-transition-thread"]
+        },
+        {
+          "id": "claw-acquisition-and-crafting",
+          "domain": "gear",
+          "scope": { "stages": ["early_mapping", "atlas"] },
+          "support": "source_reference",
+          "summary": "The author gives a rough elemental-DPS claw gate but no SSF claw farm, craft recipe, or odds are encoded in this partial slice.",
+          "sourceIds": ["baby-exile-assassin-transition-thread"]
+        },
+        {
+          "id": "atlas-openers",
+          "domain": "atlas",
+          "scope": { "stages": ["early_mapping"] },
+          "support": "in_app_steps",
+          "summary": "Two separate creator-linked early Atlas openers are included as alternatives, not a combined tree or a personalized allocation.",
+          "sourceIds": ["baby-exile-assassin-sheet", "baby-exile-assassin-opener-1-tree", "baby-exile-assassin-opener-2-tree"]
+        },
+        {
+          "id": "midgame-atlas-reference",
+          "domain": "atlas",
+          "scope": { "stages": ["atlas"] },
+          "support": "in_app_steps",
+          "summary": "One 75-point midgame Atlas variation and its creator note are included; the pack does not calculate Atlas sustain or map yield.",
+          "sourceIds": ["baby-exile-assassin-sheet", "baby-exile-assassin-midgame-tree"]
+        },
+        {
+          "id": "bossing-profile-reference",
+          "domain": "boss_readiness",
+          "scope": { "stages": ["atlas", "endgame"] },
+          "support": "source_reference",
+          "summary": "The author contrasts Assassin mapping and bossing defenses, but supplies no PoB threshold or boss-readiness test in this discussion.",
+          "sourceIds": ["baby-exile-assassin-transition-thread"]
+        }
+      ],
+      "atlasStrategies": [
+        {
+          "id": "jun-mercenaries-sustain-opener",
+          "title": "Early Atlas opener · Jun, mercenaries, and sustain",
+          "stage": "early_mapping",
+          "appliesWhen": "The sheet labels this as Opener 1 and shows a 25/138-point tree. Choose it as one author-supplied early Atlas alternative.",
+          "objective": "Follow the author's first early Atlas allocation while preparing build gear and sustain.",
+          "farmFocus": ["Jun", "Mercenaries", "Sustain"],
+          "prerequisites": [
+            "Choose this tree or the sheet's separate Essence opener; their allocations are alternatives.",
+            "Review the linked 3.29 Atlas tree and confirm it still matches the selected patch before allocating points."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 25,
+              "steps": [
+                "Review and follow the linked 25-point opener if it fits the current Atlas goal.",
+                "The sheet's note says to gear with Jun and mercenaries, then use Allflame Craft. Its exact item target and recipe are not encoded in this pack."
+              ]
+            }
+          ],
+          "cautions": [
+            "This is a creator's build-specific tree reference, not a check of the player's current Atlas allocation or stash.",
+            "No map-count, yield, or crafting estimate is supplied."
+          ],
+          "stopCondition": "When the early sustain or gear goal changes, review the other opener or the 75-point midgame variation instead of extending this tree by assumption.",
+          "sourceIds": ["baby-exile-assassin-sheet", "baby-exile-assassin-opener-1-tree"]
+        },
+        {
+          "id": "essence-sustain-opener",
+          "title": "Early Atlas opener · Essence and sustain",
+          "stage": "early_mapping",
+          "appliesWhen": "The sheet labels this as Opener 2 and shows a 43/158-point tree. It is an alternative to Opener 1.",
+          "objective": "Use the author's second early Atlas option when its Essence focus better serves the current gear and sustain goals.",
+          "farmFocus": ["Essence", "Sustain", "Map passives"],
+          "prerequisites": [
+            "Choose this tree or the sheet's separate Jun and mercenaries opener; do not combine the two point allocations.",
+            "The sheet also labels a focus as ‘UV’; that shorthand is not expanded in this pack."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 43,
+              "steps": [
+                "Review and follow the linked 43-point opener if it fits the current Atlas goal.",
+                "The sheet's note reads ‘Essence > rush keystone > map wheels’; confirm the intended keystone and current patch in the source before spending points."
+              ]
+            }
+          ],
+          "cautions": [
+            "This is a creator's build-specific tree reference, not a check of the player's current Atlas allocation or stash.",
+            "No map-count, yield, or crafting estimate is supplied."
+          ],
+          "stopCondition": "When early Atlas needs change, reassess the selected tree and compare the creator's separate 25-point Jun opener or 75-point midgame variation.",
+          "sourceIds": ["baby-exile-assassin-sheet", "baby-exile-assassin-opener-2-tree"]
+        },
+        {
+          "id": "jun-mercenaries-shrines-midgame",
+          "title": "Midgame Atlas variation · Jun, mercenaries, and Shrines",
+          "stage": "atlas",
+          "appliesWhen": "The sheet names this Midgame Variation 1 and shows a 75/158-point tree.",
+          "objective": "Use the creator's midgame Atlas reference when its focus and red-map note fit the character's current plan.",
+          "farmFocus": ["Jun", "Mercenaries", "Shrines"],
+          "prerequisites": [
+            "Review the linked 75-point tree and confirm the patch before allocating it.",
+            "Treat the sheet's red-map instruction as a conditional creator note, not a command to remove a mercenary from the current setup."
+          ],
+          "milestones": [
+            {
+              "atlasPoints": 75,
+              "steps": [
+                "Review and follow the linked 75-point midgame tree if it fits the current character and farm goal.",
+                "The creator's note says to unspec mercenaries in red maps for Harvest to respec resistances; verify the in-game setup and available points before changing it."
+              ]
+            }
+          ],
+          "cautions": [
+            "This tree is a creator reference; current Atlas allocation, actual resistance needs, and mercenary setup require player review.",
+            "The pack does not estimate map sustain, Harvest outcomes, or the effect of this swap on the current PoB."
+          ],
+          "stopCondition": "When the red-map resistance-swap goal is complete or no longer needed, revisit the Atlas strategy against the next progression target.",
+          "sourceIds": ["baby-exile-assassin-sheet", "baby-exile-assassin-midgame-tree"]
+        }
+      ],
+      "readinessProfiles": [
+        {
+          "id": "pconc-to-lightning-strike-transition",
+          "title": "PConC to Lightning Strike transition checklist",
+          "activity": "red_maps",
+          "claimType": "guide_requirements",
+          "summary": "The author gives a rough 20/20 Vaal Lightning Strike and gear checklist for a smoother transition by red maps, while saying an earlier swap can work when the gates are met. The author prefers to clear the Atlas on PConC; a Blizzard Crown is desirable but described as optional after the swap. These are creator-specific conditions, not universal Lightning Strike thresholds.",
+          "sourceIds": ["baby-exile-assassin-transition-thread"],
+          "checks": [
+            {
+              "id": "vaal-lightning-strike-level-20",
+              "type": "gem_level_at_least",
+              "gemName": "Vaal Lightning Strike",
+              "minimum": 20,
+              "label": "Vaal Lightning Strike at level 20",
+              "rationale": "The author names a level-20 Vaal Lightning Strike as part of the transition gate. The check compares only an exact named gem with an imported level.",
+              "guidanceRole": "build_requirement",
+              "sourceIds": ["baby-exile-assassin-transition-thread"]
+            },
+            {
+              "id": "vaal-lightning-strike-quality-20",
+              "type": "gem_quality_at_least",
+              "gemName": "Vaal Lightning Strike",
+              "minimum": 20,
+              "label": "Vaal Lightning Strike at 20% quality",
+              "rationale": "The author names a 20/20 Vaal Lightning Strike as part of the transition gate. The check compares only an exact named gem with imported quality.",
+              "guidanceRole": "build_requirement",
+              "sourceIds": ["baby-exile-assassin-transition-thread"]
+            },
+            {
+              "id": "elemental-claw",
+              "type": "player_check",
+              "label": "Prepare a claw around 400–500+ elemental DPS",
+              "rationale": "This is the creator's rough transition range. The app does not calculate this from the saved PoB yet.",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["baby-exile-assassin-transition-thread"]
+            },
+            {
+              "id": "prismatic-tincture",
+              "type": "player_check",
+              "label": "Have a Prismatic Tincture ready",
+              "rationale": "The author includes this in the transition checklist; the app does not verify current inventory or effect uptime.",
+              "guidanceRole": "target_gate",
+              "sourceIds": ["baby-exile-assassin-transition-thread"]
+            },
+            {
+              "id": "pierce-count",
+              "type": "player_check",
+              "label": "Confirm at least 2 total Pierce",
+              "rationale": "The author suggests getting Pierce from the tree, glove implicit, or helmet craft. Its total is not inferred from the current build snapshot.",
+              "guidanceRole": "build_requirement",
+              "sourceIds": ["baby-exile-assassin-transition-thread"]
+            },
+            {
+              "id": "non-vaal-strike-target",
+              "type": "player_check",
+              "label": "Confirm +1 additional non-Vaal strike target",
+              "rationale": "The author lists this as a transition condition and points to the passive tree; the app does not interpret the imported tree for this requirement yet.",
+              "guidanceRole": "build_requirement",
+              "sourceIds": ["baby-exile-assassin-transition-thread"]
+            }
+          ]
+        }
+      ],
+      "mechanicsProfile": {
+        "id": "baby-exile-pconc-assassin-model",
+        "title": "How this Assassin route approaches the swap",
+        "summary": "The following is the guide author's explanation of this 3.29 PConC-to-Lightning Strike plan. It is not inferred from an imported character and does not establish current map or boss readiness.",
+        "sourceIds": ["baby-exile-assassin-transition-thread"],
+        "offense": [
+          {
+            "id": "lightning-strike-transition-investment",
+            "title": "Lightning Strike is a gear-gated transition",
+            "explanation": "The author advises against forcing Lightning Strike early and lists a stronger elemental-DPS claw, Vaal Lightning Strike, a Prismatic Tincture, Pierce, and an extra non-Vaal strike target as the smoother transition package. The claw number is the creator's rough guide, not a universal DPS threshold.",
+            "sourceIds": ["baby-exile-assassin-transition-thread"]
+          },
+          {
+            "id": "vaal-and-tincture-boss-burst",
+            "title": "Vaal Lightning Strike and the tincture support burst",
+            "explanation": "The creator describes Lightning Strike as scaling well and says Vaal Lightning Strike plus the tincture contribute to its single-target burst. This is the author's qualitative description, not a calculated damage guarantee.",
+            "sourceIds": ["baby-exile-assassin-transition-thread"]
+          }
+        ],
+        "defense": [
+          {
+            "id": "mapping-and-boss-defense-differ",
+            "title": "The creator separates mapping defense from boss defense",
+            "explanation": "The author describes both the PConC mapper and later Lightning Strike mapper as having strong mapping recovery, while saying the Assassin is less tanky against bosses than the author's Duelist variants and needs cleaner play. These are creator-reported comparisons, not an assessment of the imported setup.",
+            "sourceIds": ["baby-exile-assassin-transition-thread"]
+          }
+        ],
+        "execution": [
+          {
+            "id": "pconc-first-or-early-swap",
+            "title": "Keep Poisonous Concoction until the transition gates fit",
+            "explanation": "The author reports clearing the Atlas on PConC before switching, but says an earlier transition can suit a slower gearing pace once the listed requirements are in place. The app does not assign a character level or force one swap date.",
+            "sourceIds": ["baby-exile-assassin-transition-thread"]
+          }
+        ]
+      }
+    }
+  ]
+}

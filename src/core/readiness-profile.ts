@@ -64,6 +64,16 @@ function activeMainSkillGroup(build: BuildManifest): BuildSkillGroup | undefined
     ?? build.skillSets?.find((set) => set.isActive)?.groups.find((group) => group.isMainSkillGroup);
 }
 
+function activeSkillGroups(build: BuildManifest): readonly BuildSkillGroup[] {
+  return build.skills?.groups.length
+    ? build.skills.groups
+    : build.skillSets?.find((set) => set.isActive)?.groups ?? [];
+}
+
+function normalizeGemName(value: string): string {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+}
+
 function mainSkillSupports(group: BuildSkillGroup): readonly BuildGemFact[] {
   return group.gems.filter((gem) => gem.role === "support");
 }
@@ -115,6 +125,39 @@ function assessCheck(check: Poe1ReadinessCheck, build: BuildManifest | undefined
       ...check,
       status: value >= check.minimum ? "matches" : "below",
       observedText: `Saved ${savedPob} v${snapshot.engineVersion}: ${definition.label} ${formatPobMetric(value, definition)} · guide threshold ${formatPobMetric(check.minimum, definition)}`,
+    };
+  }
+
+  if (check.type === "gem_level_at_least" || check.type === "gem_quality_at_least") {
+    const gemName = normalizeGemName(check.gemName);
+    const matches = activeSkillGroups(build)
+      .filter((group) => group.enabled !== false)
+      .flatMap((group) => group.gems)
+      .filter((gem) => gem.enabled !== false && gem.name && normalizeGemName(gem.name) === gemName);
+    const field = check.type === "gem_level_at_least" ? "level" : "quality";
+    const fieldLabel = check.type === "gem_level_at_least" ? "level" : "quality";
+    if (matches.length !== 1) {
+      const reason = matches.length > 1
+        ? `multiple active skill groups contain “${check.gemName}”`
+        : `the selected active skill groups do not list “${check.gemName}”`;
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `${subject}: ${reason}; its ${fieldLabel} was not assessed.`,
+      };
+    }
+    const value = matches[0]![field];
+    if (value === undefined) {
+      return {
+        ...check,
+        status: "not_assessed",
+        observedText: `${subject}: “${check.gemName}” is listed, but its ${fieldLabel} was not imported.`,
+      };
+    }
+    return {
+      ...check,
+      status: value >= check.minimum ? "matches" : "below",
+      observedText: `${subject}: “${check.gemName}” ${fieldLabel} ${value} · guide lists ${check.minimum}`,
     };
   }
 
