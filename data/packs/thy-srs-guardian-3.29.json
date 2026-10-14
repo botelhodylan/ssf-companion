@@ -549,10 +549,18 @@
             {
               "id": "decent-spectres",
               "type": "player_check",
-              "label": "Review the guide's spectre setup",
-              "rationale": "The guide asks for decent spectres; this PoB import does not establish which spectre bodies are actually available in game.",
+              "label": "Review the guide's core spectres in game",
+              "rationale": "The guide asks for decent spectres for four Voidstones and names a core lineup. An imported PoB does not confirm which spectre bodies are active in game.",
+              "mechanicsStatementId": "core-spectre-roles",
               "guidanceRole": "build_requirement",
-              "sourceIds": ["thy-srs-guardian"]
+              "sourceIds": ["thy-srs-guardian"],
+              "routeReferences": [
+                {
+                  "type": "readiness_action",
+                  "progressionPlanId": "thy-srs-guardian-3.29",
+                  "id": "core-spectre-setup"
+                }
+              ]
             },
             {
               "id": "maven-invitation-progress",
@@ -630,6 +638,28 @@
       ],
       "readinessActions": [
         {
+          "id": "core-spectre-setup",
+          "type": "setup",
+          "title": "Set up the guide's core spectres",
+          "stage": "early_mapping",
+          "objective": "Review the three named spectres in the guide's 4-Voidstone setup and where to find them.",
+          "appliesWhen": "This is the guide's source-backed way to unpack its 'decent spectres' condition. The route cannot confirm which corpses are currently active.",
+          "prerequisites": [],
+          "steps": [
+            "In Act 2, look for a Carnage Chieftain; the guide assigns it Frenzy charges.",
+            "In Act 6, look for a Host Chieftain; the guide assigns it Power charges.",
+            "Use Ritual to look for a Forest Warrior. The guide says any rarity provides Onslaught and a regular version also provides culling.",
+            "For later options, the guide lists Perfect Guardian Turtle, Perfect Warlord, Perfect Primal Thunderbird, and Perfect Hulking Miscreation from Ritual. It recommends replacing Host Chieftain first; these are optional guide choices, not stated four-Voidstone requirements.",
+            "The guide says spectres return in a new zone as white blobs if they die. Check the current in-game behavior before spending time replacing one."
+          ],
+          "stopCondition": "Stop when you have reviewed the named lineup and confirmed your in-game choices, or when you decide to use a different spectre setup.",
+          "cautions": [
+            "The guide does not give an exact zone for the Act 2 or Act 6 spectres, a Ritual yield rate, or an estimate of time to find them.",
+            "SSF Companion does not inspect the active spectres or verify the setup in game."
+          ],
+          "sourceIds": ["thy-srs-guardian"]
+        },
+        {
           "id": "optional-plus-two-minion-helmet-route",
           "type": "farm_and_craft",
           "title": "Pursue the optional +2 Minion helmet",
@@ -674,6 +704,12 @@
         "summary": "This is the guide author's explanation of its 3.29 SRS Guardian setup. It describes the guide's scaling and play pattern; it is not inferred from the imported ACTIVE character and does not establish that the character meets these conditions.",
         "sourceIds": ["thy-srs-guardian"],
         "offense": [
+          {
+            "id": "core-spectre-roles",
+            "title": "Core spectres add charge and speed support",
+            "explanation": "The guide assigns Frenzy charges to Carnage Chieftain, Power charges to Host Chieftain, and Onslaught to Forest Warrior; it says a regular Forest Warrior also provides culling. These are the guide's source-authored spectre roles, not facts inferred from the imported PoB.",
+            "sourceIds": ["thy-srs-guardian"]
+          },
           {
             "id": "minion-levels-and-flat-damage",
             "title": "Minion levels establish the damage base",

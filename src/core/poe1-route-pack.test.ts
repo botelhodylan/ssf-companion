@@ -597,7 +597,9 @@ describe("PoE 1 route knowledge packs", () => {
     const plan = pack.progressionPlans[0];
     const profile = plan?.readinessProfiles?.find((item) => item.id === "four-voidstone-setup");
     const sixLinkCheck = profile?.checks.find((check) => check.id === "six-link-main-skill");
+    const spectreCheck = profile?.checks.find((check) => check.id === "decent-spectres");
     const mavenInvitationCheck = profile?.checks.find((check) => check.id === "maven-invitation-progress");
+    const spectreAction = plan?.readinessActions?.find((action) => action.id === "core-spectre-setup");
 
     expect(plan?.atlasStrategies).toHaveLength(4);
     const strategies = plan?.atlasStrategies ?? [];
@@ -644,6 +646,34 @@ describe("PoE 1 route knowledge packs", () => {
         id: "maven-boss-rush-four-voidstones",
       }],
       sourceIds: ["thy-srs-guardian", "thy-srs-guardian-maven-tree"],
+    });
+    expect(spectreCheck).toMatchObject({
+      type: "player_check",
+      label: "Review the guide's core spectres in game",
+      guidanceRole: "build_requirement",
+      mechanicsStatement: {
+        id: "core-spectre-roles",
+        title: "Core spectres add charge and speed support",
+        sourceIds: ["thy-srs-guardian"],
+      },
+      routeReferences: [{
+        type: "readiness_action",
+        progressionPlanId: "thy-srs-guardian-3.29",
+        id: "core-spectre-setup",
+      }],
+    });
+    expect(spectreAction).toMatchObject({
+      type: "setup",
+      stage: "early_mapping",
+      title: "Set up the guide's core spectres",
+      steps: expect.arrayContaining([
+        expect.stringContaining("Carnage Chieftain"),
+        expect.stringContaining("Host Chieftain"),
+        expect.stringContaining("Forest Warrior"),
+        expect.stringContaining("replacing Host Chieftain first"),
+      ]),
+      cautions: [expect.stringContaining("does not give an exact zone"), expect.stringContaining("does not inspect")],
+      sourceIds: ["thy-srs-guardian"],
     });
     expect(sixLinkCheck?.mechanicsStatement).toMatchObject({
       id: "layered-minion-scaling",
@@ -707,6 +737,7 @@ describe("PoE 1 route knowledge packs", () => {
       id: "srs-guardian-build-model",
       sourceIds: ["thy-srs-guardian"],
       offense: [
+        { id: "core-spectre-roles", sourceIds: ["thy-srs-guardian"] },
         { id: "minion-levels-and-flat-damage", sourceIds: ["thy-srs-guardian"] },
         { id: "layered-minion-scaling", sourceIds: ["thy-srs-guardian"] },
       ],
