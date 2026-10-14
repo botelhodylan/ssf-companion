@@ -61,6 +61,16 @@ const TOTAL_FIRE_RESISTANCE_PROFILE: Poe1ReadinessProfile = {
   ],
 };
 
+const RECOVERY_PROFILE: Poe1ReadinessProfile = {
+  ...METRIC_PROFILE,
+  id: "recovery-requirement",
+  title: "Synthetic recovery threshold",
+  activity: "red_maps",
+  checks: [
+    { id: "net-life-regen", type: "pob_metric_at_least", metric: "netLifeRegen", minimum: 300, label: "Net life regeneration threshold", sourceIds: ["guide"] },
+  ],
+};
+
 const T16_DEFENSE_REFERENCE_PROFILE: Poe1ReadinessProfile = {
   id: "t16-defense-reference",
   title: "RF Chieftain defense and T16 map-mod reference",
@@ -337,6 +347,24 @@ describe("evaluateReadinessProfiles", () => {
     expect(assessment.checks[0]).toMatchObject({
       status: "below",
       observedText: "Saved ACTIVE PoB v2.67.2: Fire resistance 148.25% · guide threshold 150.5%",
+    });
+  });
+
+  it("formats PoB net recovery per second when evaluating a source-backed threshold", () => {
+    const [below] = evaluateReadinessProfiles([RECOVERY_PROFILE], build({
+      calculationSnapshot: {
+        schemaVersion: 1,
+        engine: "Path of Building Community",
+        engineVersion: "2.67.2",
+        calculatedAt: "2026-10-13T12:00:00.000Z",
+        scope: "imported_pob_configuration",
+        metrics: { netLifeRegen: 275.4 },
+      },
+    }));
+
+    expect(below.checks[0]).toMatchObject({
+      status: "below",
+      observedText: "Saved ACTIVE PoB v2.67.2: Net life regeneration 275.4/s · guide threshold 300/s",
     });
   });
 

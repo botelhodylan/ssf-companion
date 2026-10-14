@@ -43,14 +43,15 @@ function renderMetric(snapshot: BuildManifest["calculationSnapshot"], key: keyof
   return definition ? formatPobMetric(value, definition) : "Not reported";
 }
 
-function formatMetricChange(activeValue: number, targetValue: number, unit?: "dps" | "percent"): string {
+function formatMetricChange(activeValue: number, targetValue: number, unit?: "dps" | "percent" | "per_second"): string {
   const difference = targetValue - activeValue;
   const formatted = new Intl.NumberFormat("en", {
-    maximumFractionDigits: unit === "dps" ? 1 : 0,
+    maximumFractionDigits: unit === "dps" || unit === "per_second" ? 1 : unit === "percent" ? 2 : 0,
     signDisplay: "exceptZero",
   }).format(difference);
   if (unit === "percent") return `${formatted} pp`;
-  return unit === "dps" ? `${formatted} DPS` : formatted;
+  if (unit === "dps") return `${formatted} DPS`;
+  return unit === "per_second" ? `${formatted}/s` : formatted;
 }
 
 function formatDamageValue(value: number): string {
@@ -175,7 +176,7 @@ export function PobCalculationPanel({ build, activeBuild }: PobCalculationPanelP
                 </th>
               </tr>
             </thead>
-            {(["Damage", "Defenses", "Resistances"] as const).map((group) => {
+            {(["Damage", "Defenses", "Recovery", "Resistances", "Execution"] as const).map((group) => {
               const groupMetrics = visibleMetrics.filter((definition) => definition.group === group);
               if (!groupMetrics.length) return null;
               return (

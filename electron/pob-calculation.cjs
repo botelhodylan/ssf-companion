@@ -13,8 +13,10 @@ const JSON_MARKER = "SSF_JSON:";
 const MAX_DAMAGE_ENTRIES = 32;
 const MAX_DAMAGE_ENTRY_TEXT_LENGTH = 160;
 const METRIC_KEYS = new Set([
-  "hitDps", "combinedDps", "damageOverTimeDps", "life", "energyShield", "mana", "effectiveHitPool",
+  "hitDps", "combinedDps", "damageOverTimeDps", "mainSkillHitChance", "mainSkillCritChance", "mainSkillActionRate",
+  "life", "energyShield", "mana", "effectiveHitPool",
   "physicalMaximumHit", "fireMaximumHit", "coldMaximumHit", "lightningMaximumHit", "chaosMaximumHit",
+  "netLifeRegen", "netEnergyShieldRegen", "netManaRegen", "lifeLeechRate", "energyShieldLeechRate", "manaLeechRate", "energyShieldRecharge",
   "armour", "evasion", "blockChance", "spellBlockChance", "spellSuppressionChance", "fireResistance", "fireResistanceTotal",
   "coldResistance", "lightningResistance", "chaosResistance",
 ]);
