@@ -124,7 +124,7 @@ describe("PoE 1 route knowledge packs", () => {
         ],
       }],
     });
-    expect(pack.sources).toHaveLength(7);
+    expect(pack.sources).toHaveLength(10);
     expect(pack.progressionPlans[0].readinessProfiles?.find((profile) => profile.id === "optional-level-17-rf-start")).toMatchObject({
       id: "optional-level-17-rf-start",
       activity: "campaign_transition",
@@ -171,6 +171,17 @@ describe("PoE 1 route knowledge packs", () => {
         { id: "chieftain-map-mod-review", type: "player_check", sourceIds: ["pohx-rf-faq"], mechanicsStatementId: "rf-map-mod-recovery-risks" },
       ],
     });
+    expect(pack.progressionPlans[0].readinessActions).toMatchObject([{
+      id: "t16-life-regen-boots-upgrade",
+      type: "farm_and_craft",
+      stage: "atlas",
+      sourceIds: ["pohx-rf-boots-craft", "pohx-rf-faq", "poewiki-essence-of-greed", "poe-atlas-essence-3-29"],
+      steps: expect.arrayContaining([
+        expect.stringContaining("Use an Essence of Greed"),
+        expect.stringContaining("skip that trade-dependent step in SSF"),
+      ]),
+      cautions: expect.arrayContaining([expect.stringContaining("does not provide roll odds")]),
+    }]);
     expect(pack.progressionPlans[0].readinessProfiles?.find((profile) => profile.id === "chieftain-beyond-block-farm")).toMatchObject({
       activity: "farm_strategy",
       claimType: "guide_requirements",
@@ -411,7 +422,7 @@ describe("PoE 1 route knowledge packs", () => {
     }))).toThrow(/mechanicsStatementId must reference a statement in this progression plan/);
   });
 
-  it("accepts readiness links only to declared farm, craft, checkpoint, and Atlas entries", () => {
+  it("accepts readiness links only to declared farm, craft, checkpoint, Atlas, and direct activity actions", () => {
     const profile = {
       id: "t16-readiness",
       title: "T16 readiness",
@@ -431,6 +442,7 @@ describe("PoE 1 route knowledge packs", () => {
           { type: "craft_plan", id: "mask-craft" },
           { type: "progression_checkpoint", progressionPlanId: "minion-plan", id: "level-90" },
           { type: "atlas_strategy", progressionPlanId: "minion-plan", id: "atlas-choice" },
+          { type: "readiness_action", progressionPlanId: "minion-plan", id: "life-regen-boots" },
         ],
       }],
     };
@@ -454,6 +466,19 @@ describe("PoE 1 route knowledge packs", () => {
           stopCondition: "Stop after reviewing the fixture.",
           sourceIds: ["wiki"],
         }],
+        readinessActions: [{
+          id: "life-regen-boots",
+          type: "farm_and_craft",
+          title: "Farm and craft a life boot",
+          stage: "atlas",
+          objective: "Review an SSF boot route.",
+          appliesWhen: "The selected ACTIVE profile is below the cited reference.",
+          farmFocus: ["Essence encounters"],
+          prerequisites: ["Find a suitable base."],
+          steps: ["Use the cited essence on the base."],
+          stopCondition: "Stop when the changed PoB is reviewed.",
+          sourceIds: ["wiki"],
+        }],
         readinessProfiles: [profile],
       }],
     };
@@ -461,6 +486,15 @@ describe("PoE 1 route knowledge packs", () => {
     const pack = parsePoe1RouteKnowledgePack(serialize(input));
     expect(pack.progressionPlans[0]?.readinessProfiles?.[0]?.checks[0]?.guidanceRole).toBe("build_requirement");
     expect(pack.progressionPlans[0]?.readinessProfiles?.[0]?.checks[0]?.routeReferences).toEqual(profile.checks[0]?.routeReferences);
+    expect(pack.progressionPlans[0]?.readinessActions?.[0]).toMatchObject({ id: "life-regen-boots", type: "farm_and_craft" });
+
+    const invalidActionType = structuredClone(input);
+    invalidActionType.progressionPlans[0]!.readinessActions![0]!.type = "unknown";
+    expect(() => parsePoe1RouteKnowledgePack(serialize(invalidActionType))).toThrow(/type must be farm, craft, farm_and_craft, or setup/);
+
+    const invalidActionSource = structuredClone(input);
+    invalidActionSource.progressionPlans[0]!.readinessActions![0]!.sourceIds = ["missing-source"];
+    expect(() => parsePoe1RouteKnowledgePack(serialize(invalidActionSource))).toThrow(/not declared in sources/);
 
     const invalidRoleInput = structuredClone(input);
     invalidRoleInput.progressionPlans[0]!.readinessProfiles![0]!.checks[0]!.guidanceRole = "unstated";
@@ -470,6 +504,22 @@ describe("PoE 1 route knowledge packs", () => {
     const invalidProfile = invalidInput.progressionPlans[0]!.readinessProfiles![0]!;
     invalidProfile.checks[0]!.routeReferences![0] = { type: "acquisition_route", id: "missing-route" };
     expect(() => parsePoe1RouteKnowledgePack(serialize(invalidInput))).toThrow(/references an acquisition route that is not declared/);
+
+    const missingActivityAction = structuredClone(input);
+    missingActivityAction.progressionPlans[0]!.readinessProfiles![0]!.checks[0]!.routeReferences![4] = {
+      type: "readiness_action",
+      progressionPlanId: "minion-plan",
+      id: "missing-action",
+    };
+    expect(() => parsePoe1RouteKnowledgePack(serialize(missingActivityAction))).toThrow(/references a readiness action that is not declared/);
+
+    const crossPlanActivityAction = structuredClone(input);
+    crossPlanActivityAction.progressionPlans[0]!.readinessProfiles![0]!.checks[0]!.routeReferences![4] = {
+      type: "readiness_action",
+      progressionPlanId: "another-plan",
+      id: "life-regen-boots",
+    };
+    expect(() => parsePoe1RouteKnowledgePack(serialize(crossPlanActivityAction))).toThrow(/must reference an action in its own progression plan/);
 
     const playerCheckInput = structuredClone(input);
     playerCheckInput.progressionPlans[0]!.readinessProfiles![0]!.checks[0]!.type = "player_check";

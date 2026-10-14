@@ -77,7 +77,7 @@ export function diagnoseProgressionRoute(
     if (step.status !== "ready" || !routePackEvidence(step)) return false;
     if (isNextGuideCheckpoint(step)) return true;
     if (step.kind === "skill_gem_acquisition" && step.skillGemAcquisition !== undefined) return true;
-    return (step.kind === "crafting_plan" || step.kind === "farming_atlas")
+    return (step.kind === "crafting_plan" || step.kind === "farming_atlas" || step.kind === "readiness_action")
       && step.knowledgePlan !== undefined;
   };
   const compareByGoalPriority = (left: ProgressionRouteStep, right: ProgressionRouteStep) =>
@@ -85,7 +85,11 @@ export function diagnoseProgressionRoute(
     || left.order - right.order
     || left.id.localeCompare(right.id);
 
-  const citedActions = route.steps.filter(isCitedAction);
+  // Direct readiness actions belong to a selected, source-backed activity
+  // check. Keep them out of generic route focus when no check is selected;
+  // the readiness panel still exposes the exact linked action.
+  const isDirectReadinessAction = (step: ProgressionRouteStep) => step.routeKnowledgeRef?.type === "readiness_action";
+  const citedActions = route.steps.filter((step) => !isDirectReadinessAction(step) && isCitedAction(step));
   const selectedActivityProfile = route.readinessProfiles.find((profile) => profile.id === selectedActivityProfileId);
   const isCitedActivityAction = (step: ProgressionRouteStep) =>
     isCitedAction(step)
@@ -382,7 +386,7 @@ export function diagnoseProgressionRoute(
     };
   }
 
-  const progressionSteps = route.steps.filter((step) => step.kind !== "loot_filter_priority");
+  const progressionSteps = route.steps.filter((step) => step.kind !== "loot_filter_priority" && !isDirectReadinessAction(step));
   if (!progressionSteps.length) {
     return {
       status: "empty",

@@ -19,6 +19,13 @@ const routeSteps = [
     status: "ready",
   },
   {
+    id: "activity-action-step",
+    title: "Review the cited activity action",
+    routeKnowledgeRef: { type: "readiness_action", progressionPlanId: "build-route", id: "life-regen-boots" },
+    kind: "readiness_action",
+    status: "ready",
+  },
+  {
     id: "unrelated-step",
     title: "Review another build route",
     routeKnowledgeRef: { type: "progression_checkpoint", progressionPlanId: "other-route", id: "red-maps" },
@@ -32,12 +39,21 @@ describe("readiness route links", () => {
     const check: Pick<Poe1ReadinessCheck, "routeReferences"> = {
       routeReferences: [
         { type: "progression_checkpoint", progressionPlanId: "build-route", id: "red-maps" },
+        { type: "readiness_action", progressionPlanId: "build-route", id: "life-regen-boots" },
         { type: "acquisition_route", id: "base-farm" },
         { type: "craft_plan", id: "not-materialized" },
       ],
     };
 
-    expect(relatedRouteStepsForCheck(check, routeSteps)).toEqual([routeSteps[1], routeSteps[0]]);
+    expect(relatedRouteStepsForCheck(check, routeSteps)).toEqual([routeSteps[1], routeSteps[2], routeSteps[0]]);
+  });
+
+  it("matches direct readiness actions only within their exact progression plan", () => {
+    const check: Pick<Poe1ReadinessCheck, "routeReferences"> = {
+      routeReferences: [{ type: "readiness_action", progressionPlanId: "other-route", id: "life-regen-boots" }],
+    };
+
+    expect(relatedRouteStepsForCheck(check, routeSteps)).toEqual([]);
   });
 
   it("keeps an unlinked gap distinct from its route links", () => {
