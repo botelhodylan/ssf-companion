@@ -35,7 +35,7 @@ function isNonActiveBuild(build: BuildManifest | undefined): build is NonActiveB
 function sameRouteReference(left: Poe1RouteKnowledgeReference, right: Poe1RouteKnowledgeReference): boolean {
   if (left.type !== right.type || left.id !== right.id) return false;
   if (left.type === "acquisition_route" || left.type === "craft_plan") return true;
-  return (right.type === "progression_checkpoint" || right.type === "atlas_strategy")
+  return (right.type === "progression_checkpoint" || right.type === "atlas_strategy" || right.type === "readiness_action")
     && left.progressionPlanId === right.progressionPlanId;
 }
 

@@ -28,6 +28,20 @@ const routePack = {
       steps: ["Review this synthetic checkpoint."],
       sourceIds: ["guide"],
     }],
+    readinessActions: [{
+      id: "direct-activity-correction",
+      type: "farm_and_craft",
+      title: "Synthetic direct activity correction",
+      stage: "early_mapping",
+      objective: "Review the cited direct activity action.",
+      appliesWhen: "Fixture only; not game advice.",
+      farmFocus: ["Synthetic farm focus."],
+      prerequisites: ["Confirm the fixture condition."],
+      steps: ["Use the fixture material on the selected base.", "Review the result."],
+      stopCondition: "Stop after reviewing the synthetic result.",
+      cautions: ["Synthetic route; not game advice."],
+      sourceIds: ["guide"],
+    }],
     readinessProfiles: [{
       id: "yellow-map-readiness",
       title: "Yellow-map readiness",
@@ -49,7 +63,10 @@ const routePack = {
           type: "player_check",
           label: "Confirm the manual setup",
           sourceIds: ["guide"],
-          routeReferences: [{ type: "progression_checkpoint", progressionPlanId: "witch-route", id: "level-80" }],
+          routeReferences: [
+            { type: "progression_checkpoint", progressionPlanId: "witch-route", id: "level-80" },
+            { type: "readiness_action", progressionPlanId: "witch-route", id: "direct-activity-correction" },
+          ],
         },
       ],
     }],
@@ -89,9 +106,16 @@ test("opens an exact linked progression step from a below activity check", async
   const manualCheck = readiness.locator(".route-readiness-check").filter({ hasText: "Confirm the manual setup" });
   await expect(manualCheck).toContainText("Check in game");
   await expect(manualCheck.getByRole("button", { name: checkpointButtonName })).toBeVisible();
+  const actionButtonName = "Open route step: Synthetic direct activity correction";
+  await expect(manualCheck.getByRole("button", { name: actionButtonName })).toBeVisible();
 
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await manualCheck.getByRole("button", { name: actionButtonName }).click();
+  const actionInspector = page.getByRole("complementary", { name: "Selected route step details" });
+  await expect(actionInspector).toContainText("Synthetic direct activity correction");
+  await expect(actionInspector).toContainText("Use the fixture material on the selected base.");
+  await expect(actionInspector).toContainText("Stop after reviewing the synthetic result.");
   await manualCheck.getByRole("button", { name: checkpointButtonName }).click();
   await expect(page.locator(".route-step-card.is-selected")).toContainText("Synthetic level 80 checkpoint");
   await expect(page.locator(".route-selection-announcement")).toHaveText("Linked route step opened from an activity check.");

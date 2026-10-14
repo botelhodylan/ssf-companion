@@ -1,7 +1,9 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { BuildManifest, BuildSkillGroup, ItemGoal } from "./types";
 import { parsePoe1RouteKnowledgePack } from "./poe1-route-pack";
 import { parsePoe1ModifierReferenceDataset } from "./poe1-modifier-reference";
+import { diagnoseProgressionRoute } from "./route-diagnosis";
 import {
   buildProgressionRoute,
   POE1_ROUTE_RULES_VERSION,
@@ -820,6 +822,139 @@ describe("buildProgressionRoute", () => {
       }),
     });
     expect(selectedCheckpoints[0]?.progressionCheckpoint?.steps).not.toContain("Use Standard path instructions only.");
+  });
+
+  it("materializes one direct RF correction route for linked gaps in the saved ACTIVE setup", () => {
+    const packSource = readFileSync(new URL("../../data/packs/pohx-rf-chief-3.29.json", import.meta.url), "utf8");
+    const routeKnowledgePack = parsePoe1RouteKnowledgePack(packSource);
+    const activeSnapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      treeDataVersion: "3.29.0",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: {
+        life: 6200,
+        lifeRegen: 800,
+        blockChance: 75,
+        blockChanceMax: 75,
+        spellBlockChance: 75,
+        spellBlockChanceMax: 75,
+      },
+    };
+    const activeBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-rf-chieftain",
+      name: "ACTIVE RF Chieftain",
+      className: "Marauder",
+      ascendancy: "Chieftain",
+      role: "ACTIVE",
+      calculationSnapshot: activeSnapshot,
+      skills: { mainSkillName: "Righteous Fire", gemRoleMethod: "name_suffix_heuristic", supportGemNames: [], groups: [] },
+      itemGoals: [],
+    };
+    const targetBuild: BuildManifest = {
+      ...activeBuild,
+      id: "target-rf-chieftain",
+      name: "RF Chieftain target",
+      role: "NEXT",
+    };
+    const planId = "pohx-rf-chief-campaign-transition";
+    const route = buildProgressionRoute({
+      build: targetBuild,
+      currentBuild: activeBuild,
+      progression: PROGRESSION,
+      routeKnowledgePack,
+      selectedProgressionPlanId: planId,
+    });
+    const profile = route.readinessProfiles.find((candidate) => candidate.id === "chieftain-t16-defense-reference");
+    const actions = route.steps.filter((step) => step.routeKnowledgeRef?.type === "readiness_action");
+    const diagnosis = diagnoseProgressionRoute(route, targetBuild.itemGoals, profile?.id);
+
+    expect(profile?.checks).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: "chieftain-life-reference", status: "below" }),
+      expect.objectContaining({ id: "chieftain-life-regen-reference", status: "below" }),
+    ]));
+    expect(actions).toHaveLength(1);
+    expect(actions[0]).toMatchObject({
+      kind: "readiness_action",
+      status: "ready",
+      title: "Farm Essence of Greed and improve RF boots",
+      action: expect.stringContaining("does not prove boots caused the gap"),
+      routeKnowledgeRef: { type: "readiness_action", progressionPlanId: planId, id: "t16-life-regen-boots-upgrade" },
+      knowledgePlan: {
+        packContentVersion: "3.29",
+        farmFocus: expect.arrayContaining(["Essence of Greed from map Essence encounters"]),
+        prerequisites: expect.arrayContaining([expect.stringContaining("boot base")]),
+        steps: expect.arrayContaining([expect.stringContaining("guarantee a maximum-Life modifier")]),
+      },
+    });
+    expect(diagnosis.rankedActivityGaps.find((gap) => gap.check.id === "chieftain-life-reference")).toMatchObject({
+      status: "actionable",
+      routeOptions: [expect.objectContaining({ id: actions[0]?.id })],
+    });
+    expect(diagnosis.focusStep?.routeKnowledgeRef).toEqual(actions[0]?.routeKnowledgeRef);
+  });
+
+  it("does not materialize a correction route for target-only or unassessed guide references", () => {
+    const routeKnowledgePack = parsePoe1RouteKnowledgePack(readFileSync(
+      new URL("../../data/packs/pohx-rf-chief-3.29.json", import.meta.url),
+      "utf8",
+    ));
+    const snapshot = {
+      schemaVersion: 1 as const,
+      engine: "Path of Building Community" as const,
+      engineVersion: "2.67.2",
+      calculatedAt: "2026-10-13T12:00:00.000Z",
+      scope: "imported_pob_configuration" as const,
+      metrics: { life: 7100, lifeRegen: 1100, blockChance: 75, blockChanceMax: 75, spellBlockChance: 75, spellBlockChanceMax: 75 },
+    };
+    const activeBuild: BuildManifest = {
+      ...BUILD,
+      id: "active-rf-chieftain-matching",
+      className: "Marauder",
+      ascendancy: "Chieftain",
+      role: "ACTIVE",
+      calculationSnapshot: snapshot,
+      skills: { mainSkillName: "Righteous Fire", gemRoleMethod: "name_suffix_heuristic", supportGemNames: [], groups: [] },
+      itemGoals: [],
+    };
+    const targetBuild: BuildManifest = {
+      ...activeBuild,
+      id: "target-rf-chieftain-below",
+      role: "NEXT",
+      calculationSnapshot: { ...snapshot, metrics: { ...snapshot.metrics, life: 6200, lifeRegen: 800 } },
+    };
+    const input = {
+      build: targetBuild,
+      currentBuild: activeBuild,
+      progression: PROGRESSION,
+      routeKnowledgePack,
+      selectedProgressionPlanId: "pohx-rf-chief-campaign-transition",
+    };
+    const targetOnlyRoute = buildProgressionRoute(input);
+    const targetOnlyProfile = targetOnlyRoute.readinessProfiles.find((candidate) => candidate.id === "chieftain-t16-defense-reference");
+
+    expect(targetOnlyProfile?.checks).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: "chieftain-life-reference",
+        status: "matches",
+        targetComparison: expect.objectContaining({ status: "below" }),
+      }),
+    ]));
+    expect(targetOnlyRoute.steps.some((step) => step.routeKnowledgeRef?.type === "readiness_action")).toBe(false);
+
+    const unassessedRoute = buildProgressionRoute({ ...input, currentBuild: { ...activeBuild, calculationSnapshot: undefined } });
+    const unassessedProfile = unassessedRoute.readinessProfiles.find((candidate) => candidate.id === "chieftain-t16-defense-reference");
+    expect(unassessedProfile?.checks).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        id: "chieftain-life-reference",
+        status: "not_assessed",
+        targetComparison: expect.objectContaining({ status: "below" }),
+      }),
+    ]));
+    expect(unassessedRoute.steps.some((step) => step.routeKnowledgeRef?.type === "readiness_action")).toBe(false);
   });
 
   it("attaches the cited mechanic playbook to its exact farm route and explains the mechanic loop", () => {

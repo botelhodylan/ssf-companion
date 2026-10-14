@@ -87,7 +87,7 @@ test("loads the bundled, source-linked Pohx RF campaign route for a matching bui
   const loadRoute = packRegion.getByRole("button", { name: "Load Pohx Righteous Fire 3.29 guide data" });
   await expect(loadRoute).toBeEnabled();
   await loadRoute.click();
-  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 3 activity profiles · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 7 sources");
+  await expect(packRegion.getByRole("status")).toContainText("PoE 3.29 · 1 progression path · 8 checkpoints · 3 activity profiles · 11 coverage claims · 2 Atlas strategies · 5 acquisition routes · 0 craft plans · 0 mechanic playbooks · 10 sources");
 
   const activityTarget = page.getByLabel("Build this route toward");
   await activityTarget.selectOption("optional-level-17-rf-start");

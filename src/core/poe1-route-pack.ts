@@ -147,10 +147,30 @@ export interface Poe1ProgressionPlan {
   readonly coverage: readonly Poe1ProgressionCoverageClaim[];
   /** Build-specific, stage-scoped Atlas/farming strategy; distinct from a level checkpoint. */
   readonly atlasStrategies: readonly Poe1AtlasStrategyPlan[];
+  /** Source-backed farm, craft, or setup actions directly linked to activity checks. */
+  readonly readinessActions?: readonly Poe1ReadinessActionPlan[];
   /** Activity-specific source claims and the facts that can be compared with an ACTIVE build snapshot. */
   readonly readinessProfiles?: readonly Poe1ReadinessProfile[];
   /** A source-authored explanation of how this exact guide build deals damage, survives, and is played. */
   readonly mechanicsProfile?: Poe1BuildMechanicsProfile;
+}
+
+export type Poe1ReadinessActionType = "farm" | "craft" | "farm_and_craft" | "setup";
+
+/** An exact guide action that can be materialized without a named target-item goal. */
+export interface Poe1ReadinessActionPlan {
+  readonly id: string;
+  readonly type: Poe1ReadinessActionType;
+  readonly title: string;
+  readonly stage: ProgressionStage;
+  readonly objective: string;
+  readonly appliesWhen: string;
+  readonly farmFocus?: readonly string[];
+  readonly prerequisites: readonly string[];
+  readonly steps: readonly string[];
+  readonly stopCondition: string;
+  readonly cautions?: readonly string[];
+  readonly sourceIds: readonly string[];
 }
 
 export interface Poe1BuildMechanicsProfile {
@@ -200,7 +220,8 @@ export type Poe1ReadinessRouteReference =
   | { readonly type: "acquisition_route"; readonly id: string }
   | { readonly type: "craft_plan"; readonly id: string }
   | { readonly type: "progression_checkpoint"; readonly progressionPlanId: string; readonly id: string }
-  | { readonly type: "atlas_strategy"; readonly progressionPlanId: string; readonly id: string };
+  | { readonly type: "atlas_strategy"; readonly progressionPlanId: string; readonly id: string }
+  | { readonly type: "readiness_action"; readonly progressionPlanId: string; readonly id: string };
 
 /** Stable identity for a route step materialized from a local knowledge pack. */
 export type Poe1RouteKnowledgeReference = Poe1ReadinessRouteReference;
@@ -703,6 +724,7 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
     });
     const coverage = parseProgressionCoverage(input.coverage, knownSources, `progressionPlans[${index}].coverage`);
     const atlasStrategies = parseAtlasStrategyPlans(input.atlasStrategies, knownSources, `progressionPlans[${index}].atlasStrategies`);
+    const readinessActions = parseReadinessActions(input.readinessActions, knownSources, `progressionPlans[${index}].readinessActions`);
     const mechanicsProfile = parseBuildMechanicsProfile(input.mechanicsProfile, knownSources, `progressionPlans[${index}].mechanicsProfile`);
     const mechanicsStatementsById = new Map([
       ...(mechanicsProfile?.offense ?? []),
@@ -715,8 +737,8 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
       mechanicsStatementsById,
       `progressionPlans[${index}].readinessProfiles`,
     );
-    if (!checkpoints.length && !coverage.length && !atlasStrategies.length && !readinessProfiles.length && !mechanicsProfile) {
-      throw new Error(`progressionPlans[${index}] needs at least one checkpoint, coverage claim, Atlas strategy, readiness profile, or mechanics profile.`);
+    if (!checkpoints.length && !coverage.length && !atlasStrategies.length && !readinessActions.length && !readinessProfiles.length && !mechanicsProfile) {
+      throw new Error(`progressionPlans[${index}] needs at least one checkpoint, coverage claim, Atlas strategy, readiness action, readiness profile, or mechanics profile.`);
     }
     return {
       id,
@@ -725,8 +747,48 @@ function parseProgressionPlans(value: unknown, knownSources: ReadonlySet<string>
       checkpoints,
       coverage,
       atlasStrategies,
+      ...(input.readinessActions === undefined ? {} : { readinessActions }),
       ...(input.readinessProfiles === undefined ? {} : { readinessProfiles }),
       ...(mechanicsProfile ? { mechanicsProfile } : {}),
+    };
+  });
+}
+
+function parseReadinessActions(
+  value: unknown,
+  knownSources: ReadonlySet<string>,
+  label: string,
+): readonly Poe1ReadinessActionPlan[] {
+  if (value === undefined) return [];
+  if (!Array.isArray(value) || value.length > MAX_RECORDS) throw new Error(`${label} must be a list with at most ${MAX_RECORDS} entries.`);
+  const ids = new Set<string>();
+  return value.map((rawAction, index) => {
+    const action = record(rawAction, `${label}[${index}]`);
+    const id = boundedText(action.id, `${label}[${index}].id`, 80);
+    if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(id) || ids.has(id)) throw new Error(`${label}[${index}].id is invalid or duplicated.`);
+    ids.add(id);
+    const type = action.type;
+    if (type !== "farm" && type !== "craft" && type !== "farm_and_craft" && type !== "setup") {
+      throw new Error(`${label}[${index}].type must be farm, craft, farm_and_craft, or setup.`);
+    }
+    const prerequisites = textList(action.prerequisites, `${label}[${index}].prerequisites`, MAX_STEPS);
+    const steps = textList(action.steps, `${label}[${index}].steps`, MAX_STEPS);
+    if (!steps.length) throw new Error(`${label}[${index}].steps must contain at least one action.`);
+    const farmFocus = action.farmFocus === undefined ? undefined : textList(action.farmFocus, `${label}[${index}].farmFocus`, 20);
+    const cautions = action.cautions === undefined ? undefined : textList(action.cautions, `${label}[${index}].cautions`, 20);
+    return {
+      id,
+      type,
+      title: boundedText(action.title, `${label}[${index}].title`, 200),
+      stage: stage(action.stage, `${label}[${index}].stage`),
+      objective: boundedText(action.objective, `${label}[${index}].objective`, 1_000),
+      appliesWhen: boundedText(action.appliesWhen, `${label}[${index}].appliesWhen`, 1_000),
+      ...(farmFocus?.length ? { farmFocus } : {}),
+      prerequisites,
+      steps,
+      stopCondition: boundedText(action.stopCondition, `${label}[${index}].stopCondition`, 1_000),
+      ...(cautions?.length ? { cautions } : {}),
+      sourceIds: sourceIds(action.sourceIds, `${label}[${index}].sourceIds`, knownSources),
     };
   });
 }
@@ -959,7 +1021,7 @@ function parseReadinessRouteReferences(value: unknown, label: string): readonly 
     let parsed: Poe1ReadinessRouteReference;
     if (type === "acquisition_route" || type === "craft_plan") {
       parsed = { type, id };
-    } else if (type === "progression_checkpoint" || type === "atlas_strategy") {
+    } else if (type === "progression_checkpoint" || type === "atlas_strategy" || type === "readiness_action") {
       const progressionPlanId = boundedText(reference.progressionPlanId, `${label}[${index}].progressionPlanId`, 80);
       if (!/^[a-z0-9][a-z0-9._-]{0,79}$/i.test(progressionPlanId)) {
         throw new Error(`${label}[${index}].progressionPlanId is invalid.`);
@@ -1009,6 +1071,15 @@ function validateReadinessRouteReferences(
             const targetPlan = progressionPlansById.get(reference.progressionPlanId);
             if (!targetPlan?.atlasStrategies.some((strategy) => strategy.id === reference.id)) {
               throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} references an Atlas strategy that is not declared.`);
+            }
+          }
+          if (reference.type === "readiness_action") {
+            if (reference.progressionPlanId !== plan.id) {
+              throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} must reference an action in its own progression plan.`);
+            }
+            const targetPlan = progressionPlansById.get(reference.progressionPlanId);
+            if (!targetPlan?.readinessActions?.some((action) => action.id === reference.id)) {
+              throw new Error(`readiness check ${plan.id}/${profile.id}/${check.id} references a readiness action that is not declared.`);
             }
           }
         }

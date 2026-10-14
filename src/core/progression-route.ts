@@ -6,7 +6,7 @@ import { resolvePoe1ItemModifiers, type Poe1ModifierLineResolution, type Poe1Mod
 import type { BuildGemFact, BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.19.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.20.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -26,6 +26,7 @@ export type ProgressionRouteStepKind =
   | "skill_transition"
   | "skill_gem_acquisition"
   | "progression_checkpoint"
+  | "readiness_action"
   | "crafting_plan"
   | "farming_atlas"
   | "passive_tree"
@@ -385,6 +386,11 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
   };
 
   const matchedProgressionPlans = progressionPlansForBuildPair(build, currentBuild, routeKnowledgePack, selectedProgressionPlanId);
+  const readinessProfiles = evaluateReadinessProfiles(
+    matchedProgressionPlans.flatMap((plan) => plan.readinessProfiles ?? []),
+    currentBuild,
+    build,
+  );
   const progressionCheckpointSteps = buildProgressionCheckpointSteps({
     build,
     progression,
@@ -400,6 +406,16 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     build,
     progression,
     plans: matchedProgressionPlans,
+    dataVersion,
+    routeEvidence,
+    progressionEvidence,
+    buildEvidence,
+    packEvidence,
+  });
+  const readinessActionSteps = buildReadinessActionSteps({
+    build,
+    plans: matchedProgressionPlans,
+    assessments: readinessProfiles,
     dataVersion,
     routeEvidence,
     progressionEvidence,
@@ -818,6 +834,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     ...craftingSteps,
     ...acquisitionSteps,
     ...atlasStrategySteps,
+    ...readinessActionSteps,
     ...(farmingStep ? [farmingStep] : []),
     ...passiveSteps,
     ...filterSteps,
@@ -837,11 +854,7 @@ export function buildProgressionRoute(input: ProgressionRouteInput): Progression
     currentStage: progression.stage,
     targetStage: build.progressionStage,
     dataVersion,
-    readinessProfiles: evaluateReadinessProfiles(
-      matchedProgressionPlans.flatMap((plan) => plan.readinessProfiles ?? []),
-      currentBuild,
-      build,
-    ),
+    readinessProfiles,
     mechanicsProfiles: matchedProgressionPlans.flatMap((plan) => plan.mechanicsProfile ? [plan.mechanicsProfile] : []),
     steps,
   };
@@ -1715,6 +1728,78 @@ function buildAtlasStrategySteps(input: {
         routeKnowledgeRef: { type: "atlas_strategy" as const, progressionPlanId: plan.id, id: strategy.id },
       };
     }));
+}
+
+function buildReadinessActionSteps(input: {
+  readonly build: BuildManifest;
+  readonly plans: ReturnType<typeof progressionPlansForBuild>;
+  readonly assessments: readonly ReadinessProfileAssessment[];
+  readonly dataVersion: ProgressionRouteDataVersion;
+  readonly routeEvidence: RouteEvidence;
+  readonly progressionEvidence: RouteEvidence;
+  readonly buildEvidence: (detail: string, goal?: ItemGoal) => RouteEvidence;
+  readonly packEvidence: (sourceIds: readonly string[], entryId: string) => RouteEvidence[];
+}): Omit<ProgressionRouteStep, "order">[] {
+  const { build, plans, assessments, dataVersion, routeEvidence, progressionEvidence, buildEvidence, packEvidence } = input;
+  const emitted = new Set<string>();
+  const steps: Omit<ProgressionRouteStep, "order">[] = [];
+  let assessmentIndex = 0;
+
+  for (const plan of plans) {
+    for (const profile of plan.readinessProfiles ?? []) {
+      const assessedProfile = assessments[assessmentIndex++];
+      if (!assessedProfile || assessedProfile.id !== profile.id) continue;
+      for (const check of profile.checks) {
+        const assessment = assessedProfile.checks.find((candidate) => candidate.id === check.id);
+        if (!assessment || (assessment.status !== "below" && assessment.status !== "player_check")) continue;
+        for (const reference of check.routeReferences ?? []) {
+          if (reference.type !== "readiness_action" || reference.progressionPlanId !== plan.id) continue;
+          const action = plan.readinessActions?.find((candidate) => candidate.id === reference.id);
+          if (!action) continue;
+          const identity = `${plan.id}/${action.id}`;
+          if (emitted.has(identity)) continue;
+          emitted.add(identity);
+
+          const kind = action.type === "farm"
+            ? "farming_atlas" as const
+            : action.type === "craft"
+              ? "crafting_plan" as const
+              : "readiness_action" as const;
+          const knowledgePlan: Poe1RouteKnowledgePlan = {
+            heading: action.title,
+            stage: action.stage,
+            appliesWhen: action.appliesWhen,
+            ...(action.farmFocus?.length ? { farmFocus: action.farmFocus } : {}),
+            prerequisites: action.prerequisites,
+            steps: action.steps,
+            stopCondition: action.stopCondition,
+            ...(action.cautions?.length ? { cautions: action.cautions } : {}),
+            packContentVersion: dataVersion.curatedData.slice(dataVersion.curatedData.lastIndexOf("@") + 1),
+          };
+          steps.push({
+            id: `readiness-action:${build.id}:${plan.id}:${action.id}`,
+            kind,
+            status: "ready",
+            title: action.title,
+            action: action.objective,
+            confidence: "low",
+            dataVersion,
+            evidence: [
+              routeEvidence,
+              buildEvidence(`This source action is attached to the exact matched ${plan.name} guide plan for check “${check.label}”.`),
+              progressionEvidence,
+              ...packEvidence(action.sourceIds, `${plan.id}/${action.id}`),
+            ],
+            requiredData: [],
+            target: action.title,
+            knowledgePlan,
+            routeKnowledgeRef: { type: "readiness_action", progressionPlanId: plan.id, id: action.id },
+          });
+        }
+      }
+    }
+  }
+  return steps;
 }
 
 function buildPassiveTreeSteps(input: {

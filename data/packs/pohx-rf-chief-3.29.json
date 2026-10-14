@@ -46,6 +46,24 @@
       "title": "Pohx Elder RF helmet craft and variant limitations",
       "url": "https://pohx.net/crafts/elder-rf-helmet/",
       "checkedOn": "2026-10-12"
+    },
+    {
+      "id": "pohx-rf-boots-craft",
+      "title": "Pohx RF boots crafting guide",
+      "url": "https://pohx.net/crafts/boots/",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "poewiki-essence-of-greed",
+      "title": "PoE Wiki: Essence of Greed",
+      "url": "https://www.poewiki.net/wiki/Essence_of_Greed",
+      "checkedOn": "2026-10-13"
+    },
+    {
+      "id": "poe-atlas-essence-3-29",
+      "title": "PoE Atlas: 3.29 Essence Atlas tree reference",
+      "url": "https://poe-atlas.com/endgame-essence-map-farming/",
+      "checkedOn": "2026-10-13"
     }
   ],
   "acquisitionRoutes": [
@@ -121,6 +139,45 @@
         "ascendancy": "Chieftain",
         "mainSkillName": "Righteous Fire"
       },
+      "readinessActions": [
+        {
+          "id": "t16-life-regen-boots-upgrade",
+          "type": "farm_and_craft",
+          "title": "Farm Essence of Greed and improve RF boots",
+          "stage": "atlas",
+          "objective": "Review this self-found boot route as one possible response to the selected RF guide's Life or Life Regeneration reference. It does not prove boots caused the gap or predict a PoB result.",
+          "appliesWhen": "The saved ACTIVE Pohx RF Chieftain PoB is below either selected T16 reference and a boot change fits the current setup.",
+          "farmFocus": [
+            "Essence of Greed from map Essence encounters",
+            "A self-found non-unique armour boot base",
+            "Eater of Worlds Eldritch Ichors, if already available"
+          ],
+          "prerequisites": [
+            "Choose an armour boot base from the SSF league stash that you are willing to reroll.",
+            "Check the current PoB and bench options first; preserve any movement speed, resistance, attributes, or other suffixes the setup needs.",
+            "For the optional Eater implicit step, confirm the boots are eligible and that you have the Eldritch Ichors in your own stash."
+          ],
+          "steps": [
+            "If you need Essence of Greed, collect it from Essence monsters while running maps that fit the RF setup's current map-mod limits. The linked 3.29 Essence Atlas tree is an optional community reference; review its point cost in game before changing the Atlas. Its listed scarabs are not assumed in this SSF route.",
+            "Use an Essence of Greed on the self-found non-unique armour boots to guarantee a maximum-Life modifier. The essence rerolls other modifiers; the result is not a copy of the guide example item.",
+            "Pohx's boot guide prioritizes high Life, increased Life Regeneration, and 20%+ movement speed. Its example craft starts from a purchased fractured base; skip that trade-dependent step in SSF and keep the same priorities when reviewing your own dropped base.",
+            "If an appropriate affix is open, use the crafting bench for Life, Resistance, or Movement Speed according to the rest of the saved setup. Confirm the exact craft and slot are available before spending currency.",
+            "If you have Eater of Worlds Eldritch Ichors, roll the boot implicit toward increased Life Regeneration Rate or regeneration per Endurance Charge, as described by Pohx. Treat the guide's suggested stockpile as preparation advice, not an attempt count or success chance.",
+            "Import or recalculate the changed setup in Path of Building and compare its Life and Life Regeneration values with the same configuration. Continue to review map modifiers and other defense layers separately."
+          ],
+          "stopCondition": "Stop when the boot change fits the selected setup and its saved PoB results have been reviewed, or pause when the remaining materials are needed for a higher-priority goal. Reassess the selected activity profile after changing the gear.",
+          "cautions": [
+            "The 7,000 Life and 1,000 Life Regeneration values are Pohx guide references, not required thresholds for every RF Chieftain or a T16 comfort verdict.",
+            "Essence outcomes other than the guaranteed Life modifier are random; the source does not provide roll odds or an expected number of maps for this SSF route."
+          ],
+          "sourceIds": [
+            "pohx-rf-boots-craft",
+            "pohx-rf-faq",
+            "poewiki-essence-of-greed",
+            "poe-atlas-essence-3-29"
+          ]
+        }
+      ],
       "checkpoints": [
         {
           "id": "melee-leveling",
@@ -295,7 +352,8 @@
               "label": "7,000+ Life guide reference",
               "rationale": "Pohx lists 7k+ Life in the Chieftain defensive profile. This is one source reference, not a standalone T16 readiness threshold.",
               "guidanceRole": "reference",
-              "sourceIds": ["pohx-rf-faq"]
+              "sourceIds": ["pohx-rf-faq"],
+              "routeReferences": [{ "type": "readiness_action", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "t16-life-regen-boots-upgrade" }]
             },
             {
               "id": "chieftain-life-regen-reference",
@@ -305,7 +363,8 @@
               "label": "1,000+ Life Regeneration guide reference",
               "rationale": "Pohx lists 1k+ Life Regeneration for this Chieftain setup. This compares PoB's LifeRegen output, which remains distinct from NetLifeRegen; it does not establish in-game or encounter-specific sustain.",
               "guidanceRole": "reference",
-              "sourceIds": ["pohx-rf-faq"]
+              "sourceIds": ["pohx-rf-faq"],
+              "routeReferences": [{ "type": "readiness_action", "progressionPlanId": "pohx-rf-chief-campaign-transition", "id": "t16-life-regen-boots-upgrade" }]
             },
             {
               "id": "chieftain-attack-block-cap",

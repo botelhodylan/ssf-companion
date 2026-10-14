@@ -110,6 +110,23 @@ const goal = (id: string, priority: ItemGoal["priority"]): ItemGoal => ({
 });
 
 describe("build-aware route diagnosis", () => {
+  it("keeps a direct activity correction out of generic route focus without a selected activity", () => {
+    const directAction = makeStep({
+      id: "direct-activity-action",
+      kind: "crafting_plan",
+      title: "Review the cited activity route",
+      action: "Review the source-backed correction route.",
+      knowledgePlan: { heading: "Activity correction", stage: "atlas", steps: ["Review the sourced action."] },
+      routeKnowledgeRef: { type: "readiness_action", progressionPlanId: "rf-plan", id: "life-boots" },
+      evidence: [{ source: "route_knowledge_pack", version: "guide@3.29", title: "Guide", detail: "Activity correction." }],
+    });
+
+    expect(diagnoseProgressionRoute(makeRoute([directAction]))).toMatchObject({
+      status: "empty",
+      reason: expect.stringContaining("No progression route steps are available"),
+    });
+  });
+
   it("focuses a selected activity's exact cited action when its guide check is below", () => {
     const unrelatedAction = citedStep({ id: "general-action", order: 1 });
     const linkedAction = citedStep({
