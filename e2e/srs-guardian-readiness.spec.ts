@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 const srsGuardianBuild = `<?xml version="1.0"?>
 <PathOfBuilding>
-  <Build name="SRS Guardian readiness fixture" className="Templar" ascendClassName="Guardian" level="90" mainSkillIndex="1"/>
+  <Build name="SRS Guardian readiness fixture" className="Templar" ascendClassName="Guardian" level="1" mainSkillIndex="1"/>
   <Skills activeSkillSet="1"><SkillSet id="1" title="Main"><Skill label="SRS" slot="Body Armour" enabled="true" mainActiveSkill="1">
     <Gem nameSpec="Summon Raging Spirit" level="20" quality="20" enabled="true"/>
     <Gem nameSpec="Minion Damage Support" level="20" quality="20" enabled="true"/>
@@ -68,6 +68,10 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
   await guideData.getByRole("button", { name: "Load Thy SRS Guardian 3.29 guide data" }).click();
   await expect(guideData.getByRole("status")).toContainText("4 activity profiles");
+  await page.getByRole("spinbutton", { name: "Current level" }).fill("1");
+  const levelFourCheckpoint = page.locator(".route-step-card").filter({ hasText: "After Mud Flats and Hailrake" });
+  await expect(levelFourCheckpoint).toContainText("Next checkpoint");
+  await expect(levelFourCheckpoint).toContainText("NEXT CHECKPOINT · level 4");
   const guideButtonRects = await guideData.locator(".route-tree-data-controls > .button").evaluateAll((elements) =>
     elements.map((element) => {
       const { left, right, top, bottom } = element.getBoundingClientRect();
@@ -103,6 +107,12 @@ test("compares a reviewed guide's activity checks with the ACTIVE PoB snapshot",
   await expect(sixLinkCheck.locator(".route-readiness-mechanics")).toContainText("Several scaling layers multiply together");
   await expect(sixLinkCheck.locator(".route-readiness-mechanics")).toContainText("support-gem multipliers");
   await expect(sixLinkCheck.locator(".route-readiness-mechanics").getByRole("button", { name: /Thy's SRS Guardian SSF League Starter/ })).toHaveCount(1);
+  const fiveLinkCheck = panel.locator(".route-readiness-check").filter({ hasText: "Five-link main skill" });
+  await expect(fiveLinkCheck.locator(".route-readiness-mechanics")).toContainText("Why this matters to this build");
+  await expect(fiveLinkCheck.locator(".route-readiness-mechanics")).toContainText("support-gem multipliers");
+  const level90Check = panel.locator(".route-readiness-check").filter({ hasText: "Level 90 build snapshot" });
+  const level90RouteButton = level90Check.getByRole("button", { name: "View route details: Level 90: Five-link · 2-Voidstone guide checkpoint" });
+  await expect(level90RouteButton).toBeVisible();
   await expect(panel).toContainText("Matches guide check");
   await expect(panel).toContainText("Below guide check");
   await expect(panel).toContainText("No source-backed route step is linked to this gap in the loaded pack yet.");

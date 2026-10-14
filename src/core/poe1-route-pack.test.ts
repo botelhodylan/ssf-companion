@@ -638,6 +638,34 @@ describe("PoE 1 route knowledge packs", () => {
     expect(profile?.summary).toContain("not inferred from the imported ACTIVE character");
   });
 
+  it("records the SRS guide's sparse level variants and connects its level-90 gate to the route", () => {
+    const source = readFileSync(new URL("../../data/packs/thy-srs-guardian-3.29.json", import.meta.url), "utf8");
+    const pack = parsePoe1RouteKnowledgePack(source);
+    const plan = pack.progressionPlans[0];
+    const level90 = plan?.checkpoints.find((checkpoint) => checkpoint.level === 90);
+    const coverage = plan?.coverage.find((claim) => claim.id === "leveling-variants-4-99");
+    const twoStoneProfile = plan?.readinessProfiles?.find((profile) => profile.id === "two-voidstone-checkpoint");
+
+    expect(plan?.checkpoints.map((checkpoint) => checkpoint.level)).toEqual([
+      4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, 99,
+    ]);
+    expect(level90?.id).toBe("level-90-two-voidstones");
+    expect(coverage).toMatchObject({
+      domain: "leveling",
+      scope: { fromLevel: 4, toLevel: 99 },
+      support: "source_reference",
+    });
+    expect(coverage?.summary).toContain("not a continuous in-app leveling route");
+    expect(coverage?.summary).toContain("levels 1–3 and 100");
+    expect(twoStoneProfile?.checks.find((check) => check.id === "level-90")?.routeReferences).toContainEqual({
+      type: "progression_checkpoint",
+      progressionPlanId: "thy-srs-guardian-3.29",
+      id: "level-90-two-voidstones",
+    });
+    expect(twoStoneProfile?.checks.find((check) => check.id === "five-link-main-skill")?.mechanicsStatement)
+      .toMatchObject({ id: "layered-minion-scaling", sourceIds: ["thy-srs-guardian"] });
+  });
+
   it.each([
     ["unknown source", { id: "orphan", label: "Orphaned string", surface: "in_game_search", content: "text", sourceIds: ["missing"] }],
     ["unsupported surface", { id: "bad-surface", label: "Unsupported string", surface: "shell_command", content: "text", sourceIds: ["wiki"] }],

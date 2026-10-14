@@ -46,6 +46,13 @@ The first broad milestone is therefore reliable import plus an explainable, sour
 - **Current evidence:** Parser tests reject missing, malformed, and cross-plan references. The bundled SRS six-link check and RF sustain/map-mod checks use explicit same-plan relationships. The link provides source-authored context only; there is no player-study evidence yet that it improves comprehension.
 - **Constraints:** Do not infer relationships from matching words or metrics. Missing/unsupported values stay `Not assessed`; player checks remain player checks. Preserve the local-only data boundary and do not introduce an aggregate readiness score.
 
+### Current implementation slice — SRS guide level snapshots
+
+- **Context:** The SRS Guardian profile had only its level-90/five-link/2-Voidstone creator checkpoint even though the guide names earlier and later PoB variants.
+- **Change:** Surface all guide-labeled level variants from 4 to 99 as ordered, source-linked checkpoint references. Link the level-90 activity check to its exact checkpoint and place the guide's support-scaling explanation under the five-link check.
+- **Evidence and limits:** The source lists snapshots at levels 4, 10, 14, 18, 22, 26, 30, 33, 40, 46, 50, 55, 60, 65, 70, 75, 80, 86, 88, 90, 95, and 99. This is sparse external coverage, not a continuous leveling route: levels 1–3, 100, and the intervals between variants remain unreconstructed. Quest, Ascendancy, gear, and live spectre state are not verified by PoB import.
+- **Validation:** Pack tests assert exact ordered levels, source-reference coverage, and same-plan links; the desktop workflow verifies the next level from a player-entered level 1 and the inline explanation under the check. No player study has validated guide comprehension.
+
 ### Current research plan — validate the explanation-to-route chain
 
 - **Research question:** Can SSF players distinguish a guide claim from a PoB observation, explain why one check applies to the selected build, and find the cited action that addresses a below check?
