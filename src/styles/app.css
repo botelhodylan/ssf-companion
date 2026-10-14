@@ -931,6 +931,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .route-diagnosis-ranked-heading { display: grid; gap: 3px; }
 .route-diagnosis-ranked-heading h3 { margin: 0; color: var(--text); font-size: var(--type-body); font-weight: 700; line-height: 1.35; }
 .route-diagnosis-ranked-heading p { max-width: 78ch; margin: 0; color: var(--muted); font-size: var(--type-supporting); line-height: 1.45; }
+.route-diagnosis-order-details { color: var(--muted); font-size: var(--type-supporting); }
+.route-diagnosis-order-details > summary { width: fit-content; min-height: 32px; padding: 4px 0; color: var(--info); font-weight: 650; line-height: 1.4; cursor: pointer; }
+.route-diagnosis-order-details > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.route-diagnosis-order-details > p { margin-top: 2px; }
 .route-diagnosis-gap-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }
 .route-diagnosis-gap { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px 16px; padding: 9px 0 9px 3px; border-top: 1px solid var(--border); }
 .route-diagnosis-gap-copy { display: grid; gap: 4px; min-width: 0; }

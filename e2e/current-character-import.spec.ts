@@ -172,7 +172,7 @@ test("imports a PoB into a league character and opens its progression route", as
 
   await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
   const diagnosis = page.locator(".route-diagnosis-summary");
-  await expect(diagnosis).toContainText("The gap lists below are ordered separately from this route focus.");
+  await expect(diagnosis).toContainText("This is the route action. The gap lists below use separate rankings.");
   const ringDiagnosisGap = diagnosis.locator(".route-diagnosis-gap").filter({ hasText: "Two-Stone Ring" }).first();
   const targetItemDifference = ringDiagnosisGap.locator(".route-diagnosis-item-difference-inline");
   await expect(targetItemDifference).toContainText("Saved PoB item difference");

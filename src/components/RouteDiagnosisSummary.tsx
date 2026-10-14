@@ -291,7 +291,7 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
         <h2 id="route-diagnosis-heading">{HEADING_BY_STATUS[diagnosis.status]}</h2>
         {(diagnosis.rankedGaps.length > 0 || diagnosis.rankedActivityGaps.length > 0) && (
           <p className="route-diagnosis-focus-context">
-            The gap lists below are ordered separately from this route focus.
+            This is the route action. The gap lists below use separate rankings.
           </p>
         )}
         {diagnosis.focusStep && <strong className="route-diagnosis-step-title">{diagnosis.focusStep.title}</strong>}
@@ -336,7 +336,11 @@ export function RouteDiagnosisSummary({ diagnosis, onOpenStep }: RouteDiagnosisS
         <div className="route-diagnosis-ranked" aria-labelledby="route-diagnosis-activity-heading">
           <div className="route-diagnosis-ranked-heading">
             <h3 id="route-diagnosis-activity-heading">Ranked activity gaps</h3>
-            <p>Guide-role order: target gate → build requirement → comfort support → reference. Within each role, ready routes precede routes needing input or lacking a cited action; guide order breaks ties. Unclassified checks follow by route availability. Target PoB data does not affect this list or measure build impact.</p>
+            <p>Only guide checks confirmed below the saved ACTIVE build appear here. Guide role and cited-route availability shape the order; target-build results do not change it, and it is not a build-impact score.</p>
+            <details className="route-diagnosis-order-details">
+              <summary>How guide checks are ordered</summary>
+              <p>Roles appear in this order: target gate, build requirement, comfort support, then reference. Within each role, ready routes precede routes needing input or lacking a cited action; guide order breaks ties. Unclassified checks follow by route availability, then guide order.</p>
+            </details>
           </div>
           <ol className="route-diagnosis-gap-list">
             {visibleActivityGaps.map((gap, index) => (
