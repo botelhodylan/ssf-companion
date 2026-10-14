@@ -1201,6 +1201,14 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .equipment-modifier-diff-value-changes dd { margin: 4px 0 0; color: var(--text); font-size: var(--type-supporting); line-height: 1.5; overflow-wrap: anywhere; }
 .modifier-reference-resolution { display: grid; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border); }
 .modifier-reference-resolution > strong { color: var(--text); font-size: var(--type-label); }
+.exalted-target-estimate { display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid var(--border); }
+.exalted-target-estimate > strong { color: var(--text); font-size: var(--type-label); }
+.exalted-target-estimate > p { margin: 0; color: var(--text); font-size: var(--type-supporting); line-height: 1.5; overflow-wrap: anywhere; }
+.exalted-target-estimate > small { color: var(--muted); font-size: var(--type-label); line-height: 1.45; overflow-wrap: anywhere; }
+.exalted-target-estimate-value { color: var(--gold); font-size: 1.1em; font-variant-numeric: tabular-nums; }
+.exalted-estimate-sources { display: grid; gap: 3px; margin: 2px 0 0; padding: 0; list-style: none; }
+.exalted-estimate-sources > li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 1px 10px; color: var(--text); font-size: var(--type-supporting); }
+.exalted-estimate-sources small { color: var(--muted); font-size: var(--type-label); }
 .modifier-reference-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .modifier-reference-side { min-width: 0; }
 .modifier-reference-side > b { color: var(--gold); font-size: var(--type-label); }

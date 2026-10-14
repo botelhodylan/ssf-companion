@@ -3,10 +3,11 @@ import { countStashMatches, type StashCoverage } from "./stash-snapshot";
 import { orderPassiveTreeAllocations, type PassiveNodeFact, type PassiveTreeDataset } from "./passive-tree-data";
 import { acquisitionRoutesForGemName, acquisitionRoutesForGoal, craftPlanForGoal, mechanicPlanById, progressionPlansForBuild, progressionPlansForBuildPair, type Poe1AcquisitionRoute, type Poe1BuildMechanicsProfile, type Poe1ProgressionCheckpoint, type Poe1RouteKnowledgePack, type Poe1RouteKnowledgePlan, type Poe1RouteKnowledgeReference } from "./poe1-route-pack";
 import { resolvePoe1ItemModifiers, type Poe1ModifierLineResolution, type Poe1ModifierReferenceDataset, type Poe1ModifierReferenceSource } from "./poe1-modifier-reference";
+import { estimateExaltedOrbTargetModifier, type Poe1ExaltedTargetModifierEstimate } from "./poe1-craft-estimate";
 import type { BuildGemFact, BuildManifest, BuildRole, BuildSkillGroup, EquipmentItemDetailFacts, EquippedItemFact, ItemGoal, ProgressionStage } from "./types";
 import { evaluateReadinessProfiles, type ReadinessProfileAssessment } from "./readiness-profile";
 
-export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.20.0" as const;
+export const POE1_ROUTE_RULES_VERSION = "poe1-route-v1.21.0" as const;
 
 export type RouteEvidenceSource =
   | "route_rules"
@@ -100,6 +101,7 @@ export interface EquipmentSlotComparison {
     readonly active: readonly Poe1ModifierLineResolution[];
     readonly targetItemTextComplete: boolean;
     readonly target: readonly Poe1ModifierLineResolution[];
+    readonly exaltedTargetModifierEstimate?: Poe1ExaltedTargetModifierEstimate;
   };
 }
 
@@ -916,12 +918,28 @@ function buildEquipmentComparisonSteps(input: {
           : "target_only";
       const activeFact = activeItem ? equipmentItemSummary(activeItem) : undefined;
       const targetFact = targetItem ? equipmentItemSummary(targetItem) : undefined;
+      const activeModifierResolutions = activeItem && modifierReferenceDataset
+        ? resolvePoe1ItemModifiers(activeItem, modifierReferencePatchVersion, modifierReferenceDataset)
+        : [];
+      const targetModifierResolutions = targetItem && modifierReferenceDataset
+        ? resolvePoe1ItemModifiers(targetItem, modifierReferencePatchVersion, modifierReferenceDataset)
+        : [];
+      const exaltedTargetModifierEstimate = modifierReferenceDataset && activeItem && targetItem
+        ? estimateExaltedOrbTargetModifier({
+          activeItem,
+          targetItem,
+          activeResolutions: activeModifierResolutions,
+          targetResolutions: targetModifierResolutions,
+          confirmedPatchVersion: modifierReferencePatchVersion,
+          dataset: modifierReferenceDataset,
+        })
+        : undefined;
       const activeLabel = activeFact?.label ?? "No parsed item in ACTIVE PoB";
       const targetLabel = targetFact?.label ?? "No parsed item in target PoB";
       const action = relation === "changed" && sameVisibleItemIdentity
-        ? `Both saved PoBs record ${activeLabel} in ${slotName}, but their imported item details differ. Review the paired text values and any source-provided modifier tiers below; no build-value calculation proves either item is better. Confirm current gear before acting.`
+        ? `Both saved PoBs record ${activeLabel} in ${slotName}, but their imported item details differ. Review the paired values and source-backed modifier evidence below; a one-orb estimate appears when the exact state and complete local pool are available. This does not establish which item is better. Confirm current gear before acting.`
         : relation === "changed"
-        ? `The ACTIVE PoB records ${activeLabel} in ${slotName}; the target PoB records ${targetLabel}. When present, imported property and modifier-like lines are evidence only; source-provided tiers do not prove the target is better. Confirm current gear before deciding to farm or craft.`
+        ? `The ACTIVE PoB records ${activeLabel} in ${slotName}; the target PoB records ${targetLabel}. Review imported property and modifier lines below; a one-orb estimate appears when exact local data supports it. The estimate does not prove the target is better. Confirm current gear before deciding to farm or craft.`
         : relation === "unresolved"
           ? `The ACTIVE and target PoB records for ${slotName} do not contain enough complete item facts to compare. Review both exports and confirm the live character before treating this slot as a gear gap.`
         : relation === "target_only"
@@ -942,7 +960,7 @@ function buildEquipmentComparisonSteps(input: {
             source: "modifier_reference" as const,
             version: `${modifierReferenceDataset.id}@${modifierReferenceDataset.patchVersion}`,
             reference: modifierReferenceDataset.id,
-            detail: `Player-imported local modifier reference for PoE ${modifierReferenceDataset.patchVersion}; exact text, source tier, and normal base-pool facts are evidence only and do not rate this build's gear.`,
+            detail: `Player-imported local modifier reference for PoE ${modifierReferenceDataset.patchVersion}; exact text and source facts may support a one-orb Exalted estimate when the saved item state and complete pool are available.`,
           }] : []),
           {
             source: "build_manifest",
@@ -967,7 +985,7 @@ function buildEquipmentComparisonSteps(input: {
           {
             category: "curated",
             key: "poe1_item_modifier_and_build_value_rules",
-            description: "A local reference may identify exact modifier IDs, source-provided tier bands, and normal base-pool weights. Build-value rules and craft-method evidence are still needed to rank an upgrade or prescribe a craft.",
+            description: "A local reference may identify exact modifier IDs, source-provided tier bands, and normal base-pool weights. A single Exalted Orb estimate requires reviewed, complete base and item-level pools; build-value rules are still needed to rank the item as an upgrade.",
           },
         ],
         target: slotName,
@@ -983,13 +1001,10 @@ function buildEquipmentComparisonSteps(input: {
               patchVersion: modifierReferenceDataset.patchVersion,
               sources: modifierReferenceDataset.sources,
               activeItemTextComplete: activeItem?.detailTextComplete === true,
-              active: activeItem
-                ? resolvePoe1ItemModifiers(activeItem, modifierReferencePatchVersion, modifierReferenceDataset)
-                : [],
+              active: activeModifierResolutions,
               targetItemTextComplete: targetItem?.detailTextComplete === true,
-              target: targetItem
-                ? resolvePoe1ItemModifiers(targetItem, modifierReferencePatchVersion, modifierReferenceDataset)
-                : [],
+              target: targetModifierResolutions,
+              ...(exaltedTargetModifierEstimate ? { exaltedTargetModifierEstimate } : {}),
             },
           } : {}),
         },

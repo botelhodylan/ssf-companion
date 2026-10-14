@@ -15,6 +15,7 @@ const syntheticPobXml = `<?xml version="1.0"?>
   <Items activeItemSet="1">
     <Item id="1">Rarity: RARE
 Foe Loop
+Item Class: Rings
 Two-Stone Ring
 Item Level: 84
 --------
@@ -158,7 +159,7 @@ test("imports a PoB into a league character and opens its progression route", as
   await buildRoleGroup.getByRole("button", { name: /NEXT/ }).click();
   const targetPobXml = syntheticPobXml
     .replace("Synthetic Winter Orb Witch", "Synthetic Winter Orb Transition")
-    .replace("+74 to maximum Life\n+36% to Lightning Resistance", "+92 to maximum Life\n+41% to Lightning Resistance")
+    .replace("+74 to maximum Life\n+36% to Lightning Resistance", "+92 to maximum Life\n+41% to Fire Resistance")
     .replace("nodes=\"100,101,102\"", `nodes=\"${Array.from({ length: 14 }, (_, index) => 100 + index).join(",")}\"`);
   await page.locator("#build-import").fill(targetPobXml);
   await page.getByRole("button", { name: "Review import" }).click();
@@ -200,39 +201,115 @@ test("imports a PoB into a league character and opens its progression route", as
         checkedOn: "2026-10-13",
         reuseStatus: "approved_local_use",
       }],
-      modifiers: [{
-        id: "ring_life_local1",
-        name: "Synthetic Local Life",
-        tierLabel: "T4",
-        groups: ["LocalIncreasedLife"],
-        spawnWeights: [{ tag: "ring", weight: 500 }, { tag: "default", weight: 0 }],
-        translations: [{ template: "+{value} to maximum Life", valueRanges: [{ minimum: 1, maximum: 100 }] }],
-        sourceIds: ["synthetic-modifier-source"],
-        reviewStatus: "reviewed",
-      }],
+      modifiers: [
+        {
+          id: "ring_life_t1",
+          name: "Synthetic Local Life T1",
+          tierLabel: "T1",
+          itemClasses: ["Rings"],
+          baseTypes: ["Two-Stone Ring"],
+          generationType: "prefix",
+          groups: ["LocalIncreasedLife"],
+          spawnWeights: [{ tag: "ring", weight: 500 }, { tag: "default", weight: 0 }],
+          translations: [{ template: "+{value} to maximum Life", valueRanges: [{ minimum: 80, maximum: 100 }] }],
+          sourceIds: ["synthetic-modifier-source"],
+          reviewStatus: "reviewed",
+        },
+        {
+          id: "ring_life_t4",
+          name: "Synthetic Local Life T4",
+          tierLabel: "T4",
+          itemClasses: ["Rings"],
+          baseTypes: ["Two-Stone Ring"],
+          generationType: "prefix",
+          groups: ["LocalIncreasedLife"],
+          spawnWeights: [{ tag: "ring", weight: 900 }, { tag: "default", weight: 0 }],
+          translations: [{ template: "+{value} to maximum Life", valueRanges: [{ minimum: 65, maximum: 79 }] }],
+          sourceIds: ["synthetic-modifier-source"],
+          reviewStatus: "reviewed",
+        },
+        {
+          id: "ring_mana",
+          name: "Synthetic Mana",
+          itemClasses: ["Rings"],
+          baseTypes: ["Two-Stone Ring"],
+          generationType: "prefix",
+          groups: ["Mana"],
+          spawnWeights: [{ tag: "ring", weight: 400 }, { tag: "default", weight: 0 }],
+          translations: [{ template: "+{value} to maximum Mana" }],
+          sourceIds: ["synthetic-modifier-source"],
+          reviewStatus: "reviewed",
+        },
+        ...[
+          { id: "ring_lightning", name: "Synthetic Lightning Resistance", group: "LightningResistance", weight: 500, element: "Lightning" },
+          { id: "ring_fire", name: "Synthetic Fire Resistance", group: "FireResistance", weight: 300, element: "Fire" },
+          { id: "ring_cold", name: "Synthetic Cold Resistance", group: "ColdResistance", weight: 400, element: "Cold" },
+          { id: "ring_chaos", name: "Synthetic Chaos Resistance", group: "ChaosResistance", weight: 600, element: "Chaos" },
+        ].map((modifier) => ({
+          id: modifier.id,
+          name: modifier.name,
+          itemClasses: ["Rings"],
+          baseTypes: ["Two-Stone Ring"],
+          generationType: "suffix",
+          groups: [modifier.group],
+          spawnWeights: [{ tag: "ring", weight: modifier.weight }, { tag: "default", weight: 0 }],
+          translations: [{ template: `+{value}% to ${modifier.element} Resistance` }],
+          sourceIds: ["synthetic-modifier-source"],
+          reviewStatus: "reviewed",
+        })),
+      ],
+      normalAffixPools: [
+        {
+          baseType: "Two-Stone Ring",
+          itemClass: "Rings",
+          itemLevel: 84,
+          generationType: "prefix",
+          completeness: "complete",
+          modifierIds: ["ring_life_t1", "ring_life_t4", "ring_mana"],
+          sourceIds: ["synthetic-modifier-source"],
+        },
+        {
+          baseType: "Two-Stone Ring",
+          itemClass: "Rings",
+          itemLevel: 84,
+          generationType: "suffix",
+          completeness: "complete",
+          modifierIds: ["ring_lightning", "ring_fire", "ring_cold", "ring_chaos"],
+          sourceIds: ["synthetic-modifier-source"],
+        },
+      ],
     })),
   });
   const modifierReferenceRegion = page.getByRole("region", { name: "Local modifier reference data" });
   await expect(modifierReferenceRegion.getByRole("status")).toContainText("not confirmed for this build pair");
   await expect(modifierLineComparison).toContainText("missing patchVersion");
+  await expect(modifierLineComparison).toContainText("Estimate unavailable: Confirm the snapshot's PoE patch for both saved builds.");
   await modifierReferenceRegion.getByRole("button", { name: "Confirm patch for these PoBs" }).click();
   await expect(modifierReferenceRegion.getByRole("status")).toContainText("patch confirmed for Synthetic Winter Orb Witch → Synthetic Winter Orb Transition");
   await expect(modifierLineComparison).toContainText("Synthetic Local Life");
   await expect(modifierLineComparison).toContainText("Modifier reference results · PoE 3.29");
   await expect(modifierLineComparison).toContainText("Exact text match");
   await expect(modifierLineComparison).toContainText("Candidate reviewed");
+  await expect(modifierLineComparison).toContainText("One Exalted Orb");
+  await expect(modifierLineComparison).toContainText("17.6% chance to add one exact target-only modifier");
+  await expect(modifierLineComparison).toContainText("Eligible target modifiers: Synthetic Fire Resistance.");
+  await expect(modifierLineComparison).toContainText("Not in this add's eligible pool: Synthetic Local Life T1.");
+  await expect(modifierLineComparison).toContainText("One add · Two-Stone Ring, item level 84");
+  await expect(modifierLineComparison).toContainText("Open affix types: prefix, suffix");
+  await expect(modifierLineComparison).toContainText("Relative weight: 30,000 of 170,000 across 4 eligible modifiers.");
   const candidateDetails = modifierLineComparison.locator("details.modifier-reference-candidate");
-  await expect(candidateDetails).toHaveCount(2);
+  await expect(candidateDetails).toHaveCount(4);
   for (const candidate of await candidateDetails.all()) await candidate.locator("summary").click();
   await expect(modifierLineComparison).toContainText("Local use allowed");
-  await expect(modifierLineComparison).toContainText("Reference ID: ring_life_local1");
+  await expect(modifierLineComparison).toContainText("Reference ID: ring_life_t4");
   await expect(modifierLineComparison).toContainText("source tier T4");
-  await expect(modifierLineComparison).toContainText("Values: 74 (source range 1–100)");
+  await expect(modifierLineComparison).toContainText("Values: 74 (source range 65–79)");
+  await expect(modifierLineComparison).toContainText("Values: 92 (source range 80–100)");
   await expect(modifierLineComparison).toContainText("Normal base pool: relative weight 500 on tag “ring”.");
   const modifierSourceLinks = modifierLineComparison.getByRole("list", { name: "Candidate sources and reuse status" }).getByRole("button", { name: "Synthetic modifier source" });
   const baseTagSourceLinks = modifierLineComparison.getByRole("list", { name: "Base-tag sources and reuse status" }).getByRole("button", { name: "Synthetic modifier source" });
-  await expect(modifierSourceLinks).toHaveCount(2);
-  await expect(baseTagSourceLinks).toHaveCount(2);
+  await expect(modifierSourceLinks).toHaveCount(4);
+  await expect(baseTagSourceLinks).toHaveCount(4);
   await expect(gearDifferenceStep).toBeVisible();
   await page.setViewportSize({ width: 900, height: 800 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);

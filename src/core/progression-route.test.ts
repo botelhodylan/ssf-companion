@@ -1348,7 +1348,7 @@ describe("buildProgressionRoute", () => {
     });
     expect(comparisons.find((step) => step.target === "Belt")?.action).toContain("do not contain enough complete item facts to compare");
     expect(comparisons.some((step) => step.target === "Ring 1")).toBe(false);
-    expect(comparisons.find((step) => step.target === "Helmet")?.action).toContain("source-provided tiers do not prove the target is better");
+    expect(comparisons.find((step) => step.target === "Helmet")?.action).toContain("The estimate does not prove the target is better");
     expect(comparisons.find((step) => step.target === "Helmet")?.requiredData).toEqual(expect.arrayContaining([
       expect.objectContaining({ key: "confirmed_current_character_equipment", category: "personal" }),
       expect.objectContaining({ key: "poe1_item_modifier_and_build_value_rules", category: "curated" }),
@@ -1409,7 +1409,7 @@ describe("buildProgressionRoute", () => {
         },
       },
     });
-    expect(comparison?.action).toContain("no build-value calculation proves either item is better");
+    expect(comparison?.action).toContain("This does not establish which item is better");
     expect(comparison?.requiredData).toContainEqual(expect.objectContaining({
       category: "curated",
       key: "poe1_item_modifier_and_build_value_rules",
@@ -1500,7 +1500,7 @@ describe("buildProgressionRoute", () => {
         },
       },
     });
-    expect(confirmed?.action).toContain("no build-value calculation proves either item is better");
+    expect(confirmed?.action).toContain("This does not establish which item is better");
     expect(confirmed?.evidence).toContainEqual(expect.objectContaining({ source: "modifier_reference", version: "fixture-modifiers-329@3.29" }));
   });
 
