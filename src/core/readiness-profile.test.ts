@@ -138,6 +138,40 @@ const NAMED_GEM_PROFILE: Poe1ReadinessProfile = {
   ],
 };
 
+const CLAW_ELEMENTAL_DPS_PROFILE: Poe1ReadinessProfile = {
+  id: "claw-elemental-dps-reference",
+  title: "Synthetic claw property comparison",
+  activity: "red_maps",
+  claimType: "guide_reference",
+  summary: "Synthetic calculation fixture only; it is not PoE advice.",
+  sourceIds: ["guide"],
+  checks: [{
+    id: "claw-elemental-dps",
+    type: "pob_weapon_elemental_dps_at_least",
+    slotName: "Weapon 1",
+    itemClass: "Claws",
+    minimum: 400,
+    label: "Synthetic claw elemental-DPS reference",
+    sourceIds: ["guide"],
+  }],
+};
+
+function clawBuild(elementalDamage: string, attacksPerSecond: string, overrides: Partial<BuildManifest> = {}): BuildManifest {
+  return build({
+    equippedItems: [{
+      slotName: "Weapon 1",
+      itemId: "claw",
+      itemClass: "Claws",
+      detailTextComplete: true,
+      itemProperties: [
+        { name: "Elemental Damage", value: elementalDamage },
+        { name: "Attacks per Second", value: attacksPerSecond },
+      ],
+    }],
+    ...overrides,
+  });
+}
+
 function build(overrides: Partial<BuildManifest> = {}): BuildManifest {
   return {
     schemaVersion: 1,
@@ -172,6 +206,120 @@ function build(overrides: Partial<BuildManifest> = {}): BuildManifest {
 }
 
 describe("evaluateReadinessProfiles", () => {
+  it.each([
+    ["100-200", "1.50", 225],
+    ["10-20 (augmented), 30-40", "2.00 (augmented)", 100],
+    ["10-20, 30-50, 60-100", "1.20", 162],
+  ])("sums the averages of each displayed elemental range and applies the saved attack rate", (ranges, attacksPerSecond, expectedDps) => {
+    const [assessment] = evaluateReadinessProfiles(
+      [CLAW_ELEMENTAL_DPS_PROFILE],
+      clawBuild(ranges, attacksPerSecond),
+    );
+
+    expect(assessment?.checks[0]).toMatchObject({
+      status: "below",
+      observedText: expect.stringContaining(`= ${expectedDps} weapon elemental DPS`),
+    });
+  });
+
+  it("matches the lower reference at its exact boundary and compares target PoB properties separately", () => {
+    const active = clawBuild("100-200", "2.50");
+    const target = clawBuild("100-300", "2.00", {
+      id: "target-build",
+      name: "Lightning Strike target",
+      role: "NEXT",
+    });
+    const [assessment] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE], active, target);
+
+    expect(assessment?.checks[0]).toMatchObject({
+      status: "below",
+      observedText: expect.stringContaining("Saved ACTIVE PoB Weapon 1 (Claws)"),
+      targetComparison: {
+        role: "NEXT",
+        status: "matches",
+        observedText: expect.stringContaining("Saved NEXT target PoB Weapon 1 (Claws)"),
+      },
+    });
+  });
+
+  it("shows a missing target claw as not assessed without changing the ACTIVE result", () => {
+    const target = build({ id: "target-build", name: "Lightning Strike target", role: "NEXT" });
+    const [assessment] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE], clawBuild("100-200", "2.50"), target);
+
+    expect(assessment?.checks[0]).toMatchObject({
+      status: "below",
+      targetComparison: {
+        role: "NEXT",
+        status: "not_assessed",
+        observedText: expect.stringContaining("no item details are recorded"),
+      },
+    });
+  });
+
+  it.each([
+    ["missing elemental property", [{ name: "Attacks per Second", value: "1.60" }], true],
+    ["duplicate elemental property", [
+      { name: "Elemental Damage", value: "100-300" },
+      { name: "Elemental Damage", value: "100-300" },
+      { name: "Attacks per Second", value: "2.00" },
+    ], true],
+    ["malformed range", [
+      { name: "Elemental Damage", value: "100-" },
+      { name: "Attacks per Second", value: "2.00" },
+    ], true],
+    ["missing attack rate", [{ name: "Elemental Damage", value: "100-300" }], true],
+    ["duplicate attack rate", [
+      { name: "Elemental Damage", value: "100-300" },
+      { name: "Attacks per Second", value: "2.00" },
+      { name: "Attacks per Second", value: "2.00" },
+    ], true],
+  ])("keeps %s as an in-game review", (_case, itemProperties, complete) => {
+    const [assessment] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE], build({
+      equippedItems: [{ slotName: "Weapon 1", itemId: "claw", itemClass: "Claws", detailTextComplete: complete, itemProperties }],
+    }));
+
+    expect(assessment?.checks[0]).toMatchObject({
+      status: "player_check",
+      observedText: expect.stringContaining("Path of Building or in game"),
+    });
+  });
+
+  it("keeps missing, duplicate-slot, incomplete, and non-claw equipment facts in the manual fallback", () => {
+    const [withoutBuild] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE]);
+    const [withoutWeapon] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE], build());
+    const [wrongSlot] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE], build({
+      equippedItems: [{
+        slotName: "Weapon 2",
+        itemId: "claw-offhand",
+        itemClass: "Claws",
+        detailTextComplete: true,
+        itemProperties: [
+          { name: "Elemental Damage", value: "100-300" },
+          { name: "Attacks per Second", value: "2.00" },
+        ],
+      }],
+    }));
+    const [duplicateSlot] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE], clawBuild("100-300", "2.00", {
+      equippedItems: [
+        { slotName: "Weapon 1", itemId: "first", itemClass: "Claws", detailTextComplete: true, itemProperties: [] },
+        { slotName: "Weapon 1", itemId: "second", itemClass: "Claws", detailTextComplete: true, itemProperties: [] },
+      ],
+    }));
+    const [incomplete] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE], clawBuild("100-300", "2.00", {
+      equippedItems: [{ slotName: "Weapon 1", itemId: "claw", itemClass: "Claws", detailTextComplete: false, itemProperties: [] }],
+    }));
+    const [otherClass] = evaluateReadinessProfiles([CLAW_ELEMENTAL_DPS_PROFILE], clawBuild("100-300", "2.00", {
+      equippedItems: [{ slotName: "Weapon 1", itemId: "sword", itemClass: "Swords", detailTextComplete: true, itemProperties: [] }],
+    }));
+
+    expect(withoutBuild?.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("No saved ACTIVE PoB") });
+    expect(withoutWeapon?.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("no item details") });
+    expect(wrongSlot?.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("no item details") });
+    expect(duplicateSlot?.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("multiple items") });
+    expect(incomplete?.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("details are incomplete") });
+    expect(otherClass?.checks[0]).toMatchObject({ status: "player_check", observedText: expect.stringContaining("not identified as Claws") });
+  });
+
   it("keeps creator checkpoints separate and compares supported fields from the ACTIVE build snapshot", () => {
     const [checkpoint, requirements] = evaluateReadinessProfiles(PROFILES, build());
 

@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 const activePconcBuild = `<?xml version="1.0"?>
 <PathOfBuilding>
@@ -21,6 +21,65 @@ const lightningStrikeTarget = `<?xml version="1.0"?>
   <Items activeItemSet="1"><ItemSet id="1" title="Gear"/></Items>
   <Tree activeSpec="1"><Spec id="1" title="Main" treeVersion="3_29" nodes="100,101"/></Tree>
 </PathOfBuilding>`;
+
+const activeClawBuild = `<?xml version="1.0"?>
+<PathOfBuilding>
+  <Build name="PConC Assassin claw check" className="Shadow" ascendClassName="Assassin" level="88" mainSkillIndex="1"/>
+  <Skills activeSkillSet="1"><SkillSet id="1" title="PConC"><Skill label="Main" slot="Body Armour" enabled="true" mainActiveSkill="1">
+    <Gem nameSpec="Poisonous Concoction of Bouncing" level="20" quality="20" enabled="true"/>
+    <Gem nameSpec="Deadly Ailments Support" level="20" quality="20" enabled="true"/>
+  </Skill></SkillSet></Skills>
+  <Items activeItemSet="1"><ItemSet id="1" title="Gear"><Slot name="Weapon 1" itemId="1"/></ItemSet>
+    <Item id="1">Rarity: RARE
+Spark Bite
+Gemini Claw
+Item Class: Claws
+--------
+Elemental Damage: 50-150, 80-160
+Attacks per Second: 1.60
+--------
+Adds 50 to 150 Cold Damage
+Adds 80 to 160 Lightning Damage</Item>
+  </Items>
+  <Tree activeSpec="1"><Spec id="1" title="Main" treeVersion="3_29" nodes="100,101"/></Tree>
+</PathOfBuilding>`;
+
+const targetClawBuild = `<?xml version="1.0"?>
+<PathOfBuilding>
+  <Build name="Lightning Strike claw target" className="Shadow" ascendClassName="Assassin" level="95" mainSkillIndex="1"/>
+  <Skills activeSkillSet="1"><SkillSet id="1" title="Lightning Strike"><Skill label="Main" slot="Body Armour" enabled="true" mainActiveSkill="1">
+    <Gem nameSpec="Vaal Lightning Strike" level="20" quality="20" enabled="true"/>
+    <Gem nameSpec="Multistrike Support" level="20" quality="20" enabled="true"/>
+  </Skill></SkillSet></Skills>
+  <Items activeItemSet="1"><ItemSet id="1" title="Gear"><Slot name="Weapon 1" itemId="1"/></ItemSet>
+    <Item id="1">Rarity: RARE
+Thunder Bite
+Gemini Claw
+Item Class: Claws
+--------
+Elemental Damage: 100-300 (augmented), 100-200
+Attacks per Second: 1.30 (augmented)
+--------
+Adds 100 to 300 Lightning Damage
+Adds 100 to 200 Cold Damage</Item>
+  </Items>
+  <Tree activeSpec="1"><Spec id="1" title="Main" treeVersion="3_29" nodes="100,101"/></Tree>
+</PathOfBuilding>`;
+
+async function importBuildForRole(page: Page, xml: string, role: "ACTIVE" | "NEXT") {
+  await page.locator("#build-import").fill(xml);
+  await page.getByRole("button", { name: "Review import" }).click();
+  const review = page.getByRole("dialog", { name: "Review imported build" });
+  await review.getByLabel(role, { exact: false }).check();
+  await review.getByRole("button", { name: `Use ${role} this session` }).click();
+}
+
+async function openAssassinTransition(page: Page) {
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Progression route" }).click();
+  const guideData = page.getByRole("region", { name: "Path of Exile 1 route guide data" });
+  await guideData.getByRole("button", { name: "Load Baby Exile PConC Assassin 3.29 guide data" }).click();
+  await page.getByLabel("Build this route toward").selectOption("pconc-to-lightning-strike-transition");
+}
 
 test("loads the exact-match 3.29 Assassin route and compares transition-gem facts", async ({ page }, testInfo) => {
   const pageErrors: string[] = [];
@@ -63,7 +122,9 @@ test("loads the exact-match 3.29 Assassin route and compares transition-gem fact
 
   const clawCheck = checkWithLabel("Prepare a claw around 400–500+ elemental DPS");
   await expect(clawCheck.locator(".route-readiness-mechanics")).toContainText("not a universal DPS threshold");
-  await expect(clawCheck.locator(".route-readiness-check-status")).toContainText("Check in game");
+  await expect(clawCheck.locator(".route-readiness-check-status").first()).toContainText("Check in game");
+  await expect(clawCheck.locator(".route-readiness-check-status").nth(1)).toContainText("Not assessed");
+  await expect(clawCheck.locator(".route-readiness-calculation").first()).toContainText("no item details are recorded");
   const clawRouteButton = clawCheck.getByRole("button", { name: "View route details: Farm Essences and roll a Lightning Strike claw" });
   await expect(clawRouteButton).toBeVisible();
   await clawRouteButton.click();
@@ -71,9 +132,9 @@ test("loads the exact-match 3.29 Assassin route and compares transition-gem fact
   await expect(clawRoute).toContainText("Farm Essences and roll a Lightning Strike claw");
   await expect(clawRoute).toContainText("43-point Essence and sustain Atlas option");
   await expect(clawRoute).toContainText("guaranteed added-Lightning-Damage weapon prefix");
-  await expect(clawRoute).toContainText("does not yet calculate the guide's claw DPS gate");
+  await expect(clawRoute).toContainText("Review the saved PoB property calculation when complete");
   await expect(clawRoute).toContainText("No Essence drop rate, craft success chance, expected attempt count");
-  await expect(clawCheck.locator(".route-readiness-check-status")).toContainText("Check in game");
+  await expect(clawCheck.locator(".route-readiness-check-status").first()).toContainText("Check in game");
   await expect(checkWithLabel("Confirm at least 2 total Pierce").locator(".route-readiness-mechanics")).toHaveCount(0);
   await expect(checkWithLabel("Confirm +1 additional non-Vaal strike target").locator(".route-readiness-mechanics")).toHaveCount(0);
 
@@ -91,5 +152,42 @@ test("loads the exact-match 3.29 Assassin route and compares transition-gem fact
   await page.setViewportSize({ width: 1440, height: 960 });
   await expect(page.locator(".route-diagnosis-summary")).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath("assassin-transition-1440px.png") });
+  expect(pageErrors).toEqual([]);
+});
+
+test("calculates and compares saved ACTIVE and target claw properties inline", async ({ page }, testInfo) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.goto("/");
+  await importBuildForRole(page, activeClawBuild, "ACTIVE");
+  await page.getByRole("navigation", { name: "Main navigation" }).getByRole("button", { name: "Builds" }).click();
+  await page.getByRole("button", { name: "Import build" }).click();
+  await importBuildForRole(page, targetClawBuild, "NEXT");
+  await openAssassinTransition(page);
+
+  const panel = page.getByRole("region", { name: "Guide activity checks" });
+  const clawCheck = panel.locator(".route-readiness-check").filter({ hasText: "Prepare a claw around 400–500+ elemental DPS" });
+  await expect(clawCheck.locator(".route-readiness-check-status-row").first()).toContainText("Below guide check");
+  await expect(clawCheck.locator(".route-readiness-calculation").first()).toContainText("50–150, 80–160");
+  await expect(clawCheck.locator(".route-readiness-calculation").first()).toContainText("(100 + 120) average damage per attack × 1.6 attacks/s = 352 weapon elemental DPS");
+  await expect(clawCheck.locator(".route-readiness-check-status-row").nth(1)).toContainText("Target NEXT · Lightning Strike claw target");
+  await expect(clawCheck.locator(".route-readiness-check-status-row").nth(1)).toContainText("Matches guide check");
+  await expect(clawCheck.locator(".route-readiness-calculation").nth(1)).toContainText("200 + 150");
+  await expect(clawCheck.locator(".route-readiness-calculation").nth(1)).toContainText("455 weapon elemental DPS");
+
+  await clawCheck.scrollIntoViewIfNeeded();
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.screenshot({ path: testInfo.outputPath("assassin-claw-calculation-1440px.png") });
+  await page.setViewportSize({ width: 900, height: 800 });
+  await clawCheck.scrollIntoViewIfNeeded();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(900);
+  await page.screenshot({ path: testInfo.outputPath("assassin-claw-calculation-900px.png") });
+
+  const clawRouteButton = clawCheck.getByRole("button", { name: "View route details: Farm Essences and roll a Lightning Strike claw" });
+  await expect(clawRouteButton).toBeVisible();
+  await clawRouteButton.click();
+  const clawRoute = page.getByRole("complementary", { name: "Selected route step details" });
+  await expect(clawRoute).toContainText("Review the saved PoB property calculation when complete");
+  await expect(clawRoute).toContainText("does not decide when to switch skills");
   expect(pageErrors).toEqual([]);
 });

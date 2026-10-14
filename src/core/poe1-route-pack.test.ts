@@ -1274,6 +1274,10 @@ describe("PoE 1 route knowledge packs", () => {
       mechanicsStatement: { id: "vaal-and-tincture-boss-burst" },
     });
     expect(transitionChecks.find((check) => check.id === "elemental-claw")).toMatchObject({
+      type: "pob_weapon_elemental_dps_at_least",
+      slotName: "Weapon 1",
+      itemClass: "Claws",
+      minimum: 400,
       mechanicsStatement: { id: "lightning-strike-transition-investment" },
     });
     expect(transitionChecks.find((check) => check.id === "prismatic-tincture")).toMatchObject({
